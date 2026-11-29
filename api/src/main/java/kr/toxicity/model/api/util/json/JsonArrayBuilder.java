@@ -8,6 +8,7 @@
 package kr.toxicity.model.api.util.json;
 
 import com.google.gson.JsonArray;
+import com.google.gson.JsonObject;
 import org.jetbrains.annotations.Contract;
 import org.jetbrains.annotations.NotNull;
 
@@ -47,6 +48,19 @@ public final class JsonArrayBuilder {
         Objects.requireNonNull(consumer).accept(builder);
         var json = builder.build();
         if (!json.isEmpty()) array.add(json);
+        return this;
+    }
+
+    /**
+     * Appends an existing JSON object if it has any members.
+     *
+     * @param object object to append
+     * @return this builder
+     * @since 3.9.0
+     */
+    @Contract("_ -> this")
+    public @NotNull JsonArrayBuilder jsonObject(@NotNull JsonObject object) {
+        if (!object.isEmpty()) array.add(object);
         return this;
     }
 

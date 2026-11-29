@@ -14,6 +14,7 @@ import kr.toxicity.model.api.data.blueprint.ModelBoundingBox;
 import kr.toxicity.model.api.mount.MountController;
 import kr.toxicity.model.api.mount.MountControllers;
 import kr.toxicity.model.api.platform.PlatformItemStack;
+import kr.toxicity.model.api.texture.TextureModelData;
 import kr.toxicity.model.api.util.MathUtil;
 import kr.toxicity.model.api.util.TransformedItemStack;
 import lombok.Getter;
@@ -36,6 +37,9 @@ public final class RendererGroup {
     private static final Vector3f DEFAULT_SCALE = new Vector3f(1);
     @Getter
     private final BlueprintElement.Bone parent;
+
+    private final TextureModelData textureModelData;
+
     @Getter
     private final Vector3f position;
     private final Vector3f rotation;
@@ -56,6 +60,7 @@ public final class RendererGroup {
 
     /**
      * Creates group instance.
+     * @param textureModelData initial selections applied to the item and copied by each rendered bone
      * @param scale scale
      * @param itemStack item
      * @param group parent
@@ -64,18 +69,20 @@ public final class RendererGroup {
      */
     public RendererGroup(
         float scale,
+        @NotNull TextureModelData textureModelData,
         @Nullable PlatformItemStack itemStack,
         @NotNull BlueprintElement.Bone group,
         @NotNull SequencedMap<BoneName, RendererGroup> children,
         @Nullable ModelBoundingBox box
     ) {
         this.parent = group;
+        this.textureModelData = textureModelData;
         this.children = children;
         this.itemStack = TransformedItemStack.of(
             new Vector3f(),
             new Vector3f(),
             new Vector3f(scale),
-            itemStack != null ? itemStack : BetterModel.platform().adapter().air()
+            itemStack != null ? textureModelData.applyAs(itemStack) : BetterModel.platform().adapter().air()
         );
         this.itemMapper = name().toItemMapper();
         this.position = group.origin().toBlockScale().toVector();
@@ -139,6 +146,17 @@ public final class RendererGroup {
             ),
             parent -> children.values().stream().map(value -> value.create(context, parent)).toArray(RenderedBone[]::new)
         );
+    }
+
+    /**
+     * Supplies the initial group selections copied by each rendered bone.
+     *
+     * @return this group's texture model data
+     * @since 3.9.0
+     */
+    @NotNull
+    public TextureModelData textureModelData() {
+        return textureModelData;
     }
 
     /**

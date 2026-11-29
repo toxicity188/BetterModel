@@ -81,6 +81,14 @@ class BetterModelNMSImpl : NMS {
         }.wrap()
     }
 
+    override fun rangeDispatch(itemStack: PlatformItemStack, floats: List<Float>): PlatformItemStack {
+        return itemStack.unwarp().apply {
+            set(DataComponents.CUSTOM_MODEL_DATA, get(DataComponents.CUSTOM_MODEL_DATA)?.let {
+                CustomModelData(floats, it.flags, it.strings, it.colors)
+            } ?: CustomModelData(floats, emptyList(), emptyList(), emptyList()))
+        }.wrap()
+    }
+
     private fun CustomModelData.withMappedColors(rgb: Int): CustomModelData {
         return CustomModelData(
             floats,

@@ -12,6 +12,7 @@ import com.google.gson.annotations.SerializedName;
 import kr.toxicity.model.api.BetterModel;
 import kr.toxicity.model.api.data.raw.ModelResolution;
 import kr.toxicity.model.api.pack.PackObfuscator;
+import kr.toxicity.model.api.texture.TextureIdentifier;
 import kr.toxicity.model.api.util.json.JsonObjectBuilder;
 import lombok.RequiredArgsConstructor;
 import org.jetbrains.annotations.NotNull;
@@ -19,10 +20,10 @@ import org.jetbrains.annotations.NotNull;
 /**
  * Represents a processed texture in a model blueprint.
  * <p>
- * This record holds the texture's name, binary image data, dimensions, and rendering properties.
+ * This record holds the texture's identifier, binary image data, dimensions, and rendering properties.
  * </p>
  *
- * @param name the internal name of the texture
+ * @param identifier group and path parsed from the source name, with the owning model used for pack naming
  * @param renderMode the render mode of the texture
  * @param image the binary content of the texture image
  * @param width the original width of the texture in pixels
@@ -35,7 +36,7 @@ import org.jetbrains.annotations.NotNull;
  * @since 1.15.2
  */
 public record BlueprintTexture(
-    @NotNull String name,
+    @NotNull TextureIdentifier identifier,
     @NotNull RenderMode renderMode,
     byte[] image,
     int width,
@@ -89,7 +90,7 @@ public record BlueprintTexture(
     /**
      * Checks whether this texture should render with an emissive or glowing effect.
      *
-     * <p>A texture is considered glowing if its name ends with the {@code "_e"} suffix
+     * <p>A texture is considered glowing if its identifier path ends with the {@code "_e"} suffix
      * or if its {@link RenderMode} is set to glow (e.g., emissive or additive).
      *
      * @return {@code true} if the texture should render with a glow effect, {@code false} otherwise
@@ -98,7 +99,7 @@ public record BlueprintTexture(
      * @since 3.7.0
      */
     public boolean isGlowingTexture() {
-        return name.endsWith("_e") || renderMode().glowing();
+        return identifier().path().endsWith("_e") || renderMode().glowing();
     }
 
     /**
@@ -133,14 +134,14 @@ public record BlueprintTexture(
     }
 
     /**
-     * Generates the pack-compliant file name for this texture.
+     * Applies pack obfuscation to the model-scoped or global name from {@link TextureIdentifier#packName()}.
      *
      * @param obfuscator the obfuscator to use for the name
      * @return the obfuscated file name
      * @since 1.15.2
      */
     public @NotNull String packName(@NotNull PackObfuscator obfuscator) {
-        return obfuscator.obfuscate(name());
+        return obfuscator.obfuscate(identifier().packName());
     }
 
     /**

@@ -7,6 +7,7 @@
 
 package kr.toxicity.model.api.data.blueprint;
 
+import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import io.github.toxicity188.javamesh.MeshBuilder;
 import io.github.toxicity188.javamesh.MeshPoint;
@@ -25,6 +26,7 @@ import org.jetbrains.annotations.Unmodifiable;
 import org.joml.Quaternionf;
 
 import java.util.*;
+import java.util.function.Supplier;
 import java.util.stream.Stream;
 
 import static kr.toxicity.model.api.util.CollectionUtil.*;
@@ -160,30 +162,38 @@ public sealed interface BlueprintElement {
         }
 
         /**
-         * Builds item model JSON for modern clients, grouping textured cubes by compatible display rotations.
+         * Builds base models for rotation-compatible cubes, texture variations and the mesh item model.
          * <pre>{@code
          * var models = group.buildModernJson(obfuscator, context);
          * }</pre>
          *
          * @param obfuscator the obfuscator for model and texture names
          * @param context the load context
-         * @return a list of generated blueprint JSONs, or null if no cubes have textured faces
+         * @return generated models and dispatch tree, or null if neither textured cubes nor meshes exist
          * @since 1.15.2
          */
         @Nullable
         @Unmodifiable
-        public List<BlueprintJson> buildModernJson(
+        public BlueprintBuildResult buildModernJson(
             @NotNull PackObfuscator.Pair obfuscator,
             @NotNull BlueprintLoadContext context
         ) {
             var scale = scale();
-            var list = mapIndexed(
+            var models = mapIndexed(
                 CubeRotationGroups.group(filterIsInstance(children, Cube.class)
                     .filter(cube -> cube.faces().uv().findAny().isPresent())
                     .toList()),
                 (i, model) -> buildJson(i + 1, scale, obfuscator, context, model)
             ).toList();
-            return list.isEmpty() ? null : list;
+            var meshes = buildMeshItemModel(context);
+            if (models.isEmpty() && meshes == null) return null;
+            return new BlueprintBuildResult(
+                models.stream()
+                    .map(model -> new BlueprintJson(obfuscator.models().obfuscate(model.name), _ -> model.supplier.get()))
+                    .toList(),
+                createVariation(obfuscator, context, models),
+                meshes
+            );
         }
 
         /**
@@ -196,9 +206,9 @@ public sealed interface BlueprintElement {
         public @Nullable JsonObject buildMeshItemModel(
             @NotNull BlueprintLoadContext context
         ) {
-            var scale = 1F / scale();
             var meshes = filterIsInstance(children, Mesh.class).toList();
             if (meshes.isEmpty()) return null;
+            var scale = 1F / scale();
             var builder = MeshBuilder.of(context.triangleName())
                 .matrixModifier(mat -> mat.scale(scale))
                 .image(context.imageByIndex());
@@ -206,8 +216,42 @@ public sealed interface BlueprintElement {
             return builder.toJson();
         }
 
-        private @NotNull BlueprintJson buildJson(
-            int number,
+        private @NotNull BlueprintVariationDispatch createVariation(
+            @NotNull PackObfuscator.Pair obfuscator,
+            @NotNull BlueprintLoadContext context,
+            @NotNull List<BaseModel> baseModels
+        ) {
+            var indexer = context.textureIndexer();
+            return BlueprintVariationDispatch.parse(
+                indexer.size(),
+                associate(
+                    indexer.cartesian(),
+                    indexes -> indexes,
+                    indexes -> baseModels.stream()
+                        .map(model -> {
+                            var overrideTextures = model.textures
+                                .stream()
+                                .filter(it -> it.texture.identifier().hasNamespace())
+                                .map(it -> {
+                                    var namespace = it.texture.identifier().namespace();
+                                    return Map.entry(
+                                        Integer.toString(it.index),
+                                        context.textureVariation(namespace)
+                                            .get(indexes.getInt(Objects.requireNonNull(indexer.index(namespace)).sequence()))
+                                            .packNamespace(obfuscator.textures())
+                                    );
+                                })
+                                .toList();
+                            if (overrideTextures.isEmpty()) return null;
+                            return BlueprintVariationDispatch.json(obfuscator.models(), model.name, indexes, overrideTextures);
+                        })
+                        .filter(Objects::nonNull)
+                        .toList())
+            );
+        }
+
+        private @NotNull BaseModel buildJson(
+            int index,
             float scale,
             @NotNull PackObfuscator.Pair obfuscator,
             @NotNull BlueprintLoadContext context,
@@ -217,26 +261,41 @@ public sealed interface BlueprintElement {
                 .flatMapToInt(element -> element.cube().faces().textures())
                 .distinct()
                 .sorted()
-                .mapToObj(i -> Map.entry(Integer.toString(i), context.texture(i).packNamespace(obfuscator.textures())))
+                .mapToObj(i -> new IndexedTexture(i, context.texture(i)))
                 .toList();
             var forceGlow = name().tagged(BoneTags.GLOW);
             var identifier = model.identifier();
             var inverse = identifier.invert(new Quaternionf());
-            var displayRotation = identifier.x() == 0F && identifier.y() == 0F && identifier.z() == 0F
-                ? null : MathUtil.toMinecraftDegree(identifier);
-            return new BlueprintJson(obfuscator.models().obfuscate(jsonName(context) + "_" + number), () -> JsonObjectBuilder.builder()
-                .jsonObject("textures", textures -> textures
-                    .stringProperties(selectedTextures)
-                    .property("particle", selectedTextures.getFirst().getValue()))
-                .jsonArray("elements", model.elements().stream()
-                    .flatMap(element -> element.cube().buildJson(context, scale, origin, inverse, element.rotation(), forceGlow))
-                    .collect(toJsonArray()))
-                .jsonObject("display", display -> display.jsonObject("fixed", fixed -> {
-                    if (displayRotation != null) {
-                        fixed.jsonArray("rotation", displayRotation.toJson());
-                    }
-                }))
-                .build());
+            return new BaseModel(
+                jsonName(context) + "_" + index,
+                selectedTextures,
+                () -> JsonObjectBuilder.builder()
+                    .jsonObject("textures", textures -> textures
+                        .stringProperties(selectedTextures.stream()
+                            .map(it -> Map.entry(Integer.toString(it.index), it.texture.packNamespace(obfuscator.textures())))
+                            .toList())
+                        .property("particle", selectedTextures.getFirst().texture.packNamespace(obfuscator.textures())))
+                    .jsonArray("elements", model.elements().stream()
+                        .flatMap(element -> element.cube().buildJson(context, scale, origin, inverse, element.rotation(), forceGlow))
+                        .collect(toJsonArray()))
+                    .jsonObject("display", display -> display.jsonObject("fixed", fixed -> {
+                        var displayRotation = identifier.x() == 0F && identifier.y() == 0F && identifier.z() == 0F ? null : MathUtil.toMinecraftDegree(identifier);
+                        if (displayRotation != null) {
+                            fixed.jsonArray("rotation", displayRotation.toJson());
+                        }
+                    }))
+                    .build()
+            );
+        }
+
+        private record BaseModel(
+            @NotNull String name,
+            @NotNull List<IndexedTexture> textures,
+            @NotNull Supplier<JsonElement> supplier
+        ) {
+        }
+
+        private record IndexedTexture(int index, @NotNull BlueprintTexture texture) {
         }
 
         /**
@@ -392,7 +451,7 @@ public sealed interface BlueprintElement {
                 ? null
                 : parseToRotation(relativeRotation, centerOrigin.plus(relativeOrigin));
 
-            return group(faces().uv(), uv -> forceGlow || context.texture(uv.texture()).isGlowingTexture())
+            return groupByList(faces().uv(), uv -> forceGlow || context.texture(uv.texture()).isGlowingTexture())
                 .entrySet()
                 .stream()
                 .map(entry -> {

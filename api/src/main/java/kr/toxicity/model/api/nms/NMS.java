@@ -133,6 +133,18 @@ public interface NMS {
     @NotNull PlatformItemStack tint(@NotNull PlatformItemStack itemStack, int rgb);
 
     /**
+     * Replaces the custom model data floats read by item model {@code range_dispatch}
+     * nodes, preserving flags, strings and colors. For example, {@code List.of(1F, 0F)}
+     * selects index one in the first texture group and zero in the second.
+     *
+     * @param itemStack item carrying the model
+     * @param floats selection values in group slot order
+     * @return item with the supplied floats
+     * @since 3.9.0
+     */
+    @NotNull PlatformItemStack rangeDispatch(@NotNull PlatformItemStack itemStack, List<Float> floats);
+
+    /**
      * Adds a mount packet for an entity tracker to a bundler.
      *
      * @param registry the entity tracker registry

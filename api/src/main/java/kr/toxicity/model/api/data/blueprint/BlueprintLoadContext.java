@@ -12,6 +12,7 @@ import io.github.toxicity188.javamesh.MeshTriangleName;
 import kr.toxicity.model.api.BetterModel;
 import kr.toxicity.model.api.data.raw.ModelResolution;
 import kr.toxicity.model.api.pack.PackObfuscator;
+import kr.toxicity.model.api.texture.TextureIndexer;
 import kr.toxicity.model.api.util.CollectionUtil;
 import kr.toxicity.model.api.util.PackUtil;
 import org.jetbrains.annotations.ApiStatus;
@@ -25,10 +26,13 @@ import java.math.BigInteger;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.util.*;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 import java.util.stream.Stream;
+
+import static kr.toxicity.model.api.util.CollectionUtil.groupByList;
 
 /**
  * A context class for loading blueprints.
@@ -42,6 +46,10 @@ public final class BlueprintLoadContext {
     private final ModelResolution resolution;
     private final TextureRef[] textureRefs;
     private final boolean canBeRendered;
+
+    private final Map<String, List<BlueprintTexture>> byNamespace;
+    private final TextureIndexer textureIndexer;
+    private final Set<String> groupReferences = ConcurrentHashMap.newKeySet();
 
     private volatile Map<String, MeshImage> imageRefMap;
 
@@ -60,6 +68,8 @@ public final class BlueprintLoadContext {
         this.name = name;
         this.resolution = resolution;
         this.textureRefs = new TextureRef[textures.size()];
+        this.byNamespace = groupByList(textures.stream().filter(BlueprintTexture::canBeRendered), tex -> tex.identifier().namespace());
+        this.textureIndexer = TextureIndexer.of(textures, BlueprintTexture::identifier);
         var i = 0;
         var canBeRendered = false;
         for (BlueprintTexture texture : textures) {
@@ -67,6 +77,17 @@ public final class BlueprintLoadContext {
             this.textureRefs[i++] = new TextureRef(texture);
         }
         this.canBeRendered = canBeRendered;
+    }
+
+    /**
+     * Returns the texture groups used to build dispatch nodes and runtime selections.
+     *
+     * @return index shared by this model's groups
+     * @since 3.9.0
+     */
+    @NotNull
+    public TextureIndexer textureIndexer() {
+        return textureIndexer;
     }
 
     /**
@@ -134,6 +155,18 @@ public final class BlueprintLoadContext {
         });
     }
 
+    /**
+     * Lists renderable textures in a group in source order.
+     *
+     * @param namespace texture group name, for example {@code skin}
+     * @return textures in the group, or an empty list for an unknown group
+     * @since 3.9.0
+     */
+    public @NotNull List<BlueprintTexture> textureVariation(@NotNull String namespace) {
+        var get = byNamespace.get(namespace);
+        return get == null ? Collections.emptyList() : get;
+    }
+
     private static @NotNull String encode(@NotNull String raw) {
         try {
             return new BigInteger(1, MessageDigest.getInstance("MD5").digest(raw.getBytes(StandardCharsets.UTF_8))).toString(36);
@@ -196,7 +229,7 @@ public final class BlueprintLoadContext {
             );
     }
 
-    private static final class TextureRef {
+    private final class TextureRef {
 
         private final BlueprintTexture texture;
         private final AtomicBoolean referenced = new AtomicBoolean();
@@ -207,11 +240,15 @@ public final class BlueprintLoadContext {
         }
 
         public boolean canBeRendered() {
-            return referenced.get() && texture.canBeRendered();
+            var identifier = texture.identifier();
+            return (identifier.hasNamespace() ? groupReferences.contains(identifier.namespace()) : referenced.get()) && texture.canBeRendered();
         }
 
         public @NotNull BlueprintTexture texture() {
-            referenced.set(true);
+            var identifier = texture.identifier();
+            if (identifier.hasNamespace()) {
+                groupReferences.add(texture.identifier().namespace());
+            } else referenced.set(true);
             return texture;
         }
 

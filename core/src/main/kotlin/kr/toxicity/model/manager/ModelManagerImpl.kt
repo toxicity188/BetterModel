@@ -7,13 +7,12 @@
 
 package kr.toxicity.model.manager
 
-import com.google.gson.JsonArray
-import com.google.gson.JsonObject
 import kr.toxicity.model.api.bone.BoneItemMapper
 import kr.toxicity.model.api.data.ModelAsset
 import kr.toxicity.model.api.data.ModelImporter
+import kr.toxicity.model.api.data.blueprint.BlueprintBuildResult
 import kr.toxicity.model.api.data.blueprint.BlueprintElement
-import kr.toxicity.model.api.data.blueprint.BlueprintJson
+import kr.toxicity.model.api.data.blueprint.BlueprintTexture
 import kr.toxicity.model.api.data.blueprint.ModelBlueprint
 import kr.toxicity.model.api.data.renderer.ModelRenderer
 import kr.toxicity.model.api.data.renderer.RendererGroup
@@ -23,6 +22,7 @@ import kr.toxicity.model.api.manager.ModelManager
 import kr.toxicity.model.api.pack.PackBuilder
 import kr.toxicity.model.api.pack.PackZipper
 import kr.toxicity.model.api.platform.PlatformNamespace
+import kr.toxicity.model.api.texture.TextureIndexer
 import kr.toxicity.model.util.*
 import net.kyori.adventure.text.format.NamedTextColor.*
 import java.io.File
@@ -134,13 +134,14 @@ object ModelManagerImpl : ModelManager, GlobalManager {
             namespace = zipper.assets().obfuscate("model"),
             builder = { zipper.assets().bettermodel().models().resolve(namespace) },
             available = true,
-            onBuild = { name, blueprints, json, size ->
+            onBuild = { name, results, size ->
                 items.add(name, size) {
-                    jsonObjectOf("model" to blueprints.toModernJson(namespace, json)).toByteArray()
+                    jsonObjectOf("model" to results.toJson(namespace)).toByteArray()
                 }
-                blueprints.forEach { json ->
-                    models.add(json.jsonName(), size / blueprints.size) {
-                        json.buildJson().toByteArray()
+                val list = results.jsons().toList()
+                list.forEach { json ->
+                    models.add(json.jsonName(), size / list.size) {
+                        json.buildJson(namespace).toByteArray()
                     }
                 }
             }
@@ -162,14 +163,13 @@ object ModelManagerImpl : ModelManager, GlobalManager {
         ) {
             val (size, type, blueprint) = importedModel
             val context = blueprint.context()
-            targetMap[blueprint.name] = blueprint.toRenderer(type) render@ { group ->
+            targetMap[blueprint.name] = blueprint.toRenderer(type, context.textureIndexer()) render@ { group ->
                 if (!context.canBeRendered()) return@render null
                 modernModel.ifAvailable {
-                    val json = group.buildModernJson(obfuscator, context)
-                    val itemModel = group.buildMeshItemModel(context)
-                    if (json != null || itemModel != null) {
+                    val result = group.buildModernJson(obfuscator, context)
+                    if (result != null) {
                         group.jsonName(context)
-                            .also { name -> build("$name.json", json ?: emptyList(), itemModel, if (json != null) size / json.size else 0) }
+                            .also { name -> build("$name.json", result, size / result.models.size) }
                             .let { "$namespace/$it" }
                     } else null
                 }
@@ -198,7 +198,7 @@ object ModelManagerImpl : ModelManager, GlobalManager {
             val namespace: String,
             val builder: ModelBuilder.() -> PackBuilder,
             private val available: Boolean,
-            private val onBuild: ModelBuilder.(String, List<BlueprintJson>, JsonObject?, Long) -> Unit,
+            private val onBuild: ModelBuilder.(String, BlueprintBuildResult, Long) -> Unit,
         ) {
             val items = zipper.assets().bettermodel().items().resolve(namespace)
             val models = builder()
@@ -208,37 +208,20 @@ object ModelManagerImpl : ModelManager, GlobalManager {
                 return if (available) block() else null
             }
 
-            fun build(name: String, list: List<BlueprintJson>, json: JsonObject?, size: Long) {
-                onBuild(name, list, json, size)
+            fun build(name: String, result: BlueprintBuildResult, size: Long) {
+                onBuild(name, result, size)
             }
         }
 
-        private fun List<BlueprintJson>.toModernJson(namespace: String, plus: JsonObject?) = if (size == 1) first().toModernJson(namespace) else jsonObjectOf(
-            "type" to "composite",
-            "models" to fold(JsonArray(size + if (plus != null) 1 else 0).apply {
-                plus?.run(::add)
-            }) { array, element -> array.apply { add(element.toModernJson(namespace)) } }
-        )
-
-        private fun BlueprintJson.toModernJson(namespace: String) = jsonObjectOf(
-            "type" to "model",
-            "model" to "${CONFIG.namespace()}:$namespace/$name",
-            "tints" to jsonArrayOf(
-                jsonObjectOf(
-                    "type" to "custom_model_data",
-                    "default" to 0xFFFFFF
-                )
-            )
-        )
-
-        private fun ModelBlueprint.toRenderer(type: ModelRenderer.Type, builder: (BlueprintElement.Group) -> String?): ModelRenderer {
+        private fun ModelBlueprint.toRenderer(type: ModelRenderer.Type, indexer: TextureIndexer, builder: (BlueprintElement.Group) -> String?): ModelRenderer {
             fun <T> Collection<BlueprintElement>.toBoneMap(mapper: (BlueprintElement.Bone) -> T) = filterIsInstance<BlueprintElement.Bone>().let { bone ->
                 bone.associateTo(sequencedAddressingMapOf(bone.size)) { it.name() to mapper(it) }
             }.toImmutableView()
             fun BlueprintElement.Bone.parse(): RendererGroup {
-                if (this !is BlueprintElement.Group) return RendererGroup(1.0F, null, this, emptySequencedMap(), hitbox())
+                if (this !is BlueprintElement.Group) return RendererGroup(1.0F, indexer.newModelData(), null, this, emptySequencedMap(), hitbox())
                 return RendererGroup(
                     scale(),
+                    indexer.newModelData(),
                     if (name.toItemMapper() !== BoneItemMapper.EMPTY) null else builder(this)?.let { itemNamespace ->
                         CONFIG.item().get().itemModel(PlatformNamespace(CONFIG.namespace(), itemNamespace))
                     },
@@ -250,6 +233,7 @@ object ModelManagerImpl : ModelManager, GlobalManager {
             return ModelRenderer(
                 name,
                 type,
+                textures.map(BlueprintTexture::identifier).toSet(),
                 elements.toBoneMap { it.parse() },
                 animations
             )

@@ -234,31 +234,68 @@ public final class CollectionUtil {
     }
 
     /**
-     * Groups stream elements by the key produced for each element.
-     * @param stream stream
-     * @param keyMapper key mapper
-     * @return a mutable map of keys to lists of elements in encounter order
-     * @param <K> key
-     * @param <E> element
+     * Groups stream elements into unmodifiable lists in encounter order.
+     *
+     * @param stream elements to group
+     * @param keyMapper extracts the group key
+     * @param <K> key type
+     * @param <E> element type
+     * @return mutable map of grouped elements
+     * @since 3.9.0
      */
     @NotNull
-    public static <K, E> Map<K, List<E>> group(@NotNull Stream<E> stream, @NotNull Function<E, K> keyMapper) {
-        return group(stream, keyMapper, CollectionUtil::newAddressingMap);
+    public static <K, E> Map<K, List<E>> groupByList(@NotNull Stream<E> stream, @NotNull Function<E, K> keyMapper) {
+        return groupByList(stream, keyMapper, CollectionUtil::newAddressingMap);
     }
 
     /**
-     * Groups stream elements by the key produced for each element.
-     * @param stream stream
-     * @param keyMapper key mapper
-     * @param mapSupplier creates the mutable result map
-     * @return the supplied map of keys to lists of elements in encounter order
-     * @param <K> key
-     * @param <E> element
-     * @param <M> map
+     * Groups stream elements into unmodifiable lists in encounter order.
+     *
+     * @param stream elements to group
+     * @param keyMapper extracts the group key
+     * @param mapSupplier creates the result map
+     * @param <K> key type
+     * @param <E> element type
+     * @param <M> result map type
+     * @return mutable map of grouped elements
+     * @since 3.9.0
      */
     @NotNull
-    public static <K, E, M extends Map<K, List<E>>> M group(@NotNull Stream<E> stream, @NotNull Function<E, K> keyMapper, @NotNull Supplier<M> mapSupplier) {
-        return stream.collect(Collectors.groupingBy(keyMapper, mapSupplier, Collectors.toList()));
+    public static <K, E, M extends Map<K, List<E>>> M groupByList(@NotNull Stream<E> stream, @NotNull Function<E, K> keyMapper, @NotNull Supplier<M> mapSupplier) {
+        return stream.collect(Collectors.groupingBy(keyMapper, mapSupplier, Collectors.toUnmodifiableList()));
+    }
+
+
+    /**
+     * Groups stream elements into unmodifiable sets of distinct elements.
+     *
+     * @param stream elements to group
+     * @param keyMapper extracts the group key
+     * @param <K> key type
+     * @param <E> element type
+     * @return mutable map of grouped elements
+     * @since 3.9.0
+     */
+    @NotNull
+    public static <K, E> Map<K, Set<E>> groupBySet(@NotNull Stream<E> stream, @NotNull Function<E, K> keyMapper) {
+        return groupBySet(stream, keyMapper, CollectionUtil::newAddressingMap);
+    }
+
+    /**
+     * Groups stream elements into unmodifiable sets of distinct elements.
+     *
+     * @param stream elements to group
+     * @param keyMapper extracts the group key
+     * @param mapSupplier creates the result map
+     * @param <K> key type
+     * @param <E> element type
+     * @param <M> result map type
+     * @return mutable map of grouped elements
+     * @since 3.9.0
+     */
+    @NotNull
+    public static <K, E, M extends Map<K, Set<E>>> M groupBySet(@NotNull Stream<E> stream, @NotNull Function<E, K> keyMapper, @NotNull Supplier<M> mapSupplier) {
+        return stream.collect(Collectors.groupingBy(keyMapper, mapSupplier, Collectors.toUnmodifiableSet()));
     }
 
 

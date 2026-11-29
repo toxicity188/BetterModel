@@ -9,7 +9,7 @@ package kr.toxicity.model.api.data.raw;
 
 import com.google.gson.annotations.SerializedName;
 import kr.toxicity.model.api.data.blueprint.BlueprintTexture;
-import kr.toxicity.model.api.util.PackUtil;
+import kr.toxicity.model.api.texture.TextureIdentifier;
 import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -49,24 +49,25 @@ public record ModelTexture(
     /**
      * Converts this raw texture into a processed {@link BlueprintTexture}.
      * <p>
-     * This method decodes the Base64 source, generates a pack-compliant name, and determines if the texture should be included in the pack.
+     * Decodes the Base64 image and parses the extensionless name, for example {@code skin:winter.png},
+     * into a texture group and path scoped to the owning model.
      * </p>
      *
      * @param context the model loading context
+     * @throws IllegalArgumentException if the source contains invalid Base64
      * @return the blueprint texture
      * @since 1.15.2
      */
     public @NotNull BlueprintTexture toBlueprint(@NotNull ModelLoadContext context) {
-        var name = nameWithoutExtension();
         return new BlueprintTexture(
-            PackUtil.toPackName(name.startsWith("global_") ? name : context.name + "_" + name),
+            TextureIdentifier.of(context.name, nameWithoutExtension()),
             renderMode(),
             Base64.getDecoder().decode(source().substring(source().indexOf(',') + 1)),
             width(),
             height(),
             uvWidth(),
             uvHeight(),
-            !name.startsWith("-"),
+            !name().startsWith("-"),
             frameTime(),
             frameInterpolate()
         );
