@@ -27,7 +27,7 @@ dependencyResolutionManagement {
         maven("https://repo.papermc.io/repository/maven-public/")
         maven("https://maven.fabricmc.net/")
         maven("https://maven.neoforged.net/releases/")
-        maven("https://repo.codemc.org/repository/maven-public/")
+        maven("https://repo.codemc.io/repository/maven-public/")
         maven("https://repo.alessiodp.com/releases/")
         maven("https://repo.redlance.org/public")
         maven("https://repo.purpurmc.org/snapshots")
