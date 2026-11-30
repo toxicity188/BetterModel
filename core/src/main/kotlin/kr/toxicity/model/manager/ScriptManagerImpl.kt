@@ -12,6 +12,7 @@ import kr.toxicity.model.api.manager.ScriptManager
 import kr.toxicity.model.api.pack.PackZipper
 import kr.toxicity.model.api.script.AnimationScript
 import kr.toxicity.model.api.script.ScriptBuilder
+import kr.toxicity.model.api.texture.TextureIdentifier
 import kr.toxicity.model.script.*
 import kr.toxicity.model.util.boneName
 import kr.toxicity.model.util.bonePredicate
@@ -72,6 +73,16 @@ object ScriptManagerImpl : ScriptManager, GlobalManager {
                 it.metadata.asString("model") ?: return@addBuilder AnimationScript.EMPTY,
                 it.metadata.asString("map")
             )
+        }
+        addBuilder("texture") {
+            TextureScript(
+                it.metadata.bonePredicate,
+                TextureIdentifier.of(it.metadata.asString("texture") ?: return@addBuilder AnimationScript.EMPTY)
+            )
+        }
+        addBuilder("updatetexture") {
+            val command = UpdateTextureScript.parseCommand(it.metadata.asString("command")) ?: return@addBuilder AnimationScript.EMPTY
+            UpdateTextureScript(it.metadata.bonePredicate, command)
         }
     }
 

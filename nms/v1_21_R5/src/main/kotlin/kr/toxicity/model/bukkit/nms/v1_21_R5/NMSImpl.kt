@@ -354,6 +354,14 @@ class NMSImpl : NMS {
         }.asBukkit().wrap()
     }
 
+    override fun rangeDispatch(itemStack: PlatformItemStack, floats: List<Float>): PlatformItemStack {
+        return itemStack.unwarp().asVanilla().apply {
+            set(DataComponents.CUSTOM_MODEL_DATA, get(DataComponents.CUSTOM_MODEL_DATA)?.let {
+                CustomModelData(floats, it.flags, it.strings, it.colors)
+            } ?: CustomModelData(floats, emptyList(), emptyList(), emptyList()))
+        }.asBukkit().wrap()
+    }
+
     override fun createHitBox(entity: BaseEntity, bone: RenderedBone, boundingBox: ModelBoundingBox, mountController: MountController, listener: HitBoxListener): HitBox? {
         val handle = entity.handle() as? Entity ?: return null
         return HitBoxImpl(

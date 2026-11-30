@@ -14,6 +14,7 @@ import kr.toxicity.model.api.entity.BaseEntity;
 import kr.toxicity.model.api.platform.PlatformEntity;
 import kr.toxicity.model.api.platform.PlatformLocation;
 import kr.toxicity.model.api.profile.ModelProfile;
+import kr.toxicity.model.api.texture.TextureIdentifier;
 import kr.toxicity.model.api.tracker.DummyTracker;
 import kr.toxicity.model.api.tracker.EntityTracker;
 import kr.toxicity.model.api.tracker.TrackerModifier;
@@ -22,10 +23,7 @@ import lombok.RequiredArgsConstructor;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
-import java.util.Map;
-import java.util.Objects;
-import java.util.Optional;
-import java.util.SequencedMap;
+import java.util.*;
 import java.util.function.Consumer;
 import java.util.stream.Stream;
 
@@ -34,12 +32,14 @@ import java.util.stream.Stream;
  *
  * @param name name
  * @param type type
+ * @param textures texture identifiers declared by the model, including unqualified textures
  * @param rendererGroups group map (retained by reference)
  * @param animations animations (retained by reference)
  */
 public record ModelRenderer(
     @NotNull String name,
     @NotNull Type type,
+    @NotNull Set<TextureIdentifier> textures,
     @NotNull SequencedMap<BoneName, RendererGroup> rendererGroups,
     @NotNull Map<String, BlueprintAnimation> animations
 ) {

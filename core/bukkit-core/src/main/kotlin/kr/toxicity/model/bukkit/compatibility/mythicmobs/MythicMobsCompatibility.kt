@@ -97,6 +97,8 @@ class MythicMobsCompatibility : Compatibility {
                 "tint", "color" -> register(TintMechanic(config))
                 "brightness", "light" -> register(BrightnessMechanic(config))
                 "enchant" -> register(EnchantMechanic(config))
+                "texture" -> register(TextureMechanic(config))
+                "updatetexture" -> register(UpdateTextureMechanic(config))
                 "billboard" -> register(BillboardMechanic(config))
                 "glow", "glowbone" -> register(GlowMechanic(config))
                 "mountmodel" -> register(MountModelMechanic(config))

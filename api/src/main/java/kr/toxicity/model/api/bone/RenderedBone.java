@@ -7,8 +7,6 @@
 
 package kr.toxicity.model.api.bone;
 
-import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
-import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.objects.ObjectLinkedOpenHashSet;
 import it.unimi.dsi.fastutil.objects.ObjectSortedSets;
 import kr.toxicity.model.api.BetterModel;
@@ -21,11 +19,12 @@ import kr.toxicity.model.api.data.renderer.RenderSource;
 import kr.toxicity.model.api.data.renderer.RendererGroup;
 import kr.toxicity.model.api.entity.BaseEntity;
 import kr.toxicity.model.api.nms.*;
-import kr.toxicity.model.api.platform.PlatformItemStack;
 import kr.toxicity.model.api.platform.PlatformLocation;
 import kr.toxicity.model.api.platform.PlatformPlayer;
+import kr.toxicity.model.api.texture.TextureIdentifier;
+import kr.toxicity.model.api.texture.TextureModelData;
+import kr.toxicity.model.api.texture.TextureUpdateCommand;
 import kr.toxicity.model.api.tracker.ModelRotation;
-import kr.toxicity.model.api.tracker.Tracker;
 import kr.toxicity.model.api.util.*;
 import kr.toxicity.model.api.util.collection.SingletonSequencedSet;
 import kr.toxicity.model.api.util.function.BonePredicate;
@@ -76,8 +75,6 @@ public final class RenderedBone implements BoneEventHandler {
     final RenderedBone[] children;
 
     private volatile SequencedSet<RenderedBone> flattenBones;
-
-    private final Int2ObjectMap<PlatformItemStack> tintCacheMap = new Int2ObjectOpenHashMap<>();
     @Getter
     private final boolean dummyBone;
     private final Object itemLock = new Object();
@@ -94,6 +91,9 @@ public final class RenderedBone implements BoneEventHandler {
     private ModelNametag nametag;
 
     //Item
+
+    private final TextureModelData textureModelData;
+
     @Getter
     @Setter
     private BoneItemMapper itemMapper;
@@ -119,7 +119,7 @@ public final class RenderedBone implements BoneEventHandler {
      * @param parent parent entity
      * @param context render context
      * @param movement spawn movement
-     * @param childrenMapper mapper
+     * @param childrenMapper creates the child bones after this bone copies its group's texture selections
      */
     @ApiStatus.Internal
     public RenderedBone(
@@ -132,6 +132,7 @@ public final class RenderedBone implements BoneEventHandler {
         this.group = group;
         this.parent = parent;
         this.renderContext = context;
+        this.textureModelData = group.textureModelData().copy();
         itemMapper = group.getItemMapper();
         root = parent != null ? parent.root : this;
         this.itemStack = itemMapper.apply(renderContext, group.getItemStack());
@@ -291,7 +292,37 @@ public final class RenderedBone implements BoneEventHandler {
     }
 
     /**
-     * Changes displayed item
+     * Records a recognized texture in this bone's selection, then applies the item if
+     * the predicate accepts the bone. Other groups retain their selections.
+     *
+     * @param predicate filter for the displayed item update
+     * @param identifier texture to select, for example {@code TextureIdentifier.of("skin:winter")}
+     * @return true if the updated item was applied to a display
+     * @since 3.9.0
+     */
+    public boolean setTexture(@NotNull Predicate<RenderedBone> predicate, @NotNull TextureIdentifier identifier) {
+        if (!predicate.test(this)) return false;
+        return textureModelData.set(identifier) && itemStack(BonePredicate.TRUE, itemStack.modify(textureModelData::applyAs));
+    }
+
+    /**
+     * Applies a texture command when the filter accepts this bone.
+     * For example, {@code bone.updateTexture(BonePredicate.TRUE, TextureUpdateCommand.INIT)}
+     * restores the initial selections.
+     *
+     * @param predicate selects bones to update
+     * @param command operation on the bone's texture groups
+     * @return true if the resulting item was applied to a display
+     * @since 3.9.0
+     */
+    public boolean updateTexture(@NotNull Predicate<RenderedBone> predicate, @NotNull TextureUpdateCommand command) {
+        if (!predicate.test(this)) return false;
+        textureModelData.update(command);
+        return itemStack(BonePredicate.TRUE, itemStack.modify(textureModelData::applyAs));
+    }
+
+    /**
+     * Replaces the displayed item when the predicate accepts this bone.
      * @param predicate predicate
      * @param itemStack target item
      * @return success
@@ -302,7 +333,6 @@ public final class RenderedBone implements BoneEventHandler {
                 if (this.itemStack == itemStack) return false;
                 this.itemStack = itemStack;
                 if (display != null) display.invisible(itemStack.isAir());
-                tintCacheMap.clear();
                 return applyItem();
             }
         }
@@ -566,7 +596,7 @@ public final class RenderedBone implements BoneEventHandler {
     }
 
     private void applyItem(@NotNull ModelDisplay targetDisplay) {
-        targetDisplay.item(itemStack.isAir() ? itemStack.itemStack() : tintCacheMap.computeIfAbsent(tint, i -> BetterModel.nms().tint(itemStack.itemStack(), i)));
+        targetDisplay.item(itemStack.isAir() ? itemStack.itemStack() : BetterModel.nms().tint(itemStack.itemStack(), tint));
     }
 
     /**
