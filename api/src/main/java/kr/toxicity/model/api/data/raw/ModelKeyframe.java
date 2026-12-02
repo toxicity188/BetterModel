@@ -21,6 +21,7 @@ import org.joml.Vector3f;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.function.Function;
 
 /**
  * Represents a single keyframe in an animation timeline.
@@ -73,9 +74,10 @@ public record ModelKeyframe(
     }
 
     /**
-     * Converts the first data point into an animation point with per-axis Bézier offsets.
-     * Missing handle vectors default to zero. The animation blend weight multiplies the mapped
-     * data point components; Bézier handle offsets are not weighted.
+     * Converts the first data point into an animation point using the same axis mapping
+     * for the data point and the Bézier handle value offsets. Position and rotation
+     * channels use this overload.
+     *
      * <pre>{@code
      * var point = keyframe.point(context, axis);
      * }</pre>
@@ -84,9 +86,33 @@ public record ModelKeyframe(
      * @param axis the axis mapping applied to the vector and Bézier value offsets
      * @return the animation point for this keyframe
      * @throws java.util.NoSuchElementException if this keyframe has no data points
+     * @see #point(ModelAnimation.AnimationContext, KeyframeAxis, Function)
      * @since 3.7.0
      */
     public @NotNull KeyframePoint point(@NotNull ModelAnimation.AnimationContext context, @NotNull KeyframeAxis axis) {
+        return point(context, axis, axis);
+    }
+
+    /**
+     * Converts the first data point into an animation point with a separate mapping
+     * for Bézier handle value offsets. Scale channels apply the scale axis mapping
+     * to the data point and use the identity mapping to preserve the handle value offsets.
+     * <p>
+     * The animation blend weight multiplies only the mapped data point components.
+     * Handle time offsets retain their original values, and missing handle vectors
+     * default to zero.
+     * <pre>{@code
+     * var point = keyframe.point(context, KeyframeAxis.SCALE, value -> value);
+     * }</pre>
+     *
+     * @param context the model loading context and animation blend weight
+     * @param axis the axis mapping applied to the data point
+     * @param bezier the mapping applied to each present Bézier handle value offset
+     * @return an animation point for this keyframe
+     * @throws java.util.NoSuchElementException if this keyframe has no data points
+     * @since 3.9.0
+     */
+    public @NotNull KeyframePoint point(@NotNull ModelAnimation.AnimationContext context, @NotNull KeyframeAxis axis, @NotNull Function<Vector3f, Vector3f> bezier) {
         var model = context.model();
         var blendWeight = context.blendWeight();
         var vec = point().toVector(model);
@@ -98,9 +124,9 @@ public record ModelKeyframe(
             time(),
             new KeyframePoint.BezierConfig(
                 Optional.ofNullable(bezierLeftTime).map(Float3::toVector).orElse(new Vector3f()),
-                Optional.ofNullable(bezierLeftValue).map(Float3::toVector).map(axis).orElse(new Vector3f()),
+                Optional.ofNullable(bezierLeftValue).map(Float3::toVector).map(bezier).orElse(new Vector3f()),
                 Optional.ofNullable(bezierRightTime).map(Float3::toVector).orElse(new Vector3f()),
-                Optional.ofNullable(bezierRightValue).map(Float3::toVector).map(axis).orElse(new Vector3f())
+                Optional.ofNullable(bezierRightValue).map(Float3::toVector).map(bezier).orElse(new Vector3f())
             ),
             interpolation()
         );

@@ -199,7 +199,7 @@ public record ModelAnimation(
             switch (keyframe.channel()) {
                 case POSITION -> position.add(keyframe.point(context, version.positionAxis()));
                 case ROTATION -> rotation.add(keyframe.point(context, version.rotationAxis()));
-                case SCALE -> scale.add(keyframe.point(context, version.scaleAxis()));
+                case SCALE -> scale.add(keyframe.point(context, version.scaleAxis(), v -> v));
             }
         });
         return new BlueprintAnimator.AnimatorData(
