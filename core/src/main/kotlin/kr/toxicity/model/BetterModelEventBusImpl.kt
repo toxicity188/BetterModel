@@ -37,7 +37,7 @@ class BetterModelEventBusImpl(
             eventSupplier
                 .get()
                 .also(manager)
-                .also { externalCallback(eventClass) { it } }
+                .also { val _ = externalCallback(eventClass) { it } }
                 .let { event ->
                     if (event !is CancellableEvent || !event.isCancelled()) BetterModelEventBus.Result.SUCCESS else BetterModelEventBus.Result.FAIL
                 }

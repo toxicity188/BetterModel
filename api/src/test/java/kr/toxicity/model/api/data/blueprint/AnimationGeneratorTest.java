@@ -108,7 +108,7 @@ class AnimationGeneratorTest {
         for (int angle : new int[]{90, 179, 180, 270, 360, 720}) {
             var rotation = axis(1, angle);
             var frames = split(1, bone, data(bone, false, rotation));
-            var count = angle == 720 ? 4 : angle >= 360 ? 2 : angle >= 180 ? 1 : 0;
+            var count = angle == 720 ? 4 : angle == 360 ? 2 : angle >= 180 ? 1 : 0;
             assertEquals(count + 2, frames.size(), () -> "Angle " + angle + ": " + frames);
             assertSafeXAxisSegments(frames, rotation);
         }
