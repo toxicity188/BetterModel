@@ -1,9 +1,10 @@
-/**
+/*
  * This source file is part of BetterModel.
- * Copyright (c) 2024–2026 toxicity188
+ * Copyright (c) 2026 toxicity188
  * Licensed under the MIT License.
  * See LICENSE.md file for full license text.
  */
+
 package kr.toxicity.model.api.util.collection;
 
 import org.jetbrains.annotations.ApiStatus;
@@ -15,6 +16,11 @@ import java.util.function.Consumer;
 import java.util.function.Predicate;
 import java.util.stream.Stream;
 
+/**
+ * An unmodifiable sequenced set containing one element.
+ *
+ * @param <E> the element type
+ */
 @Unmodifiable
 @ApiStatus.Internal
 public final class SingletonSequencedSet<E> extends AbstractSet<E> implements SequencedSet<E> {
@@ -22,6 +28,13 @@ public final class SingletonSequencedSet<E> extends AbstractSet<E> implements Se
     private final E element;
     private final Set<E> delegate;
 
+    /**
+     * Creates a sequenced set whose first and last elements are the same.
+     *
+     * @param element the sole element
+     * @param <E> the element type
+     * @return the singleton set
+     */
     public static <E> @NotNull SingletonSequencedSet<E> of(@NotNull E element) {
         return new SingletonSequencedSet<>(element);
     }
@@ -37,11 +50,6 @@ public final class SingletonSequencedSet<E> extends AbstractSet<E> implements Se
 
     public boolean contains(Object o) {
         return element.equals(o);
-    }
-
-    @Override
-    public int hashCode() {
-        return element.hashCode();
     }
 
     @NotNull
@@ -99,6 +107,8 @@ public final class SingletonSequencedSet<E> extends AbstractSet<E> implements Se
     }
 
     @Override
+    @NotNull
+    @Unmodifiable
     public SequencedSet<E> reversed() {
         return this;
     }
