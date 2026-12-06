@@ -173,7 +173,6 @@ public record BlueprintTexture(
      * @since 1.15.2
      */
     public @NotNull ModelResolution resolution(@NotNull ModelResolution resolution) {
-        if (!hasUVSize()) return resolution;
-        return resolution.width() == width && resolution.height() == height ? resolution : new ModelResolution(uvWidth, uvHeight);
+        return hasUVSize() ? new ModelResolution(uvWidth, uvHeight): resolution;
     }
 }
