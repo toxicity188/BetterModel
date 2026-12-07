@@ -15,7 +15,7 @@ cloud-bukkit = "2.0.1"
 cloud-mod = "2.1.0"
 cloud-core = "2.1.0"
 
-mochfloats = "6.2.1"
+mochfloats = "6.3.0"
 configurate = "4.2.0"
 
 neoform = "26.3-1"
