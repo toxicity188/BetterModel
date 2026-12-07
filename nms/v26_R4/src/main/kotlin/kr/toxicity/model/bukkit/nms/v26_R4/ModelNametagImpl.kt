@@ -5,7 +5,7 @@
  * See LICENSE.md file for full license text.
  */
 
-package kr.toxicity.model.bukkit.nms.v26_R3
+package kr.toxicity.model.bukkit.nms.v26_R4
 
 import com.mojang.math.Transformation
 import kr.toxicity.model.api.BetterModel
@@ -25,7 +25,6 @@ import net.minecraft.network.protocol.game.ClientboundSetEntityDataPacket
 import net.minecraft.server.MinecraftServer
 import net.minecraft.world.entity.Display
 import net.minecraft.world.entity.EntityTypes
-import net.minecraft.world.entity.PositionPath
 import net.minecraft.world.phys.Vec3
 import org.joml.Vector3f
 import java.util.*
@@ -87,7 +86,7 @@ internal class ModelNametagImpl(
                 }
             )
             inPoint -> bundlerOfNotNull(
-                ClientboundEntityPositionSyncPacket(display.id, PositionPath.of(display.position()), display.yRot, display.xRot, false),
+                ClientboundEntityPositionSyncPacket.of(display),
                 display.entityData.packDirty()?.let {
                     ClientboundSetEntityDataPacket(display.id, it)
                 }

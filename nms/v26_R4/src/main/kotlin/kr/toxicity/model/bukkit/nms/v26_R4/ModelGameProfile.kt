@@ -5,7 +5,7 @@
  * See LICENSE.md file for full license text.
  */
 
-package kr.toxicity.model.bukkit.nms.v26_R3
+package kr.toxicity.model.bukkit.nms.v26_R4
 
 import com.mojang.authlib.GameProfile
 import kr.toxicity.model.api.BetterModel

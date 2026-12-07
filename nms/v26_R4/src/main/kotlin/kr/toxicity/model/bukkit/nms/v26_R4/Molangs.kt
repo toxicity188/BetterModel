@@ -5,7 +5,7 @@
  * See LICENSE.md file for full license text.
  */
 
-package kr.toxicity.model.bukkit.nms.v26_R3
+package kr.toxicity.model.bukkit.nms.v26_R4
 
 import kr.toxicity.model.api.animation.keyframe.KeyframeRuntimeContext
 import kr.toxicity.model.api.animation.keyframe.KeyframeRuntimeContext.FloatFunction
@@ -68,7 +68,10 @@ private val entityQueries: Map<String, (CraftEntity) -> FloatFunction> = mapOf(
     "is_in_lava" to { entity -> flag { entity.vanillaEntity.isInLava } },
     "is_in_water" to { entity -> flag { entity.vanillaEntity.isInWater } },
     "is_in_water_or_rain" to { entity -> flag { entity.vanillaEntity.isInWaterOrRain } },
-    "head_is_in_water" to { entity -> flag { entity.vanillaEntity.isEyeInFluid(FluidTags.WATER) } },
+    "head_is_in_water" to { entity -> flag {
+        @Suppress("DEPRECATION")
+        entity.vanillaEntity.isEyeInFluid(FluidTags.WATER)
+    } },
     "is_swimming" to { entity -> flag { entity.vanillaEntity.isSwimming } },
     "is_crawling" to { entity -> flag { entity.vanillaEntity.isVisuallyCrawling } },
     "is_sneaking" to { entity -> flag { entity.vanillaEntity.isShiftKeyDown } },
@@ -311,12 +314,12 @@ private val playerQueries: Map<String, (CraftPlayer) -> FloatFunction> = mapOf(
 )
 
 internal fun registerEntityQueries(context: KeyframeRuntimeContext, entity: CraftEntity) {
-    entityQueries.forEach { (key, factory) -> context.set(key, factory(entity)) }
+    entityQueries.forEach { (val key, val value) -> context.set(key, value(entity)) }
 }
 
 internal fun registerPlayerQueries(context: KeyframeRuntimeContext, player: CraftPlayer) {
     registerEntityQueries(context, player)
-    playerQueries.forEach { (key, factory) -> context.set(key, factory(player)) }
+    playerQueries.forEach { (val key, val value) -> context.set(key, value(player)) }
 }
 
 private fun Entity.bodyYawDegrees(): Float = Mth.wrapDegrees(if (this is LivingEntity) yBodyRot else yRot)

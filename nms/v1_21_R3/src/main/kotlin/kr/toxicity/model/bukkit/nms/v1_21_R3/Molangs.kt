@@ -312,12 +312,12 @@ private val playerQueries: Map<String, (CraftPlayer) -> FloatFunction> = mapOf(
 )
 
 internal fun registerEntityQueries(context: KeyframeRuntimeContext, entity: CraftEntity) {
-    entityQueries.forEach { (key, factory) -> context.set(key, factory(entity)) }
+    entityQueries.forEach { (val key, val value) -> context.set(key, value(entity)) }
 }
 
 internal fun registerPlayerQueries(context: KeyframeRuntimeContext, player: CraftPlayer) {
     registerEntityQueries(context, player)
-    playerQueries.forEach { (key, factory) -> context.set(key, factory(player)) }
+    playerQueries.forEach { (val key, val value) -> context.set(key, value(player)) }
 }
 
 private fun Entity.queryMovement(): Vec3 =

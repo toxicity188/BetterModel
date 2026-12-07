@@ -21,6 +21,10 @@ import java.util.Objects;
  */
 public record MinecraftVersion(int major, int minor, int patch) implements Comparable<MinecraftVersion> {
     /**
+     * 26.4
+     */
+    public static final MinecraftVersion V26_4 = of(26, 4, 0);
+    /**
      * 26.3
      */
     public static final MinecraftVersion V26_3 = of(26, 3, 0);

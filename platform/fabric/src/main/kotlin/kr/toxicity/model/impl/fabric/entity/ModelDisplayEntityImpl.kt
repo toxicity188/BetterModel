@@ -33,7 +33,6 @@ import net.minecraft.util.Brightness
 import net.minecraft.world.entity.Display
 import net.minecraft.world.entity.Entity
 import net.minecraft.world.entity.PositionMoveRotation
-import net.minecraft.world.entity.PositionPath
 import net.minecraft.world.item.ItemDisplayContext
 import net.minecraft.world.item.ItemStack
 import net.minecraft.world.item.Items
@@ -125,13 +124,8 @@ class ModelDisplayEntityImpl(
     override fun sendPosition(adapter: BaseEntity, bundler: PacketBundler) {
         val handle = adapter.handle() as Entity
         if (oldPos.distanceSquared(pos) < 1e-8) return
-        bundler += ClientboundEntityPositionSyncPacket(
-            display.id,
-            PositionPath.of(handle.position()),
-            handle.yRot,
-            handle.xRot,
-            handle.onGround()
-        )
+        display.snapTo(handle.x, handle.y, handle.z, handle.yRot, handle.xRot)
+        bundler += ClientboundEntityPositionSyncPacket.of(display)
     }
 
     override fun display(transform: PlatformItemTransform) {
