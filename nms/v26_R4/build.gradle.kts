@@ -3,5 +3,5 @@ plugins {
 }
 
 dependencies {
-    paperweight.paperDevBundle("26.4-rc-1.build.+")
+    paperweight.paperDevBundle("26.4.build.+")
 }

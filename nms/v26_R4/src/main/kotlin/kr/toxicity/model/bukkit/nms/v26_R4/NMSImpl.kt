@@ -371,7 +371,7 @@ class NMSImpl : NMS {
             mountController
         ).craftEntity
     }
-    override fun version(): NMSVersion = NMSVersion.V26_R3
+    override fun version(): NMSVersion = NMSVersion.V26_R4
 
     override fun adapt(entity: PlatformEntity): BaseBukkitEntity {
         val craft = entity.unwarp() as CraftEntity
