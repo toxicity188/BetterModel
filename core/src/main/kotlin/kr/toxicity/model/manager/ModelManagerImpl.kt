@@ -84,11 +84,11 @@ object ModelManagerImpl : ModelManager, GlobalManager {
         return modelFileMap.values
             .asSequence()
             .sortedBy { it.first }
-            .map {
+            .map { (val first, val second) ->
                 ImportedModel(
-                    it.first.sizeAssume - it.second.textures.sumOf { tex -> tex.image.size },
+                    first.sizeAssume - second.textures.sumOf { tex -> tex.image.size },
                     type,
-                    it.second
+                    second
                 )
             }
     }
@@ -161,7 +161,7 @@ object ModelManagerImpl : ModelManager, GlobalManager {
             targetMap: MutableMap<String, ModelRenderer>,
             importedModel: ImportedModel
         ) {
-            val (size, type, blueprint) = importedModel
+            (val jsonSize, val type, val blueprint) = importedModel
             val context = blueprint.context()
             targetMap[blueprint.name] = blueprint.toRenderer(type, context.textureIndexer()) render@ { group ->
                 if (!context.canBeRendered()) return@render null
@@ -169,7 +169,7 @@ object ModelManagerImpl : ModelManager, GlobalManager {
                     val result = group.buildModernJson(obfuscator, context)
                     if (result != null) {
                         group.jsonName(context)
-                            .also { name -> build("$name.json", result, size / result.models.size) }
+                            .also { name -> build("$name.json", result, jsonSize / result.models.size) }
                             .let { "$namespace/$it" }
                     } else null
                 }
