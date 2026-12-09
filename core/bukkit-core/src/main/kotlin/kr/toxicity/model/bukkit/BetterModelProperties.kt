@@ -11,22 +11,26 @@ import kr.toxicity.model.BetterModelEvaluatorImpl
 import kr.toxicity.model.api.BetterModelConfig
 import kr.toxicity.model.api.BetterModelPlatform.ReloadResult
 import kr.toxicity.model.api.bukkit.BetterModelBukkit
+import kr.toxicity.model.api.bukkit.platform.BukkitAdapter
 import kr.toxicity.model.api.event.PluginEndReloadEvent
 import kr.toxicity.model.api.event.PluginStartReloadEvent
 import kr.toxicity.model.api.manager.*
 import kr.toxicity.model.api.pack.PackZipper
 import kr.toxicity.model.api.version.MinecraftVersion.*
-import kr.toxicity.model.bukkit.configuration.PluginConfiguration
 import kr.toxicity.model.bukkit.manager.CompatibilityManager
 import kr.toxicity.model.bukkit.manager.EntityManager
 import kr.toxicity.model.bukkit.manager.PlayerManagerImpl
 import kr.toxicity.model.bukkit.scheduler.BukkitScheduler
 import kr.toxicity.model.bukkit.scheduler.PaperScheduler
+import kr.toxicity.model.configuration.PluginConfiguration
 import kr.toxicity.model.manager.*
 import kr.toxicity.model.util.*
 import org.bstats.bukkit.Metrics
 import org.bukkit.Bukkit
+import org.bukkit.Material
+import org.bukkit.inventory.ItemStack
 import org.semver4j.Semver
+import java.util.function.Supplier
 
 private typealias Latest = kr.toxicity.model.bukkit.nms.v26_R4.NMSImpl
 
@@ -93,7 +97,17 @@ internal class BetterModelProperties(
     var reloadStartTask: (PackZipper) -> Unit = { callEvent { PluginStartReloadEvent(it) } }
     var reloadEndTask: (ReloadResult) -> Unit = { callEvent { PluginEndReloadEvent(it) } }
 
+    fun reloadConfig() {
+        config = PluginConfiguration.CONFIG.create(bukkit = true) { name ->
+            val material = Material.getMaterial(name.uppercase()) ?: run {
+                warn("Unknown item '$name', using leather_horse_armor.".toComponent())
+                Material.LEATHER_HORSE_ARMOR
+            }
+            Supplier { BukkitAdapter.adapt(ItemStack(material)) }
+        }
+    }
+
     init {
-        config = BetterModelConfigImpl(PluginConfiguration.CONFIG.create())
+        reloadConfig()
     }
 }

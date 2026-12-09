@@ -65,7 +65,6 @@ dependencies {
 
     implementation(libs.bundles.fabric)
 
-    implementation(libs.bundles.fabric.library); include(libs.bundles.fabric.library)
     api(libs.bundles.fabric.mod); include(libs.bundles.fabric.mod)
 
     implementation(libs.bundles.core); include(libs.bundles.core)

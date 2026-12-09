@@ -17,7 +17,11 @@ import kr.toxicity.model.manager.ReloadPipeline
 import kr.toxicity.model.manager.SkinManagerImpl
 import kr.toxicity.model.util.PLATFORM
 import kr.toxicity.model.util.handleFailure
+import kr.toxicity.model.util.info
+import kr.toxicity.model.util.versionNotifications
 import net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents
+import net.minecraft.commands.CommandSourceStack
+import net.minecraft.commands.Commands
 import net.minecraft.server.level.ServerPlayer
 import java.util.*
 import java.util.concurrent.ConcurrentHashMap
@@ -35,6 +39,15 @@ object PlayerManagerImpl : PlayerManager, GlobalManager {
             player.connection.wrap().register()
         }.handleFailure {
             "Unable to load ${player.name}'s data."
+        }
+        val source = player.createCommandSourceStack()
+        if (Commands.hasPermission<CommandSourceStack>(Commands.LEVEL_ADMINS).test(source)) {
+            PLATFORM.scheduler().asyncTask {
+                val messages = versionNotifications()
+                if (messages.isNotEmpty()) source.server.execute {
+                    messages.forEach { player.info(it) }
+                }
+            }
         }
     }
 

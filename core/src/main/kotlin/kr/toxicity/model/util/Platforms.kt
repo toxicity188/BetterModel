@@ -40,6 +40,17 @@ private val GSON = GsonBuilder().disableHtmlEscaping().create()
 
 val LATEST_VERSION: HttpUtil.LatestVersion get() = LATEST_VERSION_CACHE.get(Unit)
 
+fun versionNotifications(): List<Component> {
+    if (!CONFIG.versionCheck()) return emptyList()
+    val latest = LATEST_VERSION
+    val current = PLATFORM.semver()
+    return listOf("release" to latest.release, "snapshot" to latest.snapshot).mapNotNull { [kind, version] ->
+        version?.takeIf { current < it.versionNumber() }?.let {
+            componentOf("New BetterModel $kind found: ") { append(it.toURLComponent()) }
+        }
+    }
+}
+
 fun info(vararg message: Component) = PLATFORM.logger().info(*message)
 fun warn(vararg message: Component) = PLATFORM.logger().warn(*message)
 inline fun debugPack(lazyMessage: () -> Component) {

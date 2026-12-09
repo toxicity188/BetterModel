@@ -16,7 +16,6 @@ cloud-mod = "2.1.0"
 cloud-core = "2.1.0"
 
 mochfloats = "6.3.0"
-configurate = "4.2.0"
 
 neoform = "26.3-1"
 
@@ -28,6 +27,7 @@ skript = "2.17.2"
 kotlin = { module = "org.jetbrains.kotlin:kotlin-stdlib", version.ref = "kotlin" }
 
 semver4j = "org.semver4j:semver4j:6.1.0"
+gaml = "io.github.toxicity188.gaml:gaml:1.0.0"
 caffeine = "com.github.ben-manes.caffeine:caffeine:3.3.1"
 
 adventure-api = "net.kyori:adventure-api:5.2.0"
@@ -43,8 +43,6 @@ fabric-language-kotlin = { module = "net.fabricmc:fabric-language-kotlin", versi
 
 polymer-resource-pack = { module = "eu.pb4:polymer-resource-pack", version.ref = "polymer" }
 
-configurate-core = { module = "org.spongepowered:configurate-core", version.ref = "configurate" }
-configurate-yaml = { module = "org.spongepowered:configurate-yaml", version.ref = "configurate" }
 
 mochfloats-runtime = { module = "org.redlance.mochafloats:runtime", version.ref = "mochfloats" }
 mochfloats-lexer = { module = "org.redlance.mochafloats:lexer", version.ref = "mochfloats" }
@@ -93,17 +91,13 @@ fabric = [
     "polymer-resource-pack"
 ]
 
-fabric-library = [
-    "configurate-core",
-    "configurate-yaml"
-]
-
 fabric-mod = [
     "adventure-platform-fabric",
     "cloud-fabric",
 ]
 
 library = [
+    "gaml",
     "semver4j",
     "dynamicUV",
     "javamesh",
