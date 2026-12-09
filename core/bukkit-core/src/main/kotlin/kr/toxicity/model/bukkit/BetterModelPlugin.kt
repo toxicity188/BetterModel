@@ -35,11 +35,7 @@ import org.bukkit.event.player.PlayerJoinEvent
 import org.bukkit.event.server.ServerLoadEvent
 import org.semver4j.Semver
 import java.io.File
-import java.io.InputStream
-import java.util.function.BiConsumer
 import java.util.function.Consumer
-import java.util.jar.JarEntry
-import java.util.jar.JarFile
 
 abstract class BetterModelPlugin : AbstractBetterModelPlugin() {
 
@@ -132,25 +128,6 @@ abstract class BetterModelPlugin : AbstractBetterModelPlugin() {
         }.apply {
             onReload.set(false)
         }.also(props.reloadEndTask)
-    }
-
-    override fun loadAssets(pipeline: ReloadPipeline, prefix: String, consumer: BiConsumer<String, InputStream>) {
-        JarFile(file).use {
-            pipeline.forEachParallel(it.entries()
-                .asSequence()
-                .filter { entry ->
-                    entry.name.startsWith(prefix)
-                        && entry.name.length > prefix.length + 1
-                        && !entry.isDirectory
-                }
-                .toList(),
-                JarEntry::getSize
-            ) { entry ->
-                it.getInputStream(entry).use { stream ->
-                    consumer.accept(entry.name.substring(prefix.length + 1), stream)
-                }
-            }
-        }
     }
 
     override fun dataFolder(): File = dataFolder

@@ -58,7 +58,7 @@ class BetterModelEventBusImpl(
 
         override fun invoke(p1: ModelEvent) {
             synchronized(this) {
-                map.entries.removeIf { (application, registry) ->
+                map.entries.removeIf { [application, registry] ->
                     !application.isEnabled || runCatching {
                         registry(p1)
                     }.handleFailure {

@@ -11,7 +11,6 @@ import eu.pb4.polymer.resourcepack.api.PolymerResourcePackUtils
 import eu.pb4.polymer.resourcepack.api.ResourcePackBuilder
 import kr.toxicity.model.BetterModelEvaluatorImpl
 import kr.toxicity.model.BetterModelEventBusImpl
-import kr.toxicity.model.BetterModelPlatformImpl
 import kr.toxicity.model.api.*
 import kr.toxicity.model.api.BetterModelPlatform.ReloadResult.*
 import kr.toxicity.model.api.event.PluginEndReloadEvent
@@ -52,16 +51,13 @@ import net.minecraft.world.item.Items
 import org.semver4j.Semver
 import java.io.File
 import java.io.InputStream
-import java.nio.file.Files
 import java.nio.file.Path
 import java.util.concurrent.atomic.AtomicBoolean
-import java.util.function.BiConsumer
 import java.util.function.Consumer
 import java.util.function.Supplier
-import java.util.jar.JarFile
 import kotlin.system.measureTimeMillis
 
-class BetterModelFabricImpl : ModInitializer, BetterModelPlatformImpl, BetterModelMod {
+class BetterModelFabricImpl : ModInitializer, BetterModelPlatform, BetterModelMod {
     private lateinit var server: MinecraftServer
 
     private val configDir: Path = FabricLoader.getInstance()
@@ -69,11 +65,6 @@ class BetterModelFabricImpl : ModInitializer, BetterModelPlatformImpl, BetterMod
         .resolve(modId()).apply {
             toFile().mkdirs()
         }
-
-    private val jarFile: JarFile
-        get() = JarFile(
-            File(javaClass.protectionDomain.codeSource.location.toURI())
-        )
 
     private lateinit var config: BetterModelConfig
 
@@ -199,34 +190,6 @@ class BetterModelFabricImpl : ModInitializer, BetterModelPlatformImpl, BetterMod
 
     override fun getResource(fileName: String): InputStream? {
         return javaClass.getResourceAsStream("/$fileName")
-    }
-
-    override fun saveResource(fileName: String) {
-        getResource(fileName)?.use { input ->
-            Files.copy(input, configDir.resolve(fileName))
-        }
-    }
-
-    override fun loadAssets(pipeline: ReloadPipeline, prefix: String, consumer: BiConsumer<String, InputStream>) {
-        jarFile.use { jarFile ->
-            val jarEntries = jarFile.entries()
-                .asSequence()
-                .filter { jarEntry ->
-                    jarEntry.name.startsWith(prefix) &&
-                        jarEntry.name.length > prefix.length + 1 &&
-                        !jarEntry.isDirectory
-                }
-                .toList()
-
-            pipeline.forEachParallel(
-                jarEntries,
-                { it.size }
-            ) { jarEntry ->
-                jarFile.getInputStream(jarEntry).use { stream ->
-                    consumer.accept(jarEntry.name.substring(prefix.length + 1), stream)
-                }
-            }
-        }
     }
 
     override fun dataFolder(): File = configDir.toFile()

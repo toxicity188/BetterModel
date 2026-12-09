@@ -9,7 +9,6 @@ package kr.toxicity.model.util
 
 import com.github.benmanes.caffeine.cache.Caffeine
 import com.google.gson.GsonBuilder
-import kr.toxicity.model.BetterModelPlatformImpl
 import kr.toxicity.model.api.BetterModel
 import kr.toxicity.model.api.config.DebugConfig
 import kr.toxicity.model.api.util.HttpUtil
@@ -26,7 +25,7 @@ import java.nio.charset.StandardCharsets
 import java.util.concurrent.TimeUnit
 
 val PLATFORM
-    get() = BetterModel.platform() as BetterModelPlatformImpl
+    get() = BetterModel.platform()
 val CONFIG
     get() = BetterModel.config()
 val DATA_FOLDER

@@ -7,9 +7,9 @@
 
 package kr.toxicity.model.bukkit;
 
-import kr.toxicity.model.BetterModelPlatformImpl;
 import kr.toxicity.model.api.BetterModel;
 import kr.toxicity.model.api.BetterModelLogger;
+import kr.toxicity.model.api.BetterModelPlatform;
 import kr.toxicity.model.api.bukkit.BetterModelBukkit;
 import kr.toxicity.model.api.bukkit.platform.BukkitAdapter;
 import net.kyori.adventure.text.Component;
@@ -24,7 +24,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.jar.Attributes;
 import java.util.jar.Manifest;
 
-public abstract class AbstractBetterModelPlugin extends JavaPlugin implements BetterModelPlatformImpl, BetterModelBukkit {
+public abstract class AbstractBetterModelPlugin extends JavaPlugin implements BetterModelPlatform, BetterModelBukkit {
 
     protected boolean skipInitialReload;
     protected final AtomicBoolean onReload = new AtomicBoolean();
@@ -72,11 +72,6 @@ public abstract class AbstractBetterModelPlugin extends JavaPlugin implements Be
 
     public void skipInitialReload() {
         this.skipInitialReload = true;
-    }
-
-    @Override
-    public void saveResource(@NotNull String resourcePath) {
-        saveResource(resourcePath, false);
     }
 
     @Override
