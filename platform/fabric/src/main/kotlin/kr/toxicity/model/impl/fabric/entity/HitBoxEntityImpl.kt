@@ -392,11 +392,19 @@ class HitBoxEntityImpl(
     override fun isDeadOrDying(): Boolean = delegate is LivingEntity && delegate.isDeadOrDying
 
     override fun hide(player: PlatformPlayer) {
-        TODO("with mixin")
+        context(VISIBILITY) {
+            val unwrap = player.unwarp().player
+            hide(unwrap)
+            interaction.hide(unwrap)
+        }
     }
 
     override fun show(player: PlatformPlayer) {
-        TODO("with mixin")
+        context(VISIBILITY) {
+            val unwrap = player.unwarp().player
+            show(unwrap)
+            interaction.show(unwrap)
+        }
     }
 
 
