@@ -20,7 +20,6 @@ import kr.toxicity.model.api.nms.NMS
 import kr.toxicity.model.api.pack.PackZipper
 import kr.toxicity.model.api.version.MinecraftVersion
 import kr.toxicity.model.bukkit.command.startBukkitCommand
-import kr.toxicity.model.bukkit.configuration.PluginConfiguration
 import kr.toxicity.model.bukkit.util.ADVENTURE_PLATFORM
 import kr.toxicity.model.bukkit.util.audience
 import kr.toxicity.model.bukkit.util.registerListener
@@ -36,11 +35,7 @@ import org.bukkit.event.player.PlayerJoinEvent
 import org.bukkit.event.server.ServerLoadEvent
 import org.semver4j.Semver
 import java.io.File
-import java.io.InputStream
-import java.util.function.BiConsumer
 import java.util.function.Consumer
-import java.util.jar.JarEntry
-import java.util.jar.JarFile
 
 abstract class BetterModelPlugin : AbstractBetterModelPlugin() {
 
@@ -72,17 +67,9 @@ abstract class BetterModelPlugin : AbstractBetterModelPlugin() {
         registerListener(object : Listener {
             @EventHandler
             fun PlayerJoinEvent.join() {
-                if (!player.isOp || !config().versionCheck()) return
+                if (!player.isOp) return
                 props.scheduler.asyncTask {
-                    val result = LATEST_VERSION
-                    player.audience().infoNotNull(
-                        result.release
-                            ?.takeIf { props.semver < it.versionNumber() }
-                            ?.let { version -> componentOf("New BetterModel release found: ") { append(version.toURLComponent()) } },
-                        result.snapshot
-                            ?.takeIf { props.semver < it.versionNumber() }
-                            ?.let { version -> componentOf("New BetterModel snapshot found: ") { append(version.toURLComponent()) } }
-                    )
+                    versionNotifications().forEach { player.audience().info(it) }
                 }
             }
 
@@ -118,7 +105,7 @@ abstract class BetterModelPlugin : AbstractBetterModelPlugin() {
     override fun reload(info: ReloadInfo): ReloadResult {
         if (!onReload.compareAndSet(false, true)) return OnReload.INSTANCE
         return runCatching {
-            if (!info.skipConfig) props.config = BetterModelConfigImpl(PluginConfiguration.CONFIG.create())
+            if (!info.skipConfig) props.reloadConfig()
             val zipper = PackZipper.zipper().also(props.reloadStartTask)
             ReloadPipeline(
                 config().indicator().options.toIndicator(info)
@@ -141,25 +128,6 @@ abstract class BetterModelPlugin : AbstractBetterModelPlugin() {
         }.apply {
             onReload.set(false)
         }.also(props.reloadEndTask)
-    }
-
-    override fun loadAssets(pipeline: ReloadPipeline, prefix: String, consumer: BiConsumer<String, InputStream>) {
-        JarFile(file).use {
-            pipeline.forEachParallel(it.entries()
-                .asSequence()
-                .filter { entry ->
-                    entry.name.startsWith(prefix)
-                        && entry.name.length > prefix.length + 1
-                        && !entry.isDirectory
-                }
-                .toList(),
-                JarEntry::getSize
-            ) { entry ->
-                it.getInputStream(entry).use { stream ->
-                    consumer.accept(entry.name.substring(prefix.length + 1), stream)
-                }
-            }
-        }
     }
 
     override fun dataFolder(): File = dataFolder

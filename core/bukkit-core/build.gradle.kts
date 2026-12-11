@@ -20,10 +20,10 @@ dependencies {
 
     compileOnly(libs.bundles.manifestLibrary)
 
-    compileOnly("net.citizensnpcs:citizens-main:2.0.44-SNAPSHOT") {
+    compileOnly("net.citizensnpcs:citizens-main:2.0.45-SNAPSHOT") {
         exclude("net.byteflux")
     }
     compileOnly("net.skinsrestorer:skinsrestorer-api:15.12.6")
     compileOnly("io.lumine:Mythic-Dist:5.14.0")
-    compileOnly("com.nexomc:nexo:1.30.2")
+    compileOnly("com.nexomc:nexo:1.31.0")
 }

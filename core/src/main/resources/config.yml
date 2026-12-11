@@ -3,6 +3,9 @@
 # This file contains all the configuration options for the BetterModel plugin.
 # For detailed information on each option, please refer to the official documentation.
 
+# Internal configuration schema version. Do not modify.
+config-version: 1
+
 # Debugging options for development and troubleshooting.
 # Enable these only if you are diagnosing issues.
 debug:

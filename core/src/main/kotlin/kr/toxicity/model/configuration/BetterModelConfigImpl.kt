@@ -5,10 +5,10 @@
  * See LICENSE.md file for full license text.
  */
 
-package kr.toxicity.model.bukkit
+package kr.toxicity.model.configuration
 
+import io.github.toxicity188.gaml.config.YamlConfig
 import kr.toxicity.model.api.BetterModelConfig
-import kr.toxicity.model.api.bukkit.platform.BukkitAdapter
 import kr.toxicity.model.api.config.DebugConfig
 import kr.toxicity.model.api.config.IndicatorConfig
 import kr.toxicity.model.api.config.ModuleConfig
@@ -17,59 +17,50 @@ import kr.toxicity.model.api.mount.MountController
 import kr.toxicity.model.api.mount.MountControllers
 import kr.toxicity.model.api.platform.PlatformItemStack
 import kr.toxicity.model.api.util.EntityUtil
-import kr.toxicity.model.util.ifNull
-import org.bukkit.Material
-import org.bukkit.configuration.ConfigurationSection
-import org.bukkit.inventory.ItemStack
 import java.io.File
 import java.util.function.Supplier
 
-class BetterModelConfigImpl(yaml: ConfigurationSection) : BetterModelConfig {
+internal class BetterModelConfigImpl(
+    yaml: YamlConfig,
+    bukkit: Boolean,
+    itemFactory: (String) -> Supplier<PlatformItemStack>
+) : BetterModelConfig {
 
-    private val debug = yaml.getConfigurationSection("debug")?.let {
-        DebugConfig.from(it::getBoolean)
-    } ?: DebugConfig.DEFAULT
-    private val indicator = yaml.getConfigurationSection("indicator")?.let {
-        IndicatorConfig.from(it::getBoolean)
-    } ?: IndicatorConfig.DEFAULT
-    private val module = yaml.getConfigurationSection("module")?.let {
-        ModuleConfig.from(it::getBoolean)
-    } ?: ModuleConfig.DEFAULT
-    private val pack = yaml.getConfigurationSection("pack")?.let {
-        PackConfig.from(it::getBoolean)
-    } ?: PackConfig.DEFAULT
-    private val metrics = yaml.getBoolean("metrics", true)
-    private val sightTrace = yaml.getBoolean("sight-trace", true)
-    private val mergeWithExternalResources = yaml.getBoolean("merge-with-external-resources", true)
-    private val itemModel = yaml.getString("item")?.let {
-        runCatching {
-            Material.getMaterial(it.uppercase()).ifNull { "This item doesn't exist: $it" }
-        }.getOrDefault(Material.LEATHER_HORSE_ARMOR)
-    } ?: Material.LEATHER_HORSE_ARMOR
-    private val item = Supplier { BukkitAdapter.adapt(ItemStack(itemModel)) }
-    private val maxSight = yaml.getDouble("max-sight", -1.0).run {
-        if (this <= 0.0) EntityUtil.renderDistance() else this
+    private val debug = DebugConfig.from { yaml.getBoolean("debug.$it") }
+    private val indicator = IndicatorConfig.from { yaml.getBoolean("indicator.$it") }
+    private val module = ModuleConfig.from { yaml.getBoolean("module.$it") }
+    private val pack = PackConfig.from { yaml.getBoolean("pack.$it") }
+    private val metrics = bukkit && yaml.getBoolean("metrics")
+    private val sightTrace = yaml.getBoolean("sight-trace")
+    private val mergeWithExternalResources = yaml.getBoolean("merge-with-external-resources")
+    private val item = itemFactory(requireNotNull(yaml.getString("item")))
+    private val configuredMaxSight = yaml.getDouble("max-sight")
+    private val maxSight by lazy {
+        if (configuredMaxSight <= 0.0) EntityUtil.renderDistance() else configuredMaxSight
     }
-    private val minSight = yaml.getDouble("min-sight", 5.0)
-    private val namespace = yaml.getString("namespace") ?: "bettermodel"
+    init {
+        if (bukkit) maxSight
+    }
+    private val minSight = yaml.getDouble("min-sight")
+    private val namespace = requireNotNull(yaml.getString("namespace"))
     private val packType = yaml.getString("pack-type")?.let {
         runCatching {
             BetterModelConfig.PackType.valueOf(it.uppercase())
         }.getOrNull()
     } ?: BetterModelConfig.PackType.ZIP
-    private val buildFolderLocation = (yaml.getString("build-folder-location") ?: "BetterModel/build").replace('/', File.separatorChar)
-    private val followMobInvisibility = yaml.getBoolean("follow-mob-invisibility", true)
-    private val usePurpurAfk = yaml.getBoolean("use-purpur-afk", true)
-    private val versionCheck = yaml.getBoolean("version-check", true)
+    private val buildFolderLocation = requireNotNull(yaml.getString("build-folder-location")).replace('/', File.separatorChar)
+    private val followMobInvisibility = yaml.getBoolean("follow-mob-invisibility")
+    private val usePurpurAfk = bukkit && yaml.getBoolean("use-purpur-afk")
+    private val versionCheck = yaml.getBoolean("version-check")
     private val defaultMountController = when (yaml.getString("default-mount-controller")?.lowercase()) {
         "invalid" -> MountControllers.INVALID
         "none" -> MountControllers.NONE
         "fly" -> MountControllers.FLY
         else -> MountControllers.WALK
     }
-    private val lerpFrameTime = yaml.getInt("lerp-frame-time", 5)
+    private val lerpFrameTime = yaml.getInt("lerp-frame-time")
     private val cancelPlayerModelInventory = yaml.getBoolean("cancel-player-model-inventory")
-    private val playerHideDelay = yaml.getLong("player-hide-delay", 3L).coerceAtLeast(1L)
+    private val playerHideDelay = yaml.getLong("player-hide-delay").coerceAtLeast(1L)
     private val enableStrictLoading = yaml.getBoolean("enable-strict-loading")
 
     override fun debug(): DebugConfig = debug

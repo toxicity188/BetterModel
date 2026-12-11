@@ -40,6 +40,7 @@ import org.incendo.cloud.minecraft.modded.data.Coordinates
 import org.incendo.cloud.minecraft.modded.data.MultipleEntitySelector
 import org.incendo.cloud.minecraft.modded.data.SinglePlayerSelector
 import org.incendo.cloud.minecraft.modded.parser.RegistryEntryParser.registryEntryParser
+import org.incendo.cloud.minecraft.modded.parser.VanillaArgumentParsers.multipleEntitySelectorParser
 import org.incendo.cloud.minecraft.modded.parser.VanillaArgumentParsers.singlePlayerSelectorParser
 import org.incendo.cloud.minecraft.modded.parser.VanillaArgumentParsers.vec3Parser
 import org.incendo.cloud.parser.standard.BooleanParser.booleanParser
@@ -140,25 +141,24 @@ fun startFabricCommand() {
         ) {
             handler(::version)
         }
-// TODO NOT implemented yet
-//        create(
-//            "hide",
-//            "Hides some entities from target source."
-//        ) {
-//            required("model", stringParser(), MODEL_SUGGESTION)
-//                .required("source", singlePlayerSelectorParser())
-//                .required("entities", multipleEntitySelectorParser())
-//                .handler(::hide)
-//        }
-//        create(
-//            "show",
-//            "Shows some entities to target source."
-//        ) {
-//            required("model", stringParser(), MODEL_SUGGESTION)
-//                .required("source", singlePlayerSelectorParser())
-//                .required("entities", multipleEntitySelectorParser())
-//                .handler(::show)
-//        }
+        create(
+            "hide",
+            "Hides some entities from target source."
+        ) {
+            required("model", stringParser(), MODEL_SUGGESTION)
+                .required("source", singlePlayerSelectorParser())
+                .required("entities", multipleEntitySelectorParser())
+                .handler(::hide)
+        }
+        create(
+            "show",
+            "Shows some entities to target source."
+        ) {
+            required("model", stringParser(), MODEL_SUGGESTION)
+                .required("source", singlePlayerSelectorParser())
+                .required("entities", multipleEntitySelectorParser())
+                .handler(::show)
+        }
     }
 }
 

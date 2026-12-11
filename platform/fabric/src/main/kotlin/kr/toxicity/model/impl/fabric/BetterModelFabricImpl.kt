@@ -11,7 +11,6 @@ import eu.pb4.polymer.resourcepack.api.PolymerResourcePackUtils
 import eu.pb4.polymer.resourcepack.api.ResourcePackBuilder
 import kr.toxicity.model.BetterModelEvaluatorImpl
 import kr.toxicity.model.BetterModelEventBusImpl
-import kr.toxicity.model.BetterModelPlatformImpl
 import kr.toxicity.model.api.*
 import kr.toxicity.model.api.BetterModelPlatform.ReloadResult.*
 import kr.toxicity.model.api.event.PluginEndReloadEvent
@@ -25,10 +24,9 @@ import kr.toxicity.model.api.pack.PackResult
 import kr.toxicity.model.api.pack.PackZipper
 import kr.toxicity.model.api.platform.PlatformAdapter
 import kr.toxicity.model.api.version.MinecraftVersion
+import kr.toxicity.model.configuration.PluginConfiguration
 import kr.toxicity.model.impl.fabric.attachment.BetterModelAttachments
 import kr.toxicity.model.impl.fabric.command.startFabricCommand
-import kr.toxicity.model.impl.fabric.config.BetterModelConfigImpl
-import kr.toxicity.model.impl.fabric.config.toConfig
 import kr.toxicity.model.impl.fabric.manager.EntityManager
 import kr.toxicity.model.impl.fabric.manager.PlayerManagerImpl
 import kr.toxicity.model.impl.fabric.scheduler.FabricModelSchedulerImpl
@@ -42,22 +40,24 @@ import net.kyori.adventure.text.format.NamedTextColor.AQUA
 import net.kyori.adventure.text.format.NamedTextColor.GREEN
 import net.minecraft.DetectedVersion
 import net.minecraft.WorldVersion
+import net.minecraft.core.Holder
+import net.minecraft.core.registries.BuiltInRegistries
+import net.minecraft.resources.Identifier
 import net.minecraft.server.MinecraftServer
 import net.minecraft.server.packs.metadata.pack.PackFormat
 import net.minecraft.util.InclusiveRange
+import net.minecraft.world.item.ItemStack
+import net.minecraft.world.item.Items
 import org.semver4j.Semver
 import java.io.File
 import java.io.InputStream
-import java.nio.file.Files
 import java.nio.file.Path
 import java.util.concurrent.atomic.AtomicBoolean
-import java.util.function.BiConsumer
 import java.util.function.Consumer
-import java.util.jar.JarFile
-import kotlin.io.path.exists
+import java.util.function.Supplier
 import kotlin.system.measureTimeMillis
 
-class BetterModelFabricImpl : ModInitializer, BetterModelPlatformImpl, BetterModelMod {
+class BetterModelFabricImpl : ModInitializer, BetterModelPlatform, BetterModelMod {
     private lateinit var server: MinecraftServer
 
     private val configDir: Path = FabricLoader.getInstance()
@@ -66,12 +66,7 @@ class BetterModelFabricImpl : ModInitializer, BetterModelPlatformImpl, BetterMod
             toFile().mkdirs()
         }
 
-    private val jarFile: JarFile
-        get() = JarFile(
-            File(javaClass.protectionDomain.codeSource.location.toURI())
-        )
-
-    private lateinit var config: BetterModelConfigImpl
+    private lateinit var config: BetterModelConfig
 
     private val worldVersion: WorldVersion = DetectedVersion.tryDetectVersion()
     private val minecraftVersion: MinecraftVersion = MinecraftVersion.parse(worldVersion.id())
@@ -197,34 +192,6 @@ class BetterModelFabricImpl : ModInitializer, BetterModelPlatformImpl, BetterMod
         return javaClass.getResourceAsStream("/$fileName")
     }
 
-    override fun saveResource(fileName: String) {
-        getResource(fileName)?.use { input ->
-            Files.copy(input, configDir.resolve(fileName))
-        }
-    }
-
-    override fun loadAssets(pipeline: ReloadPipeline, prefix: String, consumer: BiConsumer<String, InputStream>) {
-        jarFile.use { jarFile ->
-            val jarEntries = jarFile.entries()
-                .asSequence()
-                .filter { jarEntry ->
-                    jarEntry.name.startsWith(prefix) &&
-                        jarEntry.name.length > prefix.length + 1 &&
-                        !jarEntry.isDirectory
-                }
-                .toList()
-
-            pipeline.forEachParallel(
-                jarEntries,
-                { it.size }
-            ) { jarEntry ->
-                jarFile.getInputStream(jarEntry).use { stream ->
-                    consumer.accept(jarEntry.name.substring(prefix.length + 1), stream)
-                }
-            }
-        }
-    }
-
     override fun dataFolder(): File = configDir.toFile()
 
     override fun jarType(): BetterModelPlatform.JarType = BetterModelPlatform.JarType.FABRIC
@@ -275,11 +242,12 @@ class BetterModelFabricImpl : ModInitializer, BetterModelPlatformImpl, BetterMod
             }
     }
 
-    private fun loadOrSaveConfig(): BetterModelConfigImpl {
-        return configDir.resolve("config.yml").run {
-            if (!exists()) saveResource("config.yml")
-            toConfig()
+    private fun loadOrSaveConfig() = PluginConfiguration.CONFIG.create(bukkit = false) { name ->
+        val item = Identifier.tryParse(name)?.let { BuiltInRegistries.ITEM.getOptional(it).orElse(null) } ?: run {
+            warn("Unknown item '$name', using leather_horse_armor.".toComponent())
+            Items.LEATHER_HORSE_ARMOR
         }
+        Supplier { ItemStack(Holder.direct(item)).wrap() }
     }
 
     override fun isSnapshot(): Boolean = !worldVersion.stable()
