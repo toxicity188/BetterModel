@@ -20,7 +20,7 @@ mochfloats = "6.3.0"
 neoform = "26.3-1"
 
 # For test server
-viaversion = "5.12.3"
+viaversion = "5.13.0"
 skript = "2.17.2"
 
 [libraries]
