@@ -7,6 +7,14 @@ description: Use when writing or reviewing Java code and public APIs, especially
 
 Read applicable repository instructions, neighboring models, and callers. Follow the project's Java baseline, annotation conventions, build tools, and documentation language.
 
+## Formatting
+
+Apply the shared [code formatting skill](../code-formatting/SKILL.md)
+when writing, reviewing, or modifying Java sources.
+
+This skill defines Java-specific language, API, and implementation
+conventions. Shared formatting rules belong to the code-formatting skill.
+
 ## Data Models and Accessors
 
 - Prefer records for fixed groups of values with predictable equality. Use sealed interfaces with record implementations for a closed set of variants when the Java baseline supports them. Keep implementation visibility as narrow as callers allow. Use `var` for locals when the initializer makes the type clear and local style permits it.
