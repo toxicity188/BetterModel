@@ -1,6 +1,16 @@
 # BetterModel Agent Guide
 
-Applies repository-wide unless a more specific `AGENTS.md` applies. Use the [Java code style](.agents/skills/java-code-style/SKILL.md) and [Kotlin code style](.agents/skills/kotlin-code-style/SKILL.md) skills for language guidance. Follow the conventions of the module you are editing.
+Applies repository-wide unless a more specific `AGENTS.md` applies.
+
+## Code conventions
+
+Use these skills when writing, reviewing, or modifying code.
+
+- [Code formatting](.agents/skills/code-formatting/SKILL.md) covers shared source formatting and layout.
+- [Java code style](.agents/skills/java-code-style/SKILL.md) covers Java language, API, and implementation conventions.
+- [Kotlin code style](.agents/skills/kotlin-code-style/SKILL.md) covers Kotlin language, DSL, and implementation conventions.
+
+Apply code formatting alongside the relevant language skill. For Gradle Kotlin DSL, apply both code formatting and Kotlin code style. Follow repository and module conventions and preserve existing contracts.
 
 ## Module boundaries
 

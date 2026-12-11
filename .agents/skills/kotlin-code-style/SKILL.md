@@ -5,7 +5,15 @@ description: Use when writing or reviewing Kotlin/JVM code and APIs, including J
 
 # Kotlin Code Style
 
-Read applicable repository instructions, neighboring implementations, and callers. Follow the project's language versions, naming conventions, formatting, and module boundaries. Preserve Java code where integration or tooling requires it.
+Read applicable repository instructions, neighboring implementations, and callers. Follow the project's language versions, naming conventions, and module boundaries. Preserve Java code where integration or tooling requires it.
+
+## Formatting
+
+Apply the shared [code formatting skill](../code-formatting/SKILL.md)
+when writing, reviewing, or modifying Kotlin sources and Gradle Kotlin DSL.
+
+This skill defines Kotlin-specific language, API, DSL, and implementation
+conventions. Shared formatting rules belong to the code-formatting skill.
 
 ## Kotlin Implementation and API Design
 
@@ -15,6 +23,17 @@ Read applicable repository instructions, neighboring implementations, and caller
 - Keep receiver scope short. Use a labeled return to exit a lambda locally and give nested lambdas descriptive parameter names when `it` becomes ambiguous. Make mutation and I/O apparent at the call site.
 - `val` prevents reassignment. A read-only collection interface limits the operations exposed to the caller. Check backing state before promising immutability. Preserve the existing contract for live views, snapshots, ordering, and caller-owned mutable values.
 - Preserve lifecycle, cancellation, failure propagation, and thread affinity. For shared state updated concurrently, verify that compound updates are atomic where required, changes are visible to readers, and cleanup works after failure or cancellation. When several adapters implement one contract, compare their observable behavior and retain differences required by their runtimes.
+
+## Properties, Scope Functions, and DSLs
+
+- Use properties for cheap reads of state or derived values. Use functions for operations with significant work or side effects. Preserve getter behavior and JVM accessors when changing public properties.
+- Choose a scope function for the receiver and result needed at the call site. Use `apply` for receiver configuration and `let` to transform a value. Avoid nesting implicit receivers when their members become ambiguous.
+- Use receiver lambdas for DSLs that configure one object. Use `@DslMarker` when nested receivers would expose operations at the wrong level. Prefer explicit parameters when multiple objects are needed.
+
+## Delegation and Coroutines
+
+- Use interface delegation for forwarding behavior and property delegation for an established access policy. Preserve initialization timing and document when delegated access performs work.
+- Keep concurrent work in its owning coroutine scope. Preserve cancellation and dispatcher requirements. Propagate cancellation when catching broad failures and keep blocking work off dispatchers that cannot tolerate it.
 
 ## Extension Functions at Java Boundaries
 
