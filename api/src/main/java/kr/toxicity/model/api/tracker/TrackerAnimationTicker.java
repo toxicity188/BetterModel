@@ -7,8 +7,8 @@
 
 package kr.toxicity.model.api.tracker;
 
-import it.unimi.dsi.fastutil.objects.Reference2ObjectMap;
-import it.unimi.dsi.fastutil.objects.Reference2ObjectOpenHashMap;
+import com.github.benmanes.caffeine.cache.Cache;
+import com.github.benmanes.caffeine.cache.Caffeine;
 import kr.toxicity.model.api.animation.keyframe.KeyframeRuntimeContext;
 import kr.toxicity.model.api.data.renderer.RenderPipeline;
 import kr.toxicity.model.api.nms.AnimationBundler;
@@ -39,7 +39,7 @@ import java.util.function.Consumer;
 final class TrackerAnimationTicker {
 
     private final RenderPipeline pipeline;
-    private final Reference2ObjectMap<PlayerChannelHandler, PlayerState> playerState = new Reference2ObjectOpenHashMap<>();
+    private final Cache<PlayerChannelHandler, PlayerState> playerState = Caffeine.newBuilder().weakKeys().build();
     private final Set<PlayerChannelHandler> viewedPlayers = new HashSet<>();
     private final KeyframeRuntimeContext context;
 
@@ -84,7 +84,7 @@ final class TrackerAnimationTicker {
         var viewFilter = pipeline.viewFilter();
         viewedPlayers.clear();
         pipeline.forEachAllPlayer(channel -> {
-            var state = playerState.computeIfAbsent(channel, _ -> new PlayerState());
+            var state = playerState.get(channel, _ -> new PlayerState());
             var before = state.isSeeing;
             var after = state.isSeeing = viewFilter.test(channel);
             if (after) {
