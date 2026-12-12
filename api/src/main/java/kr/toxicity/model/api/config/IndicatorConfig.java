@@ -1,14 +1,14 @@
-/**
+/*
  * This source file is part of BetterModel.
- * Copyright (c) 2024–2026 toxicity188
+ * Copyright (c) 2025 toxicity188
  * Licensed under the MIT License.
  * See LICENSE.md file for full license text.
  */
+
 package kr.toxicity.model.api.config;
 
 import lombok.RequiredArgsConstructor;
 import org.jetbrains.annotations.NotNull;
-import org.jetbrains.annotations.Unmodifiable;
 
 import java.util.Arrays;
 import java.util.Collections;
@@ -19,9 +19,9 @@ import java.util.stream.Collectors;
 
 /**
  * Indicator config
- * @param options options
+ * @param options options (retained by reference)
  */
-public record IndicatorConfig(@NotNull @Unmodifiable Set<IndicatorOption> options) {
+public record IndicatorConfig(@NotNull Set<IndicatorOption> options) {
     /**
      * Indicator option
      */

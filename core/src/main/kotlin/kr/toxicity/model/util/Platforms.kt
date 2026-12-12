@@ -1,14 +1,14 @@
-/**
+/*
  * This source file is part of BetterModel.
- * Copyright (c) 2024–2026 toxicity188
+ * Copyright (c) 2026 toxicity188
  * Licensed under the MIT License.
  * See LICENSE.md file for full license text.
  */
+
 package kr.toxicity.model.util
 
 import com.github.benmanes.caffeine.cache.Caffeine
 import com.google.gson.GsonBuilder
-import kr.toxicity.model.BetterModelPlatformImpl
 import kr.toxicity.model.api.BetterModel
 import kr.toxicity.model.api.config.DebugConfig
 import kr.toxicity.model.api.util.HttpUtil
@@ -25,7 +25,7 @@ import java.nio.charset.StandardCharsets
 import java.util.concurrent.TimeUnit
 
 val PLATFORM
-    get() = BetterModel.platform() as BetterModelPlatformImpl
+    get() = BetterModel.platform()
 val CONFIG
     get() = BetterModel.config()
 val DATA_FOLDER
@@ -33,11 +33,22 @@ val DATA_FOLDER
 
 private val LATEST_VERSION_CACHE = Caffeine.newBuilder()
     .expireAfterWrite(5, TimeUnit.MINUTES)
-    .build<Any, HttpUtil.LatestVersion> { HttpUtil.versionList() }
+    .build<Any, HttpUtil.LatestVersion> { HttpUtil.latest() }
 
 private val GSON = GsonBuilder().disableHtmlEscaping().create()
 
 val LATEST_VERSION: HttpUtil.LatestVersion get() = LATEST_VERSION_CACHE.get(Unit)
+
+fun versionNotifications(): List<Component> {
+    if (!CONFIG.versionCheck()) return emptyList()
+    val latest = LATEST_VERSION
+    val current = PLATFORM.semver()
+    return listOf("release" to latest.release, "snapshot" to latest.snapshot).mapNotNull { [kind, version] ->
+        version?.takeIf { current < it.versionNumber() }?.let {
+            componentOf("New BetterModel $kind found: ") { append(it.toURLComponent()) }
+        }
+    }
+}
 
 fun info(vararg message: Component) = PLATFORM.logger().info(*message)
 fun warn(vararg message: Component) = PLATFORM.logger().warn(*message)

@@ -1,16 +1,18 @@
-/**
+/*
  * This source file is part of BetterModel.
- * Copyright (c) 2024–2026 toxicity188
+ * Copyright (c) 2024 toxicity188
  * Licensed under the MIT License.
  * See LICENSE.md file for full license text.
  */
+
 package kr.toxicity.model.manager
 
-import com.google.gson.JsonArray
 import kr.toxicity.model.api.bone.BoneItemMapper
 import kr.toxicity.model.api.data.ModelAsset
+import kr.toxicity.model.api.data.ModelImporter
+import kr.toxicity.model.api.data.blueprint.BlueprintBuildResult
 import kr.toxicity.model.api.data.blueprint.BlueprintElement
-import kr.toxicity.model.api.data.blueprint.BlueprintJson
+import kr.toxicity.model.api.data.blueprint.BlueprintTexture
 import kr.toxicity.model.api.data.blueprint.ModelBlueprint
 import kr.toxicity.model.api.data.renderer.ModelRenderer
 import kr.toxicity.model.api.data.renderer.RendererGroup
@@ -20,6 +22,7 @@ import kr.toxicity.model.api.manager.ModelManager
 import kr.toxicity.model.api.pack.PackBuilder
 import kr.toxicity.model.api.pack.PackZipper
 import kr.toxicity.model.api.platform.PlatformNamespace
+import kr.toxicity.model.api.texture.TextureIndexer
 import kr.toxicity.model.util.*
 import net.kyori.adventure.text.format.NamedTextColor.*
 import java.io.File
@@ -28,12 +31,14 @@ import kotlin.io.path.extension
 
 object ModelManagerImpl : ModelManager, GlobalManager {
 
-    private lateinit var itemModelNamespace: PlatformNamespace
     private val generalModelMap = addressingMapOf<String, ModelRenderer>()
     private val generalModelView = generalModelMap.toImmutableView()
     private val playerModelMap = addressingMapOf<String, ModelRenderer>()
     private val playerModelView = playerModelMap.toImmutableView()
-    private val modelExtensions = setOf("bbmodel", "ajmodel")
+    private val importerMap = ConcurrentHashMap(mapOf(
+        "bbmodel" to ModelImporter.BBMODEL,
+        "ajmodel" to ModelImporter.BBMODEL
+    ))
 
     private fun importModels(
         type: ModelRenderer.Type,
@@ -41,7 +46,7 @@ object ModelManagerImpl : ModelManager, GlobalManager {
         dir: File
     ): Sequence<ImportedModel> {
         val targetAssets = ModelAssetsEvent(type, dir.fileTrees().use { stream ->
-            stream.filter { it.extension.lowercase() in modelExtensions }
+            stream.filter { it.extension.lowercase() in importerMap.keys }
                 .map(ModelAsset::of)
                 .toMutableSet()
         }).apply { call() }
@@ -54,7 +59,7 @@ object ModelManagerImpl : ModelManager, GlobalManager {
             status = "Importing $typeName models..."
             goal = targetAssets.size
         }.forEachParallel(targetAssets, ModelAsset::sizeAssume) {
-            val index = pipeline.progress()
+            val index = pipeline.progress(it.name)
             val load = it.toTexturedModel() ?: return@forEachParallel
             modelFileMap.compute(load.name) { _, v ->
                 if (v != null) {
@@ -79,7 +84,13 @@ object ModelManagerImpl : ModelManager, GlobalManager {
         return modelFileMap.values
             .asSequence()
             .sortedBy { it.first }
-            .map { ImportedModel(it.first.sizeAssume, type,it.second) }
+            .map { (val first, val second) ->
+                ImportedModel(
+                    first.sizeAssume - second.textures.sumOf { tex -> tex.image.size },
+                    type,
+                    second
+                )
+            }
     }
 
     private fun loadModels(pipeline: ReloadPipeline, zipper: PackZipper) {
@@ -93,7 +104,7 @@ object ModelManagerImpl : ModelManager, GlobalManager {
                             copyRecursively(folder, overwrite = true)
                             info("ModelEngine's models are successfully migrated.".toComponent(GREEN))
                         } ?: run {
-                        if (PLATFORM.version().useModernResource()) folder.addResource("demon_knight.bbmodel")
+                        folder.addResource("demon_knight.bbmodel")
                         folder.addResource("blue_wizard.bbmodel")
                     }
                 })
@@ -108,80 +119,35 @@ object ModelManagerImpl : ModelManager, GlobalManager {
     }
 
     private data class ImportedModel(
-        val size: Long,
+        val jsonSize: Long,
         val type: ModelRenderer.Type,
         val blueprint: ModelBlueprint
-    ) {
-        val jsonSize = size - blueprint.textures.sumOf {
-            it.image.size
-        }
-    }
+    )
 
     private class ModelPipeline(
-        zipper: PackZipper
+        private val zipper: PackZipper
     ) : AutoCloseable {
 
-        private var indexer = 1
-        private var estimatedSize = 0L
         private val textures = zipper.assets().bettermodel().textures()
 
-        private val legacyModel = ModelBuilder(
-            models = zipper.legacy().bettermodel().models().resolve("item"),
-            available = CONFIG.pack().generateLegacyModel,
-            onBuild = { blueprints, size ->
-                val json = blueprints.first()
-                entries += jsonObjectOf(
-                    "predicate" to jsonObjectOf("custom_model_data" to indexer),
-                    "model" to "${CONFIG.namespace()}:item/${json.name}"
-                )
-                models.add(json.jsonName(), size) {
-                    json.buildJson().toByteArray()
-                }
-            },
-            onClose = {
-                val itemName = CONFIG.itemModel().lowercase()
-                jsonObjectOf(
-                    "parent" to "minecraft:item/generated",
-                    "textures" to jsonObjectOf("layer0" to "minecraft:item/$itemName"),
-                    "overrides" to entries
-                ).run {
-                    models.add("${CONFIG.itemNamespace()}.json", estimatedSize) { toByteArray() }
-                    zipper.legacy().minecraft().models().resolve("item").add("$itemName.json", estimatedSize) { toByteArray() }
-                }
-            }
-        )
-
         private val modernModel = ModelBuilder(
-            models = zipper.modern().bettermodel().models().resolve("modern_item"),
-            available = CONFIG.pack().generateModernModel,
-            onBuild = { blueprints, size ->
-                entries += jsonObjectOf(
-                    "threshold" to indexer,
-                    "model" to blueprints.toModernJson()
-                )
-                blueprints.forEach { json ->
-                    models.add(json.jsonName(), size / blueprints.size) {
-                        json.buildJson().toByteArray()
-                    }
+            namespace = zipper.assets().obfuscate("model"),
+            builder = { zipper.assets().bettermodel().models().resolve(namespace) },
+            available = true,
+            onBuild = { name, results, size ->
+                items.add(name, size) {
+                    jsonObjectOf("model" to results.toJson(namespace)).toByteArray()
                 }
-            },
-            onClose = {
-                zipper.modern().bettermodel().items().add("${CONFIG.itemNamespace()}.json", estimatedSize) {
-                    jsonObjectOf("model" to jsonObjectOf(
-                        "type" to "range_dispatch",
-                        "property" to "custom_model_data",
-                        "fallback" to jsonObjectOf(
-                            "type" to "minecraft:empty"
-                        ),
-                        "entries" to entries
-                    )).toByteArray()
+                val list = results.jsons().toList()
+                list.forEach { json ->
+                    models.add(json.jsonName(), size / list.size) {
+                        json.buildJson(namespace).toByteArray()
+                    }
                 }
             }
         )
 
         override fun close() {
-            modernModel.close()
-            legacyModel.close()
         }
 
         fun addModelTo(
@@ -195,22 +161,17 @@ object ModelManagerImpl : ModelManager, GlobalManager {
             targetMap: MutableMap<String, ModelRenderer>,
             importedModel: ImportedModel
         ) {
-            val size = importedModel.jsonSize
-            val blueprint = importedModel.blueprint
-            val hasTexture = blueprint.hasTexture()
-            targetMap[blueprint.name] = blueprint.toRenderer(importedModel.type) render@ { group ->
-                if (!hasTexture) return@render null
-                listOfNotNull(
-                    modernModel.ifAvailable {
-                        group.buildModernJson(obfuscator, blueprint)
-                            ?.let { build(it, size / it.size) }
-                    },
-                    legacyModel.ifAvailable {
-                        group.buildLegacyJson(PLATFORM.version().useModernResource(), obfuscator, blueprint)
-                            ?.let { build(listOf(it), size) }
-                    }
-                ).run {
-                    if (isNotEmpty()) indexer++ else null
+            (val jsonSize, val type, val blueprint) = importedModel
+            val context = blueprint.context()
+            targetMap[blueprint.name] = blueprint.toRenderer(type, context.textureIndexer()) render@ { group ->
+                if (!context.canBeRendered()) return@render null
+                modernModel.ifAvailable {
+                    val result = group.buildModernJson(obfuscator, context)
+                    if (result != null) {
+                        group.jsonName(context)
+                            .also { name -> build("$name.json", result, jsonSize / result.models.size) }
+                            .let { "$namespace/$it" }
+                    } else null
                 }
             }.apply {
                 debugPack {
@@ -221,7 +182,7 @@ object ModelManagerImpl : ModelManager, GlobalManager {
                 }
                 callEvent { ModelImportedEvent(blueprint, this) }
             }
-            if (hasTexture) blueprint.buildImage(textures.obfuscator()).forEach { image ->
+            context.buildImage(textures.obfuscator()).forEach { image ->
                 textures.add(image.pngName(), image.estimatedSize()) {
                     image.toByteArray()
                 }
@@ -231,68 +192,48 @@ object ModelManagerImpl : ModelManager, GlobalManager {
                     }
                 }
             }
-            estimatedSize += size
         }
 
         inner class ModelBuilder(
-            val models: PackBuilder,
+            val namespace: String,
+            val builder: ModelBuilder.() -> PackBuilder,
             private val available: Boolean,
-            private val onBuild: ModelBuilder.(List<BlueprintJson>, Long) -> Unit,
-            private val onClose: ModelBuilder.() -> Unit
-        ) : AutoCloseable {
-            val entries = jsonArrayOf()
+            private val onBuild: ModelBuilder.(String, BlueprintBuildResult, Long) -> Unit,
+        ) {
+            val items = zipper.assets().bettermodel().items().resolve(namespace)
+            val models = builder()
             val obfuscator = textures.obfuscator().withModels(models.obfuscator())
 
             inline fun <T> ifAvailable(block: ModelBuilder.() -> T): T? {
                 return if (available) block() else null
             }
 
-            fun build(list: List<BlueprintJson>, size: Long) {
-                onBuild(list, size)
-            }
-
-            override fun close() {
-                ifAvailable {
-                    if (!entries.isEmpty) onClose()
-                }
+            fun build(name: String, result: BlueprintBuildResult, size: Long) {
+                onBuild(name, result, size)
             }
         }
 
-        private fun List<BlueprintJson>.toModernJson() = if (size == 1) first().toModernJson() else jsonObjectOf(
-            "type" to "minecraft:composite",
-            "models" to fold(JsonArray(size)) { array, element -> array.apply { add(element.toModernJson()) } }
-        )
-
-        private fun BlueprintJson.toModernJson() = jsonObjectOf(
-            "type" to "minecraft:model",
-            "model" to "${CONFIG.namespace()}:modern_item/${name}",
-            "tints" to jsonArrayOf(
-                jsonObjectOf(
-                    "type" to "minecraft:custom_model_data",
-                    "default" to 0xFFFFFF
-                )
-            )
-        )
-
-        private fun ModelBlueprint.toRenderer(type: ModelRenderer.Type, builder: (BlueprintElement.Group) -> Int?): ModelRenderer {
+        private fun ModelBlueprint.toRenderer(type: ModelRenderer.Type, indexer: TextureIndexer, builder: (BlueprintElement.Group) -> String?): ModelRenderer {
             fun <T> Collection<BlueprintElement>.toBoneMap(mapper: (BlueprintElement.Bone) -> T) = filterIsInstance<BlueprintElement.Bone>().let { bone ->
                 bone.associateTo(sequencedAddressingMapOf(bone.size)) { it.name() to mapper(it) }
             }.toImmutableView()
             fun BlueprintElement.Bone.parse(): RendererGroup {
-                if (this !is BlueprintElement.Group) return RendererGroup(1.0F, null, this, emptySequencedMap(), null)
+                if (this !is BlueprintElement.Group) return RendererGroup(1.0F, indexer.newModelData(), null, this, emptySequencedMap(), hitbox())
                 return RendererGroup(
                     scale(),
-                    if (name.toItemMapper() !== BoneItemMapper.EMPTY) null else builder(this)?.let { i ->
-                        CONFIG.item().get().modelData(i, itemModelNamespace)
+                    indexer.newModelData(),
+                    if (name.toItemMapper() !== BoneItemMapper.EMPTY) null else builder(this)?.let { itemNamespace ->
+                        CONFIG.item().get().itemModel(PlatformNamespace(CONFIG.namespace(), itemNamespace))
                     },
                     this,
                     children.toBoneMap { it.parse() },
-                    hitBox(),
+                    hitbox(),
                 )
             }
             return ModelRenderer(
                 name,
                 type,
+                textures.map(BlueprintTexture::identifier).toSet(),
                 elements.toBoneMap { it.parse() },
                 animations
             )
@@ -303,11 +244,16 @@ object ModelManagerImpl : ModelManager, GlobalManager {
     }
 
     override fun reload(pipeline: ReloadPipeline, zipper: PackZipper) {
-        itemModelNamespace = PlatformNamespace(CONFIG.namespace(), CONFIG.itemNamespace())
         generalModelMap.clear()
         playerModelMap.clear()
         loadModels(pipeline, zipper)
     }
+
+    override fun addImporter(extension: String, importer: ModelImporter) {
+        importerMap[extension.lowercase()] = importer
+    }
+
+    override fun importer(extension: String): ModelImporter? = importerMap[extension.lowercase()]
 
     override fun model(name: String): ModelRenderer? = generalModelView[name]
     override fun models(): Collection<ModelRenderer> = generalModelView.values

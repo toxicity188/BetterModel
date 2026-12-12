@@ -1,19 +1,19 @@
-/**
+/*
  * This source file is part of BetterModel.
- * Copyright (c) 2024–2026 toxicity188
+ * Copyright (c) 2025 toxicity188
  * Licensed under the MIT License.
  * See LICENSE.md file for full license text.
  */
+
 package kr.toxicity.model.api.util;
 
 import kr.toxicity.model.api.util.function.BooleanConstantSupplier;
 import kr.toxicity.model.api.util.function.FloatConstantSupplier;
 import kr.toxicity.model.api.util.function.FloatSupplier;
-import lombok.RequiredArgsConstructor;
 import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
-import java.util.concurrent.atomic.AtomicLong;
 import java.util.function.BooleanSupplier;
 import java.util.function.Function;
 import java.util.function.Predicate;
@@ -131,97 +131,131 @@ public final class FunctionUtil {
         return function instanceof TickThrottledFunction<T, R> throttledFunction ? new TickThrottledFunction<>(tick, throttledFunction.delegate) : new TickThrottledFunction<>(tick, function);
     }
 
-    private static class TickThrottledSupplier<T> implements Supplier<T> {
+    private abstract static class TickThrottle<T> {
         private final long tick;
+        private volatile long time;
+
+        TickThrottle(long tick) {
+            this.tick = tick;
+            time = -tick - 1;
+        }
+
+        final void refreshIfExpired(@Nullable T input) {
+            var previous = time;
+            var now = System.currentTimeMillis();
+            if (now - previous < tick) return;
+            synchronized (this) {
+                if (time != previous) return;
+                refresh(input);
+                // Publish the timestamp only after the cached value is ready.
+                time = now;
+            }
+        }
+
+        abstract void refresh(@Nullable T input);
+    }
+
+    private static final class TickThrottledSupplier<T> extends TickThrottle<Void> implements Supplier<T> {
         private final Supplier<T> delegate;
-        private final AtomicLong time;
         private volatile T cache;
 
         public TickThrottledSupplier(long tick, @NotNull Supplier<T> delegate) {
-            this.tick = tick;
+            super(tick);
             this.delegate = delegate;
-            time = new AtomicLong(-tick - 1);
+        }
+
+        @Override
+        void refresh(@Nullable Void ignored) {
+            cache = delegate.get();
         }
 
         @Override
         public T get() {
-            var old = time.get();
-            var current = System.currentTimeMillis();
-            if (current - old >= tick && time.compareAndSet(old, current)) cache = delegate.get();
+            refreshIfExpired(null);
             return cache;
         }
     }
 
-    @RequiredArgsConstructor
-    private static class TickThrottledFloatSupplier implements FloatSupplier {
-        private final long tick;
+    private static final class TickThrottledFloatSupplier extends TickThrottle<Void> implements FloatSupplier {
         private final FloatSupplier delegate;
-        private final AtomicLong time;
         private volatile float cache;
 
         public TickThrottledFloatSupplier(long tick, @NotNull FloatSupplier delegate) {
-            this.tick = tick;
+            super(tick);
             this.delegate = delegate;
-            time = new AtomicLong(-tick - 1);
+        }
+
+        @Override
+        void refresh(@Nullable Void ignored) {
+            cache = delegate.getAsFloat();
         }
 
         @Override
         public float getAsFloat() {
-            var old = time.get();
-            var current = System.currentTimeMillis();
-            if (current - old >= tick && time.compareAndSet(old, current)) cache = delegate.getAsFloat();
+            refreshIfExpired(null);
             return cache;
         }
     }
 
-    @RequiredArgsConstructor
-    private static class TickThrottledBooleanSupplier implements BooleanSupplier {
+    private static final class TickThrottledBooleanSupplier extends TickThrottle<Void> implements BooleanSupplier {
         private final @NotNull BooleanSupplier delegate;
-        private final AtomicLong time = new AtomicLong(-51);
         private volatile boolean cache;
+
+        TickThrottledBooleanSupplier(@NotNull BooleanSupplier delegate) {
+            super(MathUtil.MINECRAFT_TICK_MILLS);
+            this.delegate = delegate;
+        }
+
+        @Override
+        void refresh(@Nullable Void ignored) {
+            cache = delegate.getAsBoolean();
+        }
 
         @Override
         public boolean getAsBoolean() {
-            var old = time.get();
-            var current = System.currentTimeMillis();
-            if (current - old >= 50 && time.compareAndSet(old, current)) cache = delegate.getAsBoolean();
+            refreshIfExpired(null);
             return cache;
         }
     }
 
-    @RequiredArgsConstructor
-    private static class TickThrottledPredicate<T> implements Predicate<T> {
+    private static final class TickThrottledPredicate<T> extends TickThrottle<T> implements Predicate<T> {
         private final @NotNull Predicate<T> delegate;
-        private final AtomicLong time = new AtomicLong(-51);
         private volatile boolean cache;
 
+        TickThrottledPredicate(@NotNull Predicate<T> delegate) {
+            super(MathUtil.MINECRAFT_TICK_MILLS);
+            this.delegate = delegate;
+        }
+
         @Override
-        public boolean test(T t) {
-            var old = time.get();
-            var current = System.currentTimeMillis();
-            if (current - old >= 50 && time.compareAndSet(old, current)) cache = delegate.test(t);
+        void refresh(@Nullable T input) {
+            cache = delegate.test(input);
+        }
+
+        @Override
+        public boolean test(@Nullable T input) {
+            refreshIfExpired(input);
             return cache;
         }
     }
 
-    @RequiredArgsConstructor
-    private static class TickThrottledFunction<T, R> implements Function<T, R> {
-        private final long tick;
+    private static final class TickThrottledFunction<T, R> extends TickThrottle<T> implements Function<T, R> {
         private final @NotNull Function<T, R> delegate;
-        private final AtomicLong time;
         private volatile R cache;
 
-        public TickThrottledFunction(long tick, @NotNull Function<T, R> delegate) {
-            this.tick = tick;
+        TickThrottledFunction(long tick, @NotNull Function<T, R> delegate) {
+            super(tick);
             this.delegate = delegate;
-            time = new AtomicLong(-tick - 1);
         }
 
         @Override
-        public R apply(T t) {
-            var old = time.get();
-            var current = System.currentTimeMillis();
-            if (current - old >= tick && time.compareAndSet(old, current)) cache = delegate.apply(t);
+        void refresh(@Nullable T input) {
+            cache = delegate.apply(input);
+        }
+
+        @Override
+        public R apply(@Nullable T input) {
+            refreshIfExpired(input);
             return cache;
         }
     }

@@ -1,14 +1,14 @@
-/**
+/*
  * This source file is part of BetterModel.
- * Copyright (c) 2024–2026 toxicity188
+ * Copyright (c) 2025 toxicity188
  * Licensed under the MIT License.
  * See LICENSE.md file for full license text.
  */
+
 package kr.toxicity.model.api.config;
 
 import lombok.RequiredArgsConstructor;
 import org.jetbrains.annotations.NotNull;
-import org.jetbrains.annotations.Unmodifiable;
 
 import java.util.Arrays;
 import java.util.Collections;
@@ -19,9 +19,9 @@ import java.util.stream.Collectors;
 
 /**
  * Debug config
- * @param options options
+ * @param options options (retained by reference)
  */
-public record DebugConfig(@NotNull @Unmodifiable Set<DebugOption> options) {
+public record DebugConfig(@NotNull Set<DebugOption> options) {
     /**
      * Debug option
      */

@@ -1,9 +1,10 @@
-/**
+/*
  * This source file is part of BetterModel.
- * Copyright (c) 2024–2026 toxicity188
+ * Copyright (c) 2026 toxicity188
  * Licensed under the MIT License.
  * See LICENSE.md file for full license text.
  */
+
 package kr.toxicity.model.api.bukkit.platform;
 
 import kr.toxicity.model.api.bukkit.BetterModelBukkit;
@@ -24,10 +25,18 @@ import java.util.UUID;
  * This class implements {@link PlatformAdapter} and offers static utility methods for adapting
  * entities, players, items, locations, and worlds.
  * </p>
+ * <pre>{@code
+ * PlatformPlayer platformPlayer = BukkitAdapter.adapt(player);
+ * }</pre>
  *
  * @since 2.0.0
  */
 public final class BukkitAdapter implements PlatformAdapter {
+    /**
+     * Creates the adapter used to access platform services.
+     */
+    public BukkitAdapter() {
+    }
 
     /**
      * Adapts a Bukkit entity to a {@link PlatformEntity}.

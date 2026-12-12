@@ -1,9 +1,10 @@
-/**
+/*
  * This source file is part of BetterModel.
- * Copyright (c) 2024–2026 toxicity188
+ * Copyright (c) 2024 toxicity188
  * Licensed under the MIT License.
  * See LICENSE.md file for full license text.
  */
+
 package kr.toxicity.model.api.data.renderer;
 
 import kr.toxicity.model.api.bone.BoneName;
@@ -13,6 +14,7 @@ import kr.toxicity.model.api.entity.BaseEntity;
 import kr.toxicity.model.api.platform.PlatformEntity;
 import kr.toxicity.model.api.platform.PlatformLocation;
 import kr.toxicity.model.api.profile.ModelProfile;
+import kr.toxicity.model.api.texture.TextureIdentifier;
 import kr.toxicity.model.api.tracker.DummyTracker;
 import kr.toxicity.model.api.tracker.EntityTracker;
 import kr.toxicity.model.api.tracker.TrackerModifier;
@@ -20,12 +22,8 @@ import lombok.Getter;
 import lombok.RequiredArgsConstructor;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
-import org.jetbrains.annotations.Unmodifiable;
 
-import java.util.Map;
-import java.util.Objects;
-import java.util.Optional;
-import java.util.SequencedMap;
+import java.util.*;
 import java.util.function.Consumer;
 import java.util.stream.Stream;
 
@@ -34,14 +32,16 @@ import java.util.stream.Stream;
  *
  * @param name name
  * @param type type
- * @param rendererGroups group map
- * @param animations animations
+ * @param textures texture identifiers declared by the model, including unqualified textures
+ * @param rendererGroups group map (retained by reference)
+ * @param animations animations (retained by reference)
  */
 public record ModelRenderer(
     @NotNull String name,
     @NotNull Type type,
-    @NotNull @Unmodifiable SequencedMap<BoneName, RendererGroup> rendererGroups,
-    @NotNull @Unmodifiable Map<String, BlueprintAnimation> animations
+    @NotNull Set<TextureIdentifier> textures,
+    @NotNull SequencedMap<BoneName, RendererGroup> rendererGroups,
+    @NotNull Map<String, BlueprintAnimation> animations
 ) {
     /**
      * Gets a renderer group by tree
@@ -103,7 +103,7 @@ public record ModelRenderer(
      * @return empty tracker
      */
     public @NotNull DummyTracker create(@NotNull PlatformLocation location, @NotNull TrackerModifier modifier) {
-        return create(location, modifier, t -> {
+        return create(location, modifier, _ -> {
         });
     }
 
@@ -180,7 +180,7 @@ public record ModelRenderer(
      * @return empty tracker
      */
     public @NotNull DummyTracker create(@NotNull PlatformLocation location, ModelProfile.Uncompleted profile, @NotNull TrackerModifier modifier) {
-        return create(location, profile, modifier, t -> {
+        return create(location, profile, modifier, _ -> {
         });
     }
 
@@ -395,7 +395,7 @@ public record ModelRenderer(
      * @return entity tracker
      */
     public @NotNull EntityTracker create(@NotNull BaseEntity entity, @NotNull TrackerModifier modifier) {
-        return create(entity, modifier, t -> {
+        return create(entity, modifier, _ -> {
         });
     }
 
@@ -472,7 +472,7 @@ public record ModelRenderer(
      * @return entity tracker
      */
     public @NotNull EntityTracker create(@NotNull BaseEntity entity, @NotNull ModelProfile.Uncompleted profile, @NotNull TrackerModifier modifier) {
-        return create(entity, profile, modifier, t -> {
+        return create(entity, profile, modifier, _ -> {
         });
     }
 
@@ -512,7 +512,7 @@ public record ModelRenderer(
      * @return entity tracker
      */
     public @NotNull EntityTracker getOrCreate(@NotNull BaseEntity entity, @NotNull TrackerModifier modifier) {
-        return getOrCreate(entity, modifier, t -> {
+        return getOrCreate(entity, modifier, _ -> {
         });
     }
 
@@ -525,10 +525,9 @@ public record ModelRenderer(
      * @return entity tracker
      */
     public @NotNull EntityTracker getOrCreate(@NotNull BaseEntity entity, @NotNull TrackerModifier modifier, @NotNull Consumer<EntityTracker> preUpdateConsumer) {
-        var source = RenderSource.of(entity);
-        return source.getOrCreate(
+        return RenderSource.of(entity).getOrCreate(
             name(),
-            () -> pipeline(source),
+            this::pipeline,
             modifier,
             preUpdateConsumer
         );
@@ -592,7 +591,7 @@ public record ModelRenderer(
      * @return entity tracker
      */
     public @NotNull EntityTracker getOrCreate(@NotNull BaseEntity entity, ModelProfile.Uncompleted profile, @NotNull TrackerModifier modifier) {
-        return getOrCreate(entity, profile, modifier, t -> {
+        return getOrCreate(entity, profile, modifier, _ -> {
         });
     }
 
@@ -606,20 +605,20 @@ public record ModelRenderer(
      * @return entity tracker
      */
     public @NotNull EntityTracker getOrCreate(@NotNull BaseEntity entity, @NotNull ModelProfile.Uncompleted profile, @NotNull TrackerModifier modifier, @NotNull Consumer<EntityTracker> preUpdateConsumer) {
-        var source = RenderSource.of(entity, profile);
-        return source.getOrCreate(
+        return RenderSource.of(entity, profile).getOrCreate(
             name(),
-            () -> pipeline(source),
+            this::pipeline,
             modifier,
             preUpdateConsumer
         );
     }
 
     private @NotNull RenderPipeline pipeline(@NotNull RenderSource<?> source) {
+        var fallback = source.fallbackContext();
         return new RenderPipeline(
             this,
             source,
-            rendererGroups.values().stream().map(value -> value.create(source)).toArray(RenderedBone[]::new)
+            rendererGroups.values().stream().map(value -> value.create(fallback)).toArray(RenderedBone[]::new)
         );
     }
 

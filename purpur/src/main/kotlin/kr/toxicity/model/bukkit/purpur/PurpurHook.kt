@@ -1,9 +1,10 @@
-/**
+/*
  * This source file is part of BetterModel.
- * Copyright (c) 2024–2026 toxicity188
+ * Copyright (c) 2026 toxicity188
  * Licensed under the MIT License.
  * See LICENSE.md file for full license text.
  */
+
 package kr.toxicity.model.bukkit.purpur
 
 import kr.toxicity.model.api.BetterModel
@@ -22,13 +23,13 @@ object PurpurHook {
             Component.text("Some Purpur features will be enabled.").color(NamedTextColor.LIGHT_PURPLE)
         )
         BetterModel.eventBus().subscribe(platform, CreateDummyTrackerEvent::class.java) { event ->
-            event.tracker().pipeline.viewFilter {
-                !config.usePurpurAfk() || !(it as BukkitPlayer).source().isAfk
+            event.tracker().pipeline.addViewFilter {
+                !config.usePurpurAfk() || !(it.player() as BukkitPlayer).source().isAfk
             }
         }
         BetterModel.eventBus().subscribe(platform, CreateEntityTrackerEvent::class.java) { event ->
-            event.tracker().pipeline.viewFilter {
-                !config.usePurpurAfk() || !(it as BukkitPlayer).source().isAfk
+            event.tracker().pipeline.addViewFilter {
+                !config.usePurpurAfk() || !(it.player() as BukkitPlayer).source().isAfk
             }
         }
     }

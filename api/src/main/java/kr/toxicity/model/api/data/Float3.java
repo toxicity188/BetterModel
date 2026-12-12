@@ -1,15 +1,17 @@
-/**
+/*
  * This source file is part of BetterModel.
- * Copyright (c) 2024–2026 toxicity188
+ * Copyright (c) 2024 toxicity188
  * Licensed under the MIT License.
  * See LICENSE.md file for full license text.
  */
+
 package kr.toxicity.model.api.data;
 
 import com.google.gson.JsonArray;
 import com.google.gson.JsonDeserializer;
 import kr.toxicity.model.api.util.MathUtil;
 import org.jetbrains.annotations.ApiStatus;
+import org.jetbrains.annotations.Contract;
 import org.jetbrains.annotations.NotNull;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
@@ -43,10 +45,14 @@ public record Float3(
      */
     public static final Float3 ZERO = new Float3(0, 0, 0);
 
+    public static final Float3 MESH_TRIANGLE_FROM = new Float3(-8, 0, 0);
+
+    public static final Float3 MESH_TRIANGLE_TO = new Float3(0, 8, 0);
+
     /**
      * Parser
      */
-    public static final JsonDeserializer<Float3> PARSER = (json, typeOfT, context) -> {
+    public static final JsonDeserializer<Float3> PARSER = (json, _, _) -> {
         var array = json.getAsJsonArray();
         return new Float3(
             array.get(0).getAsFloat(),
@@ -156,6 +162,52 @@ public record Float3(
         array.add(y);
         array.add(z);
         return array;
+    }
+
+    /**
+     * Converts these Euler angles in degrees to a quaternion with ZYX composition.
+     *
+     * @return a new mutable quaternion containing the rotation
+     */
+    @Contract(pure = true, value = "-> new")
+    public @NotNull Quaternionf toQuaternionZYX() {
+        return new Quaternionf()
+            .rotateZYX(
+                z * MathUtil.DEGREES_TO_RADIANS,
+                y * MathUtil.DEGREES_TO_RADIANS,
+                x * MathUtil.DEGREES_TO_RADIANS
+            );
+    }
+
+    /**
+     * Converts these Euler angles in degrees to a quaternion with XYZ composition.
+     *
+     * @return a new mutable quaternion containing the rotation
+     */
+    @Contract(pure = true, value = "-> new")
+    public @NotNull Quaternionf toQuaternionXYZ() {
+        return new Quaternionf()
+            .rotateXYZ(
+                x * MathUtil.DEGREES_TO_RADIANS,
+                y * MathUtil.DEGREES_TO_RADIANS,
+                z * MathUtil.DEGREES_TO_RADIANS
+            );
+    }
+
+    /**
+     * Checks whether these coordinates fit the bounds of a legacy item model element.
+     * <pre>{@code
+     * boolean fits = Float3.CENTER.isWithinElementBounds();
+     * }</pre>
+     *
+     * @return true if each coordinate is between -16 and 32, inclusive
+     * @since 3.7.0
+     */
+    public boolean isWithinElementBounds() {
+        // Legacy item models reject element coordinates outside this range.
+        return x >= -16F && x <= 32F
+            && y >= -16F && y <= 32F
+            && z >= -16F && z <= 32F;
     }
 
     /**
