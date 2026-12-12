@@ -460,12 +460,23 @@ public final class RenderedBone implements BoneEventHandler {
     }
 
     /**
-     * Queues the shared display transform if the bone has a display transformer.
+     * Queues the last display transformation for a viewer, even when the pose has
+     * not changed. If the viewer has no override, the bone uses its shared state.
+     * Bones without a display transformer add no packets.
      *
+     * <pre>{@code
+     * var bundler = pipeline.createBundler();
+     * bone.forceTransformation(channel.uuid(), bundler);
+     * if (bundler.isNotEmpty()) bundler.send(channel);
+     * }</pre>
+     *
+     * @param uuid the viewer UUID, or {@code null} for the shared state
      * @param bundler receives the transformation packet
+     * @see #sendTransformation(KeyframeRuntimeContext, UUID, AnimationBundler)
+     * @since 3.9.0
      */
-    public void forceTransformation(@NotNull PacketBundler bundler) {
-        var d = globalState.transformer;
+    public void forceTransformation(@Nullable UUID uuid, @NotNull PacketBundler bundler) {
+        var d = state(uuid).transformer;
         if (d != null) d.sendTransformation(bundler);
     }
 

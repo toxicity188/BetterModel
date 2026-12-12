@@ -25,31 +25,30 @@ final class EntityProperty {
         .expireAfterAccess(1, TimeUnit.MINUTES)
         .build();
 
+    private final BaseEntity entity;
     private final Supplier<PlatformLocation> location;
     final AnimationProperty animation;
 
     private EntityProperty(@NotNull BaseEntity entity) {
+        this.entity = entity;
         location = FunctionUtil.throttleTick(entity::location);
-        animation = new AnimationProperty(entity);
+        animation = new AnimationProperty();
     }
 
     static @NotNull EntityProperty of(@NotNull BaseEntity entity) {
-        var uuid = entity.uuid();
-        var cached = CACHE.getIfPresent(uuid);
-        if (cached != null) return cached;
-        return CACHE.asMap().compute(uuid, (_, current) -> current != null ? current : new EntityProperty(entity));
+        return CACHE.get(entity.uuid(), _ -> new EntityProperty(entity));
     }
 
     @NotNull PlatformLocation location() {
         return location.get();
     }
 
-    static final class AnimationProperty {
+    final class AnimationProperty {
         private final FloatSupplier walkSpeed;
         private final BooleanSupplier onWalk;
         private final BooleanSupplier onFly;
 
-        private AnimationProperty(@NotNull BaseEntity entity) {
+        private AnimationProperty() {
             var damageTick = FunctionUtil.throttleTickFloat(entity::damageTick);
             walkSpeed = FunctionUtil.throttleTickFloat(() -> entity.walkSpeed() + (float) Math.sqrt(damageTick.getAsFloat()));
             onWalk = FunctionUtil.throttleTickBoolean(() -> entity.onWalk() || damageTick.getAsFloat() > 0.25);
