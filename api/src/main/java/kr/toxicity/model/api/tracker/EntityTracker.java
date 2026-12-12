@@ -98,7 +98,7 @@ public sealed class EntityTracker extends Tracker permits PlayerTracker {
     public EntityTracker(@NotNull EntityTrackerRegistry registry, @NotNull RenderPipeline pipeline, @NotNull TrackerModifier modifier, @NotNull Consumer<EntityTracker> preUpdateConsumer) {
         super(pipeline, modifier, registry.keyframeContext);
         this.registry = registry;
-        this.location = registry.entity().location();
+        this.location = registry.property().location();
         bodyRotator = new EntityBodyRotator(registry);
 
         var entity = registry.entity();
@@ -108,7 +108,7 @@ public sealed class EntityTracker extends Tracker permits PlayerTracker {
             .ifPresent(bone -> {
                 var box = bone.getGroup().getHitBox();
                 if (box == null) return;
-                var shadow = BetterModel.nms().create(entity.location(), d -> {
+                var shadow = BetterModel.nms().create(location(), d -> {
                     if (entity instanceof BasePlayer) d.moveDuration(1);
                 });
                 var baseScale = (float) (box.x() + box.z()) / 4F;
@@ -188,7 +188,7 @@ public sealed class EntityTracker extends Tracker permits PlayerTracker {
     }
 
     private void updateLocation() {
-        var loc = sourceEntity().location();
+        var loc = registry.property().location();
         if (this.location.distanceSquared(loc) < MathUtil.VECTOR_COMPARISON_EPSILON_SQ) return;
         synchronized (this) {
             this.location = loc;

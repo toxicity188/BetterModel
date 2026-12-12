@@ -30,7 +30,6 @@ import kr.toxicity.model.api.platform.PlatformPlayer;
 import kr.toxicity.model.api.util.CollectionUtil;
 import kr.toxicity.model.api.util.FunctionUtil;
 import kr.toxicity.model.api.util.LogUtil;
-import kr.toxicity.model.api.util.function.FloatSupplier;
 import kr.toxicity.model.api.util.lock.DuplexLock;
 import lombok.RequiredArgsConstructor;
 import lombok.ToString;
@@ -87,10 +86,10 @@ public final class EntityTrackerRegistry {
     private final Map<UUID, PlayerChannelCache> viewedPlayerMap = new ConcurrentHashMap<>();
 
     final KeyframeRuntimeContext keyframeContext = BetterModel.platform().evaluator().newContext();
-    final AnimationProperty animationProperty;
 
     final Map<UUID, HitBox> hitBoxCache = new ConcurrentHashMap<>();
     private final Collection<HitBox> hitBox = Collections.unmodifiableCollection(hitBoxCache.values());
+    private final BooleanSupplier hitBoxWalking = FunctionUtil.throttleTickBoolean(() -> hitBoxes().stream().anyMatch(HitBox::onWalk));
     final Map<UUID, MountedHitBox> mountedHitBoxCache = new ConcurrentHashMap<>();
     private final Map<UUID, MountedHitBox> mountedHitBox = Collections.unmodifiableMap(mountedHitBoxCache);
 
@@ -192,7 +191,14 @@ public final class EntityTrackerRegistry {
         this.uuid = entity.uuid();
         this.id = entity.id();
         entity.updateTo(keyframeContext);
-        animationProperty = new AnimationProperty();
+    }
+
+    @NotNull EntityProperty property() {
+        return EntityProperty.of(entity);
+    }
+
+    boolean onWalk() {
+        return property().animation.onWalk() || hitBoxWalking.getAsBoolean();
     }
 
     /**
@@ -670,13 +676,6 @@ public final class EntityTrackerRegistry {
         public void dismountAll() {
             hitBox.dismountAll();
         }
-    }
-
-    final class AnimationProperty {
-        final FloatSupplier damageTick = FunctionUtil.throttleTickFloat(entity::damageTick);
-        final FloatSupplier walkSpeed = FunctionUtil.throttleTickFloat(() -> entity.walkSpeed() + (float) Math.sqrt(damageTick.getAsFloat()));
-        final BooleanSupplier onWalk = FunctionUtil.throttleTickBoolean(() -> entity.onWalk() || damageTick.getAsFloat() > 0.25 || hitBoxes().stream().anyMatch(HitBox::onWalk));
-        final BooleanSupplier onFly = FunctionUtil.throttleTickBoolean(entity::fly);
     }
 
     @RequiredArgsConstructor

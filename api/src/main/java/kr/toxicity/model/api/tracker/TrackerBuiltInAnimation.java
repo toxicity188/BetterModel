@@ -71,11 +71,11 @@ public final class TrackerBuiltInAnimation {
      */
     public static final TrackerAnimation<EntityTracker> WALK = register("walk", b -> b.type(EntityTracker.class)
         .modifier(tracker -> {
-            var property = tracker.registry().animationProperty;
+            var registry = tracker.registry();
             return AnimationModifier.builder()
                 .start(6)
-                .predicate(property.onWalk)
-                .speed(tracker.modifier.damageAnimation() ? property.walkSpeed : null)
+                .predicate(registry::onWalk)
+                .speed(tracker.modifier.damageAnimation() ? () -> registry.property().animation.walkSpeed() : null)
                 .type(AnimationIterator.Type.LOOP)
                 .build();
         }));
@@ -87,10 +87,10 @@ public final class TrackerBuiltInAnimation {
      */
     public static final TrackerAnimation<EntityTracker> IDLE_FLY = register("idle_fly", b -> b.type(EntityTracker.class)
         .modifier(tracker -> {
-            var property = tracker.registry().animationProperty;
+            var registry = tracker.registry();
             return AnimationModifier.builder()
                 .start(6)
-                .predicate(property.onFly)
+                .predicate(() -> registry.property().animation.onFly())
                 .type(AnimationIterator.Type.LOOP)
                 .build();
         }));
@@ -102,10 +102,10 @@ public final class TrackerBuiltInAnimation {
      */
     public static final TrackerAnimation<EntityTracker> WALK_FLY = register("walk_fly", b -> b.type(EntityTracker.class)
         .modifier(tracker -> {
-            var property = tracker.registry().animationProperty;
+            var registry = tracker.registry();
             return AnimationModifier.builder()
                 .start(6)
-                .predicate(() -> property.onFly.getAsBoolean() && property.onWalk.getAsBoolean())
+                .predicate(() -> registry.property().animation.onFly() && registry.onWalk())
                 .type(AnimationIterator.Type.LOOP)
                 .build();
         }));
