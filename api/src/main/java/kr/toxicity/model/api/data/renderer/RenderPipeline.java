@@ -68,7 +68,7 @@ public final class RenderPipeline implements BoneEventHandler, Iterable<Rendered
     private final BoneEventDispatcher eventDispatcher = new BoneEventDispatcher();
     private final BoneIKSolver ikSolver;
 
-    private Predicate<PlatformPlayer> viewFilter = _ -> true;
+    private Predicate<PlayerChannelHandler> viewFilter = _ -> true;
     private Predicate<PlatformPlayer> hideFilter = p -> hidePlayerSet.contains(p.uuid());
 
     private Consumer<PacketBundler> spawnPacketHandler = _ -> {};
@@ -182,6 +182,18 @@ public final class RenderPipeline implements BoneEventHandler, Iterable<Rendered
     }
 
     /**
+     * @deprecated use RenderPipeline#addViewFilter instead.
+     * @throws NullPointerException if {@code filter} is null
+     * @param filter the predicate to filter players
+     * @since 1.15.2
+     */
+    @Deprecated(forRemoval = true)
+    public void viewFilter(@NotNull Predicate<PlatformPlayer> filter) {
+        Objects.requireNonNull(filter);
+        addViewFilter(channel -> filter.test(channel.player()));
+    }
+
+    /**
      * Adds a filter to restrict which players can view the model.
      * <p>
      * The given predicate is combined with the existing view filter using logical AND.
@@ -194,10 +206,21 @@ public final class RenderPipeline implements BoneEventHandler, Iterable<Rendered
      * @param filter the predicate to filter players
      * @throws NullPointerException if {@code filter} is null
      * @see #viewFilter()
+     * @since 3.9.0
+     */
+    public void addViewFilter(@NotNull Predicate<PlayerChannelHandler> filter) {
+        this.viewFilter = this.viewFilter.and(Objects.requireNonNull(filter));
+    }
+
+    /**
+     * @deprecated use RenderPipeline#addHideFilter instead.
+     * @param filter the predicate to hide players
+     * @throws NullPointerException if {@code filter} is null
      * @since 1.15.2
      */
-    public void viewFilter(@NotNull Predicate<PlatformPlayer> filter) {
-        this.viewFilter = this.viewFilter.and(Objects.requireNonNull(filter));
+    @Deprecated(forRemoval = true)
+    public void hideFilter(@NotNull Predicate<PlatformPlayer> filter) {
+        addHideFilter(filter);
     }
 
     /**
@@ -212,9 +235,9 @@ public final class RenderPipeline implements BoneEventHandler, Iterable<Rendered
      *
      * @param filter the predicate to hide players
      * @throws NullPointerException if {@code filter} is null
-     * @since 1.15.2
+     * @since 3.9.0
      */
-    public void hideFilter(@NotNull Predicate<PlatformPlayer> filter) {
+    public void addHideFilter(@NotNull Predicate<PlatformPlayer> filter) {
         this.hideFilter = this.hideFilter.or(Objects.requireNonNull(filter));
     }
 
@@ -859,7 +882,7 @@ public final class RenderPipeline implements BoneEventHandler, Iterable<Rendered
      * @since 1.15.2
      */
     public @NotNull Stream<PlayerChannelHandler> viewedPlayer() {
-        return allPlayer().filter(channel -> viewFilter.test(channel.player()));
+        return allPlayer().filter(viewFilter);
     }
 
     /**
@@ -877,7 +900,7 @@ public final class RenderPipeline implements BoneEventHandler, Iterable<Rendered
         Objects.requireNonNull(consumer);
         for (SpawnedPlayer value : playerMap.values()) {
             var handler = value.handler;
-            if (viewFilter.test(handler.player())) consumer.accept(handler);
+            if (viewFilter.test(handler)) consumer.accept(handler);
         }
     }
 
@@ -894,7 +917,7 @@ public final class RenderPipeline implements BoneEventHandler, Iterable<Rendered
      * @see #viewFilter(Predicate)
      * @since 3.9.0
      */
-    public @NotNull Predicate<PlatformPlayer> viewFilter() {
+    public @NotNull Predicate<PlayerChannelHandler> viewFilter() {
         return viewFilter;
     }
 

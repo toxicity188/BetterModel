@@ -84,10 +84,9 @@ final class TrackerAnimationTicker {
         var viewFilter = pipeline.viewFilter();
         viewedPlayers.clear();
         pipeline.forEachAllPlayer(channel -> {
-            var base = channel.base();
             var state = playerState.computeIfAbsent(channel, _ -> new PlayerState());
             var before = state.isSeeing;
-            var after = state.isSeeing = viewFilter.test(base.platform());
+            var after = state.isSeeing = viewFilter.test(channel);
             if (after) {
                 viewedPlayers.add(channel);
                 if (!before) forceUpdateToIfNeeded(channel);

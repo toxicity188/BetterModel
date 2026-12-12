@@ -23,13 +23,13 @@ object PurpurHook {
             Component.text("Some Purpur features will be enabled.").color(NamedTextColor.LIGHT_PURPLE)
         )
         BetterModel.eventBus().subscribe(platform, CreateDummyTrackerEvent::class.java) { event ->
-            event.tracker().pipeline.viewFilter {
-                !config.usePurpurAfk() || !(it as BukkitPlayer).source().isAfk
+            event.tracker().pipeline.addViewFilter {
+                !config.usePurpurAfk() || !(it.player() as BukkitPlayer).source().isAfk
             }
         }
         BetterModel.eventBus().subscribe(platform, CreateEntityTrackerEvent::class.java) { event ->
-            event.tracker().pipeline.viewFilter {
-                !config.usePurpurAfk() || !(it as BukkitPlayer).source().isAfk
+            event.tracker().pipeline.addViewFilter {
+                !config.usePurpurAfk() || !(it.player() as BukkitPlayer).source().isAfk
             }
         }
     }

@@ -10,6 +10,7 @@ package kr.toxicity.model.api.tracker;
 import com.github.benmanes.caffeine.cache.Cache;
 import com.github.benmanes.caffeine.cache.Caffeine;
 import kr.toxicity.model.api.entity.BaseEntity;
+import kr.toxicity.model.api.platform.PlatformLivingEntity;
 import kr.toxicity.model.api.platform.PlatformLocation;
 import kr.toxicity.model.api.util.FunctionUtil;
 import kr.toxicity.model.api.util.function.FloatSupplier;
@@ -27,11 +28,13 @@ final class EntityProperty {
 
     private final BaseEntity entity;
     private final Supplier<PlatformLocation> location;
+    private final Supplier<PlatformLocation> eyeLocation;
     final AnimationProperty animation;
 
     private EntityProperty(@NotNull BaseEntity entity) {
         this.entity = entity;
         location = FunctionUtil.throttleTick(entity::location);
+        eyeLocation = entity.platform() instanceof PlatformLivingEntity livingEntity ? FunctionUtil.throttleTick(livingEntity::eyeLocation) : location;
         animation = new AnimationProperty();
     }
 
@@ -41,6 +44,10 @@ final class EntityProperty {
 
     @NotNull PlatformLocation location() {
         return location.get();
+    }
+
+    @NotNull PlatformLocation eyeLocation() {
+        return eyeLocation.get();
     }
 
     final class AnimationProperty {
