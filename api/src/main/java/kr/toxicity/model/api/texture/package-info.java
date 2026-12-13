@@ -8,8 +8,10 @@
 /**
  * Defines texture groups and their runtime selections for rendered models.
  * <p>
- * A {@link TextureIdentifier} of the form {@code namespace:path} names a texture
- * within a group. {@link TextureIndexer} assigns each non-default group its own
+ * A {@link kr.toxicity.model.api.texture.TextureIdentifier TextureIdentifier}
+ * of the form {@code namespace:path} names a texture within a group.
+ * {@link kr.toxicity.model.api.texture.TextureIndexer TextureIndexer}
+ * assigns each non-default group its own
  * custom model data float slot, so a bone can select textures from several groups
  * independently. The generated item model reads these slots through nested
  * {@code range_dispatch} nodes. The selected child model inherits geometry from

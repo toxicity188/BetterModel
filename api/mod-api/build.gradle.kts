@@ -5,6 +5,7 @@ plugins {
 
 dependencies {
     api(project(":bettermodel-api"))
+    compileOnly(libs.adventure.api)
 }
 
 neoForge {
