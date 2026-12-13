@@ -12,6 +12,7 @@ import it.unimi.dsi.fastutil.floats.FloatSet;
 import kr.toxicity.model.api.data.Float3;
 import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.NotNull;
+import org.joml.Quaterniond;
 import org.joml.Quaternionf;
 import org.joml.Quaternionfc;
 import org.joml.Vector3f;
@@ -89,7 +90,7 @@ public final class MathUtil {
     public static final float VECTOR_COMPARISON_EPSILON_SQ = 1E-8F;
 
     /**
-     * Quaternion comparison epsilon value
+     * Tolerance for the absolute dot product of unit quaternions.
      */
     public static final float QUATERNION_COMPARISON_EPSILON = 1E-5F;
 
@@ -143,7 +144,7 @@ public final class MathUtil {
      * Checks two vectors are similar.
      * @param a a
      * @param b b
-     * @param epsilon epsilon
+     * @param epsilon squared distance tolerance
      * @return similar or not
      */
     public static boolean isSimilar(@NotNull Vector3fc a, @NotNull Vector3fc b, float epsilon) {
@@ -164,11 +165,57 @@ public final class MathUtil {
      * Checks two quaternion are similar.
      * @param a a
      * @param b b
-     * @param epsilon epsilon
+     * @param epsilon absolute dot product tolerance
      * @return similar or not
      */
     public static boolean isSimilar(@NotNull Quaternionf a, @NotNull Quaternionf b, float epsilon) {
-        return abs(fma(a.x, b.x, fma(a.y, b.y, fma(a.z, b.z, a.w * b.w)))) > 1.0F - epsilon;
+        return abs(dot(a, b)) > 1 - epsilon;
+    }
+
+    /**
+     * Computes the quaternion dot product without relying on JOML's dot method.
+     * <pre>{@code
+     * var product = MathUtil.dot(a, b);
+     * }</pre>
+     *
+     * @param a first quaternion
+     * @param b second quaternion
+     * @return the signed dot product
+     * @since 3.9.0
+     */
+    public static double dot(@NotNull Quaternionf a, @NotNull Quaternionf b) {
+        return fma(a.x, b.x, fma(a.y, b.y, fma(a.z, b.z, a.w * b.w)));
+    }
+
+    /**
+     * Compares unit rotations at tolerances smaller than float precision near one.
+     * <pre>{@code
+     * var similar = MathUtil.isSimilar(a, b, 1 - Math.cos(Math.toRadians(0.001) / 2));
+     * }</pre>
+     *
+     * @param a first unit quaternion
+     * @param b second unit quaternion
+     * @param epsilon absolute dot product tolerance
+     * @return whether the rotations match, including opposite quaternion signs
+     * @since 3.9.0
+     */
+    public static boolean isSimilar(@NotNull Quaterniond a, @NotNull Quaterniond b, double epsilon) {
+        return abs(dot(a, b)) > 1 - epsilon;
+    }
+
+    /**
+     * Computes the quaternion dot product without relying on JOML's dot method.
+     * <pre>{@code
+     * var product = MathUtil.dot(a, b);
+     * }</pre>
+     *
+     * @param a first quaternion
+     * @param b second quaternion
+     * @return the signed dot product
+     * @since 3.9.0
+     */
+    public static double dot(@NotNull Quaterniond a, @NotNull Quaterniond b) {
+        return fma(a.x, b.x, fma(a.y, b.y, fma(a.z, b.z, a.w * b.w)));
     }
 
     /**
