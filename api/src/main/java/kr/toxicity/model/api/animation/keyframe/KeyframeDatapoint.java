@@ -41,6 +41,20 @@ public sealed interface KeyframeDatapoint {
     KeyframeDatapoint ONE = of(1F);
 
     /**
+     * Checks whether this datapoint stores a numeric constant.
+     * Molang expressions return {@code false} even if they evaluate to a constant.
+     * <pre>{@code
+     * boolean constant = KeyframeDatapoint.of(2F).isConstant(); // true
+     * }</pre>
+     *
+     * @return {@code true} if this datapoint is a {@link Constant}
+     * @since 3.9.0
+     */
+    default boolean isConstant() {
+        return this instanceof Constant;
+    }
+
+    /**
      * Reads a numeric value or a Molang expression from a JSON primitive. Null and blank inputs yield zero.
      * The string transformation runs only for trimmed input that cannot be parsed as a float.
      * <pre>{@code

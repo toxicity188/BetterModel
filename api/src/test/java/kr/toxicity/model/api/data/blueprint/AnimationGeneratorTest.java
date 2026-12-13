@@ -8,7 +8,6 @@
 package kr.toxicity.model.api.data.blueprint;
 
 import it.unimi.dsi.fastutil.floats.FloatAVLTreeSet;
-import it.unimi.dsi.fastutil.floats.Float2ObjectFunction;
 import it.unimi.dsi.fastutil.floats.FloatSortedSet;
 import kr.toxicity.model.api.animation.keyframe.Keyframe;
 import kr.toxicity.model.api.animation.keyframe.KeyframePoint;
@@ -21,18 +20,34 @@ import kr.toxicity.model.api.util.InterpolationUtil;
 import kr.toxicity.model.api.util.MathUtil;
 import kr.toxicity.model.api.util.interpolator.VectorInterpolator;
 import org.joml.Vector3f;
-import org.joml.Quaternionf;
 import org.junit.jupiter.api.Test;
 
 import java.util.Arrays;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
-import java.util.function.Function;
 
+import static kr.toxicity.model.api.util.CollectionUtil.associate;
 import static org.junit.jupiter.api.Assertions.*;
 
 class AnimationGeneratorTest {
+    @Test
+    void reusesFixedVectorsAndCachesRuntimeVectorsPerSampleTime() {
+        var fixed = point(0F, 90F, 0F, 0F);
+        assertSame(fixed.vector(), fixed.vector(1F));
+
+        var runtime = KeyframePoint.runtime(
+            context -> KeyframeVector.of(Keyframe.of(context.animTime()), Keyframe.ZERO, Keyframe.ZERO),
+            0.25F,
+            KeyframePoint.EMPTY.bezier(),
+            VectorInterpolator.LINEAR
+        );
+        var first = runtime.vector();
+        assertEquals(0.25F, first.eval().x);
+        assertEquals(0.75F, runtime.vector(0.75F).eval().x);
+        assertSame(first, runtime.vector(0.25F));
+    }
+
     @Test
     void interpolatesEarlierSegmentsAfterLaterSamples() {
         var sampler = InterpolationUtil.interpolatorFor(List.of(
@@ -44,7 +59,7 @@ class AnimationGeneratorTest {
     }
 
     @Test
-    void samplesAndInsertsEveryRequiredTick() throws ReflectiveOperationException {
+    void samplesAndInsertsEveryRequiredTick() {
         var bone = group("bone", Float3.ZERO);
         for (int ticks : new int[]{1, 2, 3, 5, 14}) {
             var end = ticks * MathUtil.MINECRAFT_TICK_SECONDS;
@@ -55,7 +70,7 @@ class AnimationGeneratorTest {
     }
 
     @Test
-    void acceptsNearTickGapsAndKeepsOffGridEndpoints() throws ReflectiveOperationException {
+    void acceptsNearTickGapsAndKeepsOffGridEndpoints() {
         var bone = group("bone", Float3.ZERO);
         for (float end : new float[]{0.09999999F, 0.13F}) {
             var frames = split(end, bone, data(bone, false, axis(end, 270))).toFloatArray();
@@ -67,35 +82,34 @@ class AnimationGeneratorTest {
     }
 
     @Test
-    void composingAStaticChildKeepsCachedParentAndEarlierPosesIntact() throws ReflectiveOperationException {
-        var child = group("child", new Float3(90, 0, 0));
-        var parent = group("parent", Float3.ZERO, child);
-        var rotation = List.of(KeyframePoint.EMPTY, point(1, 0, 90, 0));
-        var ctor = AnimationGenerator.class.getDeclaredConstructor(Function.class, List.class);
-        ctor.setAccessible(true);
-        Function<Group, AnimatorData> lookup = group -> group == parent ? data(parent, false, rotation) : null;
-        var generator = ctor.newInstance(lookup, List.of(parent));
-        var method = AnimationGenerator.class.getDeclaredMethod("samplerFunction");
-        method.setAccessible(true);
-        var sampler = (Float2ObjectFunction<?>) method.invoke(generator);
-        var frame = sampler.get(0F);
-        var world = frame.getClass().getDeclaredMethod("world");
-        world.setAccessible(true);
-        var first = (Quaternionf[]) world.invoke(frame);
-        var snapshot = new Quaternionf(first[1]);
-        var last = (Quaternionf[]) world.invoke(sampler.get(1F));
-        assertNotSame(first[1], last[1]);
-        assertEquals(snapshot, first[1]);
-        assertSame(frame, sampler.get(0F));
-        var parentEnd = MathUtil.toQuaternion(new Vector3f(0, 90, 0));
-        assertEquals(parentEnd, last[0]);
-        assertEquals(parentEnd.mul(snapshot), last[1]);
+    void matchesOriginalTimelineAcrossStaticParentsAndShortGaps() {
+        var bind = new Float3(13, 19, -32);
+        var child = group("child", bind);
+        var parent = group("parent", bind, child);
+        var root = group("root", bind, group("static", bind, child));
+        var turns = List.of(
+            KeyframePoint.EMPTY,
+            point(1, 360, 60, -90),
+            point(1.05F, 15, 0, 20),
+            point(1.55F, -355, 0, 20)
+        );
+        var rotation = List.of(KeyframePoint.EMPTY, point(1, -240, 10, 150));
+        var local = data(child, false, rotation);
+        var global = data(child, true, rotation);
+        // Exact split choices from the original generator, including the tie break after the one-tick gap.
+        assertArrayEquals(
+            new float[]{0F, 0.35F, 0.75F, 1F, 1.05F, 1.25F, 1.45F, 1.55F},
+            split(1.55F, parent, data(parent, false, turns), local).toFloatArray()
+        );
+        var expected = new float[]{0F, 0.4F, 0.8F, 1F, 1.05F, 1.25F, 1.45F, 1.55F};
+        assertArrayEquals(expected, split(1.55F, parent, data(parent, false, turns), global).toFloatArray());
+        assertArrayEquals(expected, split(1.55F, root, data(root, false, turns), local).toFloatArray());
     }
 
     @Test
-    void skipsIntermediateTicksWhenBothEndpointsAreSafe() throws ReflectiveOperationException {
+    void skipsIntermediateTicksWhenBothEndpointsAreSafe() {
         var bone = group("bone", Float3.ZERO);
-        var pulse = new KeyframePoint(context -> KeyframeVector.of(
+        var pulse = KeyframePoint.runtime(context -> KeyframeVector.of(
             Keyframe.of(context.animTime() == 0.25F ? 160F : 0F), Keyframe.ZERO, Keyframe.ZERO
         ), 0F, KeyframePoint.EMPTY.bezier(), VectorInterpolator.LINEAR);
         var frames = split(1F, bone, data(bone, false, List.of(pulse, point(1F, 0, 0, 0))));
@@ -103,7 +117,7 @@ class AnimationGeneratorTest {
     }
 
     @Test
-    void insertsTheMinimumForSingleAxisTurns() throws ReflectiveOperationException {
+    void insertsTheMinimumForSingleAxisTurns() {
         var bone = group("bone", Float3.ZERO);
         for (int angle : new int[]{90, 179, 180, 270, 360, 720}) {
             var rotation = axis(1, angle);
@@ -115,7 +129,7 @@ class AnimationGeneratorTest {
     }
 
     @Test
-    void keepsTheSignedTurnsOnBothSidesOfAnExplicitKeyframe() throws ReflectiveOperationException {
+    void keepsTheSignedTurnsOnBothSidesOfAnExplicitKeyframe() {
         var bone = group("bone", Float3.ZERO);
         var rotation = List.of(KeyframePoint.EMPTY, point(1, 360, 0, 0), point(2, 0, 0, 0));
         var frames = split(2, bone, data(bone, false, rotation));
@@ -133,7 +147,7 @@ class AnimationGeneratorTest {
     }
 
     @Test
-    void composesParentFirstAndRespectsGlobalRotation() throws ReflectiveOperationException {
+    void composesParentFirstAndRespectsGlobalRotation() {
         var child = group("child", Float3.ZERO);
         var parent = group("parent", Float3.ZERO, child);
         var parentData = data(parent, false, List.of(KeyframePoint.EMPTY, point(1, 0, 0, 155)));
@@ -143,14 +157,14 @@ class AnimationGeneratorTest {
     }
 
     @Test
-    void ignoresLargeEulerChangesThatCancelAtTheBindPose() throws ReflectiveOperationException {
+    void ignoresLargeEulerChangesThatCancelAtTheBindPose() {
         var bone = group("bone", new Float3(0, 90, 0));
         var rotation = List.of(KeyframePoint.EMPTY, point(1, 720, 0, 720));
         assertEquals(2, split(1, bone, data(bone, false, rotation)).size());
     }
 
     @Test
-    void findsOneUnevenSplitWhenTheTimeMidpointWouldReverse() throws ReflectiveOperationException {
+    void findsOneUnevenSplitWhenTheTimeMidpointWouldReverse() {
         var bone = group("bone", Float3.ZERO);
         var zero = new Vector3f();
         var rotation = List.of(
@@ -167,7 +181,7 @@ class AnimationGeneratorTest {
     }
 
     @Test
-    void usesSharedTimesAndKeepsAtLeastOneTickBetweenNewFrames() throws ReflectiveOperationException {
+    void usesSharedTimesAndKeepsAtLeastOneTickBetweenNewFrames() {
         var child = group("child", Float3.ZERO);
         var parent = group("parent", Float3.ZERO, child);
         var rotation = axis(0.1F, 270);
@@ -177,7 +191,7 @@ class AnimationGeneratorTest {
     }
 
     @Test
-    void sharesTheExistingStepFrameTime() throws ReflectiveOperationException {
+    void sharesTheExistingStepFrameTime() {
         var bone = group("bone", Float3.ZERO);
         var rotation = List.of(
             point(0, 0, 0, 0, VectorInterpolator.STEP, KeyframePoint.EMPTY.bezier()), point(1, 270, 0, 0)
@@ -196,12 +210,12 @@ class AnimationGeneratorTest {
     }
 
     @Test
-    void evaluatesOnlyEndpointsUnlessTheRotationNeedsTickSamples() throws ReflectiveOperationException {
+    void evaluatesOnlyEndpointsUnlessTheRotationNeedsTickSamples() {
         var bone = group("bone", Float3.ZERO);
         for (int angle : new int[]{90, 270, 720}) {
             var evaluated = new FloatAVLTreeSet();
             var end = point(1F, angle, 0, 0);
-            var start = new KeyframePoint(context -> {
+            var start = KeyframePoint.runtime(context -> {
                 evaluated.add(context.animTime());
                 return KeyframeVector.ZERO;
             }, 0F, KeyframePoint.EMPTY.bezier(), VectorInterpolator.LINEAR);
@@ -212,12 +226,8 @@ class AnimationGeneratorTest {
         }
     }
 
-    private static FloatSortedSet split(float length, Group root, AnimatorData... data) throws ReflectiveOperationException {
-        var constructor = AnimationGenerator.class.getDeclaredConstructor(Function.class, List.class);
-        constructor.setAccessible(true);
-        Function<Group, AnimatorData> lookup = group -> Arrays.stream(data)
-            .filter(animator -> animator.name().equals(group.name())).findFirst().orElse(null);
-        var generator = constructor.newInstance(lookup, List.of(root));
+    private static FloatSortedSet split(float length, Group root, AnimatorData... data) {
+        var generator = new AnimationGenerator(List.of(root), associate(data, AnimatorData::name));
         var frames = new FloatAVLTreeSet(MathUtil.FRAME_COMPARATOR);
         Arrays.stream(data).flatMap(AnimatorData::allPoints).forEach(point -> frames.add(point.time()));
         frames.add(0F);
@@ -245,7 +255,11 @@ class AnimationGeneratorTest {
 
     private static KeyframePoint point(float time, float x, float y, float z,
                                        VectorInterpolator interpolation, KeyframePoint.BezierConfig handles) {
-        return new KeyframePoint(_ -> KeyframeVector.of(Keyframe.of(x), Keyframe.of(y), Keyframe.of(z)),
-            time, handles, interpolation);
+        return KeyframePoint.fixed(
+            KeyframeVector.of(Keyframe.of(x), Keyframe.of(y), Keyframe.of(z)),
+            time,
+            handles,
+            interpolation
+        );
     }
 }

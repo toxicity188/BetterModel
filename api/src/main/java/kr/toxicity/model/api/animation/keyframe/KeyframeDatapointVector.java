@@ -69,6 +69,19 @@ public record KeyframeDatapointVector(
         );
     }
 
+    /**
+     * Checks whether all three components are numeric constants.
+     * <pre>{@code
+     * boolean constant = KeyframeDatapointVector.ZERO.isConstant(); // true
+     * }</pre>
+     *
+     * @return {@code true} if every component returns {@code true} from {@link KeyframeDatapoint#isConstant()}
+     * @since 3.9.0
+     */
+    public boolean isConstant() {
+        return x.isConstant() && y.isConstant() && z.isConstant();
+    }
+
     @Override
     public @NotNull String toString() {
         return x + ", " + y + ", " + z;

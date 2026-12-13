@@ -10,7 +10,7 @@ package kr.toxicity.model.manager
 import kr.toxicity.model.manager.debug.ReloadIndicator
 import kr.toxicity.model.util.PLATFORM
 import kr.toxicity.model.util.parallelIOThreadPool
-import java.util.concurrent.CopyOnWriteArrayList
+import java.util.Collections
 import java.util.concurrent.atomic.AtomicInteger
 
 class ReloadPipeline(
@@ -38,8 +38,8 @@ class ReloadPipeline(
     }
 
     fun <T, R> mapParallel(list: List<T>, sizeAssume: (T) -> Long, block: (T) -> R?): List<R> {
-        return CopyOnWriteArrayList<R>().apply {
-            forEachParallel(list, sizeAssume) { t: T ->
+        return Collections.synchronizedList(ArrayList<R>(list.size)).apply {
+            forEachParallel(list, sizeAssume) { t ->
                 block(t)?.let { add(it) }
             }
         }

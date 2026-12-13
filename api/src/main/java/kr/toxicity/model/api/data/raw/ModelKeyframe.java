@@ -10,6 +10,7 @@ package kr.toxicity.model.api.data.raw;
 import com.google.gson.annotations.SerializedName;
 import kr.toxicity.model.api.animation.Timed;
 import kr.toxicity.model.api.animation.keyframe.KeyframeAxis;
+import kr.toxicity.model.api.animation.keyframe.KeyframeCompileContext;
 import kr.toxicity.model.api.animation.keyframe.KeyframePoint;
 import kr.toxicity.model.api.animation.keyframe.KeyframeVector;
 import kr.toxicity.model.api.data.Float3;
@@ -116,20 +117,19 @@ public record ModelKeyframe(
         var model = context.model();
         var blendWeight = context.blendWeight();
         var vec = point().toVector(model);
-        return new KeyframePoint(
-            ctx -> model.trySupply(
-                () -> vec.compile(ctx).withAxis(axis).weight(blendWeight.compile(ctx)),
-                ex -> new ModelLoadContext.Fallback<>(KeyframeVector.ZERO, "Unable to parse this keyframe: " + vec + ", Reason: " + ex.getMessage())
-            ),
-            time(),
-            new KeyframePoint.BezierConfig(
-                Optional.ofNullable(bezierLeftTime).map(Float3::toVector).orElse(new Vector3f()),
-                Optional.ofNullable(bezierLeftValue).map(Float3::toVector).map(bezier).orElse(new Vector3f()),
-                Optional.ofNullable(bezierRightTime).map(Float3::toVector).orElse(new Vector3f()),
-                Optional.ofNullable(bezierRightValue).map(Float3::toVector).map(bezier).orElse(new Vector3f())
-            ),
-            interpolation()
+        var handles = new KeyframePoint.BezierConfig(
+            Optional.ofNullable(bezierLeftTime).map(Float3::toVector).orElse(new Vector3f()),
+            Optional.ofNullable(bezierLeftValue).map(Float3::toVector).map(bezier).orElse(new Vector3f()),
+            Optional.ofNullable(bezierRightTime).map(Float3::toVector).orElse(new Vector3f()),
+            Optional.ofNullable(bezierRightValue).map(Float3::toVector).map(bezier).orElse(new Vector3f())
         );
+        Function<KeyframeCompileContext, KeyframeVector> compile = ctx -> model.trySupply(
+            () -> vec.compile(ctx).withAxis(axis).weight(blendWeight.compile(ctx)),
+            ex -> new ModelLoadContext.Fallback<>(KeyframeVector.ZERO, "Unable to parse this keyframe: " + vec + ", Reason: " + ex.getMessage())
+        );
+        return vec.isConstant() && blendWeight.isConstant()
+            ? KeyframePoint.fixed(compile.apply(new KeyframeCompileContext(time)), time, handles, interpolation())
+            : KeyframePoint.runtime(compile, time, handles, interpolation());
     }
 
     /**
