@@ -7,14 +7,14 @@
 
 package kr.toxicity.model.api.data.blueprint;
 
-import it.unimi.dsi.fastutil.floats.*;
+import it.unimi.dsi.fastutil.ints.IntAVLTreeSet;
+import it.unimi.dsi.fastutil.ints.IntSortedSet;
 import kr.toxicity.model.api.BetterModel;
 import kr.toxicity.model.api.animation.AnimationKeyframe;
 import kr.toxicity.model.api.animation.keyframe.KeyframeOperator;
 import kr.toxicity.model.api.animation.keyframe.KeyframePoint;
 import kr.toxicity.model.api.animation.keyframe.KeyframeRuntimeContext;
 import kr.toxicity.model.api.bone.BoneName;
-import kr.toxicity.model.api.util.InterpolationUtil.VectorPointBuilder;
 import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -23,9 +23,9 @@ import org.joml.Vector3f;
 
 import java.util.*;
 
-import static kr.toxicity.model.api.util.CollectionUtil.*;
-import static kr.toxicity.model.api.util.InterpolationUtil.interpolatorFor;
-import static kr.toxicity.model.api.util.MathUtil.*;
+import static kr.toxicity.model.api.util.CollectionUtil.associate;
+import static kr.toxicity.model.api.util.InterpolationUtil.*;
+import static kr.toxicity.model.api.util.MathUtil.toQuaternion;
 
 /**
  * Generates animation data by interpolating keyframes and calculating bone movements.
@@ -63,21 +63,43 @@ public final class AnimationGenerator {
         @NotNull List<BlueprintElement> children,
         @NotNull Map<BoneName, BlueprintAnimator.AnimatorData> pointMap
     ) {
-        var floatSet = mapFloat(pointMap.values()
-            .stream()
-            .flatMap(BlueprintAnimator.AnimatorData::allPoints), KeyframePoint::tickTime, () -> new FloatAVLTreeSet(FRAME_COMPARATOR));
-        floatSet.add(0F);
-        floatSet.add(length);
+        return generateTicks(secondsToTicks(length), children, pointMap);
+    }
+
+    /**
+     * Generates all bone timelines on the same Minecraft ticks.
+     * <pre>{@code
+     * var animators = AnimationGenerator.generateTicks(20, roots, pointsByBone);
+     * }</pre>
+     *
+     * @param lengthTicks the animation end tick
+     * @param children the root blueprint elements
+     * @param pointMap the source channels for each bone
+     * @return the generated animators
+     * @since 3.9.0
+     */
+    public static @NotNull Map<BoneName, BlueprintAnimator> generateTicks(
+        int lengthTicks,
+        @NotNull List<BlueprintElement> children,
+        @NotNull Map<BoneName, BlueprintAnimator.AnimatorData> pointMap
+    ) {
+        var ticks = new IntAVLTreeSet();
+        ticks.add(0);
+        ticks.add(lengthTicks);
+        for (var data : pointMap.values()) {
+            data.allPoints().forEach(point -> ticks.add(point.ticks()));
+        }
         var generator = new AnimationGenerator(children, pointMap);
-        insertLerpFrame(floatSet);
-        generator.interpolateRotation(floatSet);
-        generator.interpolateStep(floatSet);
+        insertLerpFrame(ticks, BetterModel.config().lerpFrameTime());
+        generator.interpolateRotation(ticks);
+        generator.interpolateStep(ticks);
+        var samples = ticks.toIntArray();
         return associate(
             pointMap.values(),
             BlueprintAnimator.AnimatorData::name,
             data -> new BlueprintAnimator(
                 data.name(),
-                AnimationKeyframe.build(data.position(), data.rotation(), data.scale(), data.rotationGlobal(), floatSet)
+                AnimationKeyframe.buildTicks(data.position(), data.rotation(), data.scale(), data.rotationGlobal(), samples)
             )
         );
     }
@@ -120,30 +142,20 @@ public final class AnimationGenerator {
      * Inserts shared keyframes where display interpolation would lose the sampled rotation path.
      * Samples intervening Minecraft ticks only for unsafe endpoint rotations or complete local Euler turns.
      * Prefers splits that preserve the path and uses fewer frames when split costs are equal.
-     * <pre>{@code
-     * generator.interpolateRotation(frameTimes);
-     * }</pre>
-     *
-     * @param floats the set of keyframe times to update
-     * @since 1.15.2
      */
-    public void interpolateRotation(@NotNull FloatSortedSet floats) {
-        if (floats.size() < 2 || bones.stream().noneMatch(bone -> bone.rotation != null)) return;
-        var times = floats.toFloatArray();
+    void interpolateRotation(@NotNull IntSortedSet ticks) {
+        if (ticks.size() < 2 || bones.stream().noneMatch(bone -> bone.rotation != null)) return;
+        var times = ticks.toIntArray();
         var start = new RotationFrame();
         var end = new RotationFrame();
         for (int i = 1; i < times.length; i++) {
             var from = times[i - 1];
             var to = times[i];
-            if (to - from < MINECRAFT_TICK_SECONDS * 2 - FLOAT_COMPARISON_EPSILON) continue;
-
+            if (to - from < 2) continue;
             // Only adjacent intervals can share a sample. Finish each split before reusing its buffers.
-            if (start.time != from) start.sample(from);
+            if (start.tick != from) start.sample(from);
             end.sample(to);
-            var safe = canInterpolateRotation(List.of(start, end), 0, 1);
-            if (!safe || start.hasFullTurnTo(end)) {
-                splitRotation(floats, start, end, safe);
-            }
+            splitRotation(ticks, start, end);
             var previous = start;
             start = end;
             end = previous;
@@ -151,31 +163,27 @@ public final class AnimationGenerator {
     }
 
     private void splitRotation(
-        @NotNull FloatSortedSet floats,
+        @NotNull IntSortedSet ticks,
         @NotNull RotationFrame start,
-        @NotNull RotationFrame end,
-        boolean safeEndpoints
+        @NotNull RotationFrame end
     ) {
+        var safeEndpoints = canInterpolateRotation(List.of(start, end), 0, 1);
+        if (safeEndpoints && !start.hasFullTurnTo(end)) return;
         var samples = new ArrayList<RotationFrame>();
         samples.add(start);
-        for (long tick = (long) Math.floor((double) start.time * MINECRAFT_TICKS_PER_SECOND) + 1; ; tick++) {
-            var time = tick * MINECRAFT_TICK_SECONDS;
-            if (!frameSpacing(time, end.time)) break;
-            if (frameSpacing(start.time, time) && time > samples.getLast().time) {
-                var frame = new RotationFrame();
-                frame.sample(time);
-                samples.add(frame);
-            }
+        for (int tick = start.tick + 1; tick < end.tick; tick++) {
+            var frame = new RotationFrame();
+            frame.sample(tick);
+            samples.add(frame);
         }
-        if (samples.size() == 1) return;
         samples.add(end);
         // A rejected endpoint pair also fails the full path check, regardless of the interior samples.
         if (safeEndpoints && canInterpolateRotation(samples, 0, samples.size() - 1)) return;
-        rotationSplits(floats, samples);
+        rotationSplits(ticks, samples);
     }
 
     private final class RotationFrame {
-        private float time = Float.NaN;
+        private int tick = Integer.MIN_VALUE;
         private final @NotNull Vector3f[] localEuler = new Vector3f[bones.size()];
         private final @NotNull Quaternionf[] world = new Quaternionf[bones.size()];
 
@@ -187,8 +195,9 @@ public final class AnimationGenerator {
             }
         }
 
-        void sample(float time) {
-            this.time = time;
+        void sample(int tick) {
+            this.tick = tick;
+            var time = ticksToSeconds(tick);
             for (int i = 0; i < bones.size(); i++) {
                 var bone = bones.get(i);
                 var value = world[i];
@@ -213,10 +222,6 @@ public final class AnimationGenerator {
             }
             return false;
         }
-    }
-
-    private static boolean frameSpacing(float start, float end) {
-        return end - start + FLOAT_COMPARISON_EPSILON >= MINECRAFT_TICK_SECONDS;
     }
 
     private static boolean canInterpolateRotation(@NotNull List<RotationFrame> samples, int from, int to) {
@@ -250,30 +255,26 @@ public final class AnimationGenerator {
         return a.x * b.x + a.y * b.y + a.z * b.z + a.w * b.w;
     }
 
-    private static void rotationSplits(@NotNull FloatSortedSet floats, @NotNull List<RotationFrame> samples) {
+    private static void rotationSplits(@NotNull IntSortedSet ticks, @NotNull List<RotationFrame> samples) {
         var size = samples.size();
         var next = new int[size];
         var segments = new int[size];
-        var unsafeTime = new double[size];
+        var unsafeTicks = new int[size];
 
         for (int i = size - 2; i >= 0; i--) {
-            var start = samples.get(i).time;
-            unsafeTime[i] = Double.POSITIVE_INFINITY;
+            unsafeTicks[i] = Integer.MAX_VALUE;
 
             for (int j = size - 1; j > i; j--) {
-                var end = samples.get(j).time;
-                if (!frameSpacing(start, end)) break;
-
                 var count = segments[j] + 1;
-                if (!isBetterSplit(unsafeTime[j], count, unsafeTime[i], segments[i])) continue;
+                if (!isBetterSplit(unsafeTicks[j], count, unsafeTicks[i], segments[i])) continue;
 
                 // The caller already rejected the full interval.
                 var safe = (i != 0 || j != size - 1) && canInterpolateRotation(samples, i, j);
-                var cost = unsafeTime[j] + (safe ? 0D : (double) end - start);
+                var cost = unsafeTicks[j] + (safe ? 0 : j - i);
 
-                if (!isBetterSplit(cost, count, unsafeTime[i], segments[i])) continue;
+                if (!isBetterSplit(cost, count, unsafeTicks[i], segments[i])) continue;
 
-                unsafeTime[i] = cost;
+                unsafeTicks[i] = cost;
                 segments[i] = count;
                 next[i] = j;
 
@@ -283,62 +284,45 @@ public final class AnimationGenerator {
         }
 
         for (int i = next[0]; i > 0 && i < size - 1; i = next[i]) {
-            floats.add(samples.get(i).time);
+            ticks.add(samples.get(i).tick);
         }
     }
 
-    private static boolean isBetterSplit(double cost, int count, double currentCost, int currentCount) {
+    private static boolean isBetterSplit(int cost, int count, int currentCost, int currentCount) {
         return cost < currentCost || cost == currentCost && count < currentCount;
     }
 
     /**
      * Inserts a frame one Minecraft tick before the next tick-rounded keyframe on discontinuous channels.
      * The frame must be at or after both zero and the preceding tick-rounded keyframe.
-     * <pre>{@code
-     * generator.interpolateStep(frameTimes);
-     * }</pre>
-     *
-     * @param floats the set of keyframe times to update
-     * @since 1.15.2
      */
-    public void interpolateStep(@NotNull FloatSortedSet floats) {
+    void interpolateStep(@NotNull IntSortedSet ticks) {
         for (var bone : bones) {
             if (bone.data == null) continue;
-            interpolateStep(floats, bone.data.position());
-            interpolateStep(floats, bone.data.rotation());
-            interpolateStep(floats, bone.data.scale());
+            interpolateStep(ticks, bone.data.position());
+            interpolateStep(ticks, bone.data.rotation());
+            interpolateStep(ticks, bone.data.scale());
         }
     }
 
-    private void interpolateStep(@NotNull FloatSortedSet floats, @NotNull List<KeyframePoint> points) {
-        if (points.size() < 2) return;
+    private static void interpolateStep(@NotNull IntSortedSet ticks, @NotNull List<KeyframePoint> points) {
         for (int i = 1; i < points.size(); i++) {
             var before = points.get(i - 1);
             if (before.isContinuous()) continue;
-            var time = points.get(i).tickTime() - MINECRAFT_TICK_SECONDS;
-            if (time < 0 || time - before.tickTime() < 0) continue;
-            floats.add(time);
+            var tick = points.get(i).ticks() - 1;
+            if (tick >= 0 && tick >= before.ticks()) ticks.add(tick);
         }
     }
 
-    private static void insertLerpFrame(@NotNull FloatSortedSet frames) {
-        insertLerpFrame(frames, (float) BetterModel.config().lerpFrameTime() / MINECRAFT_TICKS_PER_SECOND);
-    }
-
-    private static void insertLerpFrame(@NotNull FloatSortedSet frames, float frame) {
-        if (frame <= 0F) return;
-        var first = 0F;
-        var second = 0F;
-        var iterator = new FloatArrayList(frames).iterator();
-        while (iterator.hasNext()) {
-            first = second;
-            second = iterator.nextFloat();
-            var max = (int) ((second - first) / frame);
-            for (int i = 0; i < max; i++) {
-                var add = fma(frame, i + 1, first);
-                if (second - add < frame + FRAME_EPSILON) continue;
-                frames.add(add);
+    static void insertLerpFrame(@NotNull IntSortedSet ticks, int interval) {
+        if (interval <= 0) return;
+        var previous = 0;
+        for (int end : ticks.toIntArray()) {
+            // Leave more than one interval before the next explicit frame.
+            for (long tick = (long) previous + interval; tick + interval < end; tick += interval) {
+                ticks.add((int) tick);
             }
+            previous = end;
         }
     }
 }

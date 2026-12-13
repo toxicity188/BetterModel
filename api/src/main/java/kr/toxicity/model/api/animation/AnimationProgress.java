@@ -9,6 +9,7 @@ package kr.toxicity.model.api.animation;
 
 import kr.toxicity.model.api.animation.keyframe.KeyframeRuntimeContext;
 import kr.toxicity.model.api.bone.BoneMovement;
+import kr.toxicity.model.api.util.InterpolationUtil;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.List;
@@ -76,7 +77,7 @@ public interface AnimationProgress extends Timed {
      */
     default @NotNull AnimationProgress toEmpty() {
         var time = time();
-        return time <= 0 ? EMPTY : empty(time, skipInterpolation(), globalRotation());
+        return time <= 0 ? EMPTY : new EmptyProgress(time, skipInterpolation(), globalRotation(), ticks());
     }
 
     /**
@@ -90,6 +91,23 @@ public interface AnimationProgress extends Timed {
         return TimedStorage.listOf(List.of(
             EMPTY,
             empty(time)
+        ));
+    }
+
+    /**
+     * Creates an empty timeline ending at the specified Minecraft tick.
+     * <pre>{@code
+     * var timeline = AnimationProgress.emptyStorageTicks(20);
+     * }</pre>
+     *
+     * @param ticks the duration in ticks
+     * @return the start and end frames
+     * @since 3.9.0
+     */
+    static @NotNull TimedStorage<AnimationProgress> emptyStorageTicks(int ticks) {
+        return TimedStorage.listOf(List.of(
+            EMPTY,
+            new EmptyProgress(InterpolationUtil.ticksToSeconds(ticks), false, false, ticks)
         ));
     }
 
@@ -109,8 +127,28 @@ public interface AnimationProgress extends Timed {
      * @param time the time in seconds
      * @param skipInterpolation whether to skip interpolation
      * @param globalRotation whether the rotation is in global coordinates
+     * @param ticks the playback delay in Minecraft ticks
      */
-    record EmptyProgress(float time, boolean skipInterpolation, boolean globalRotation) implements AnimationProgress {
+    record EmptyProgress(
+        float time,
+        boolean skipInterpolation,
+        boolean globalRotation,
+        int ticks
+    ) implements AnimationProgress {
+
+        /**
+         * Keeps the supplied time in seconds and rounds the playback delay once.
+         * <pre>{@code
+         * var progress = new EmptyProgress(0.1F, false, false);
+         * }</pre>
+         *
+         * @param time the interval in seconds
+         * @param skipInterpolation whether to skip interpolation
+         * @param globalRotation whether rotation is global
+         */
+        public EmptyProgress(float time, boolean skipInterpolation, boolean globalRotation) {
+            this(time, skipInterpolation, globalRotation, InterpolationUtil.secondsToTicks(time));
+        }
 
         @Override
         public @NotNull BoneMovement animate(@NotNull KeyframeRuntimeContext context, @NotNull BoneMovement movement, @NotNull BoneMovement dest) {

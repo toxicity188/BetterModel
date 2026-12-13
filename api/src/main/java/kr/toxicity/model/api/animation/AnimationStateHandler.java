@@ -7,8 +7,6 @@
 
 package kr.toxicity.model.api.animation;
 
-import kr.toxicity.model.api.tracker.Tracker;
-import kr.toxicity.model.api.util.MathUtil;
 import kr.toxicity.model.api.util.collection.PriorityMap;
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
@@ -132,7 +130,7 @@ public final class AnimationStateHandler<T extends Timed> {
      * @return progress
      */
     public float progress() {
-        var frame = frame();
+        var frame = frameTicks();
         return frame == 0 ? 0 : Math.clamp((float) delay / frame, 0F, 1F);
     }
 
@@ -185,7 +183,7 @@ public final class AnimationStateHandler<T extends Timed> {
             beforeKeyframe = afterKeyframe,
             afterKeyframe = next
         );
-        delay = Math.round(frame());
+        delay = frameTicks();
         return true;
     }
 
@@ -234,15 +232,16 @@ public final class AnimationStateHandler<T extends Timed> {
     }
 
     /**
-     * Returns the active keyframe duration in Minecraft ticks. One tick is 50 ms.
+     * Returns the whole tick duration used for the countdown and display interpolation.
      * <pre>{@code
-     * float durationTicks = state.frame();
+     * int duration = state.frameTicks();
      * }</pre>
      *
-     * @return the duration in ticks, or zero when no keyframe is active
+     * @return the scheduled duration in ticks, or zero if inactive
+     * @since 3.9.0
      */
-    public float frame() {
-        return afterKeyframe != null ? MathUtil.MINECRAFT_TICKS_PER_SECOND * (currentIterator.time + MathUtil.FRAME_EPSILON) : 0F;
+    public int frameTicks() {
+        return afterKeyframe != null ? currentIterator.frameTicks : 0;
     }
 
     private class TreeIterator implements BooleanSupplier {
@@ -256,7 +255,7 @@ public final class AnimationStateHandler<T extends Timed> {
         private boolean started = false;
         private boolean ended = false;
 
-        private float time = 0;
+        private int frameTicks;
 
         public TreeIterator(String name, AnimationIterator<T> iterator, AnimationModifier modifier, Runnable removeTask) {
             animation = new RunningAnimation(name, iterator.type());
@@ -279,16 +278,19 @@ public final class AnimationStateHandler<T extends Timed> {
         public @NotNull T next() {
             if (!started) {
                 started = true;
-                time = (float) modifier.start() / MathUtil.MINECRAFT_TICKS_PER_SECOND;
+                frameTicks = modifier.start();
                 return iterator.next();
             }
             if (!iterator.hasNext()) {
                 ended = true;
-                time = (float) modifier.end() / MathUtil.MINECRAFT_TICKS_PER_SECOND;
+                frameTicks = modifier.end();
                 return previous;
             }
             var nxt = iterator.next();
-            time = nxt.time() / modifier.speedValue();
+            var ticks = nxt.ticks();
+            var speed = modifier.speedValue();
+            // Round each interval independently. The iterator still advances at most once per tick.
+            frameTicks = speed == 1F ? ticks : Math.round(ticks / speed);
             return nxt;
         }
 

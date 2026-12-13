@@ -11,6 +11,8 @@ import kr.toxicity.model.api.BetterModel;
 import kr.toxicity.model.api.BetterModelConfig;
 import kr.toxicity.model.api.BetterModelEvaluator;
 import kr.toxicity.model.api.BetterModelPlatform;
+import kr.toxicity.model.api.animation.AnimationModifier;
+import kr.toxicity.model.api.animation.AnimationStateHandler;
 import kr.toxicity.model.api.animation.keyframe.Keyframe;
 import kr.toxicity.model.api.animation.keyframe.KeyframeRuntimeContext;
 import kr.toxicity.model.api.bone.BoneMovement;
@@ -33,6 +35,7 @@ import java.lang.reflect.Proxy;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -50,12 +53,16 @@ class ModelAssetTest {
 
     private final HashMap<String, ModelImporter> importers = new HashMap<>();
 
+    private final List<String> signals = new ArrayList<>();
+
     @BeforeEach
     void registerPlatform() {
         var manager = proxy(ModelManager.class, (instance, method, args) ->
             method.getName().equals("importer") ? importers.get(args[0]) : null);
         var scripts = proxy(ScriptManager.class, (_, _, args) ->
-            "signal:ready".equals(args[0]) ? AnimationScript.EMPTY : null);
+            args[0] instanceof String signal && signal.startsWith("signal:")
+                ? AnimationScript.of(_ -> signals.add(signal))
+                : null);
         var config = proxy(BetterModelConfig.class, (_, method, _) -> switch (method.getName()) {
             case "enableStrictLoading" -> false;
             case "lerpFrameTime" -> 1;
@@ -98,6 +105,46 @@ class ModelAssetTest {
         assertNotNull(script);
         assertEquals(0.21F, script.length());
         assertEquals(List.of(0F, 0.05F, 0.15F), script.scripts().stream().map(TimeScript::time).toList());
+    }
+
+    @Test
+    void mergesPlaybackTicksButKeepsContinuousSamplesAndEffectOrder() {
+        var model = animatedModel("""
+            {"name":"move","length":0.1,"animators":{
+                "00000000-0000-0000-0000-000000000001":{"name":"root","keyframes":[
+                    {"channel":"position","time":0.04,"data_points":[{"x":16}]},
+                    {"channel":"position","time":0.06,"data_points":[{"x":48}]}
+                ]},
+                "effects":{"keyframes":[
+                    {"channel":"timeline","time":0.06,"data_points":[{"script":"signal:c"}]},
+                    {"channel":"timeline","time":0.04,"data_points":[{"script":"signal:a\\nsignal:b"}]},
+                    {"channel":"timeline","time":0.1,"data_points":[{"script":"signal:d"}]}
+                ]}
+            }}
+            """);
+        var animation = model.loadBlueprint("synthetic", true).blueprint().animations().get("move");
+        var frames = animation.animator().values().iterator().next().keyframe();
+        assertEquals(3, frames.size());
+        assertEquals(1, frames.get(1).ticks());
+        assertEquals(1, frames.getLast().ticks());
+        var pose = frames.get(1).animate(KeyframeRuntimeContext.empty(), new BoneMovement(), new BoneMovement());
+        assertEquals(2F, pose.position().x, 1E-6F);
+
+        var script = animation.script();
+        assertNotNull(script);
+        assertEquals(List.of(0, 1, 1), script.scripts().stream().map(TimeScript::ticks).toList());
+        var state = new AnimationStateHandler<>(TimeScript.EMPTY, (previous, _) -> {
+            if (previous != null) previous.accept(null);
+        });
+        var modifier = AnimationModifier.DEFAULT;
+        state.addAnimation("move", script.iterator(modifier), modifier, () -> {});
+        state.tick();
+        state.tick();
+        assertTrue(signals.isEmpty());
+        state.tick();
+        assertEquals(List.of("signal:a", "signal:b", "signal:c"), signals);
+        state.tick();
+        assertEquals(List.of("signal:a", "signal:b", "signal:c", "signal:d"), signals);
     }
 
     @Test

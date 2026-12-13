@@ -900,9 +900,7 @@ public final class RenderedBone implements BoneEventHandler {
          * @return the duration in whole Minecraft ticks, or zero when interpolation is skipped
          */
         private int interpolationDuration() {
-            if (skipInterpolation) return 0;
-            var frame = state.frame();
-            return Math.round(frame + MathUtil.FLOAT_COMPARISON_EPSILON);
+            return skipInterpolation ? 0 : state.frameTicks();
         }
 
         private void sendTransformation(@NotNull KeyframeRuntimeContext context, @NotNull AnimationBundler bundler) {

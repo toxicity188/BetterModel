@@ -9,8 +9,7 @@ package kr.toxicity.model.api.data.raw;
 
 import com.google.gson.JsonPrimitive;
 import com.google.gson.annotations.SerializedName;
-import it.unimi.dsi.fastutil.floats.Float2ObjectAVLTreeMap;
-import it.unimi.dsi.fastutil.floats.Float2ObjectMap;
+import it.unimi.dsi.fastutil.ints.Int2ObjectAVLTreeMap;
 import kr.toxicity.model.api.BetterModel;
 import kr.toxicity.model.api.animation.AnimationIterator;
 import kr.toxicity.model.api.animation.AnimationProgress;
@@ -93,7 +92,8 @@ public record ModelAnimation(
         @NotNull List<BlueprintElement> elements
     ) {
         var ctx = new AnimationContext(context, KeyframeDatapoint.fromJson(blendWeight(), KeyframeDatapoint.ONE, context.placeholder));
-        var animators = AnimationGenerator.generate(tickTime(), elements, associate(
+        var lengthTicks = InterpolationUtil.secondsToTicks(length);
+        var animators = AnimationGenerator.generateTicks(lengthTicks, elements, associate(
             animators().entrySet().stream()
                 .filter(e -> ctx.model.availableUUIDs.contains(e.getKey()))
                 .map(Map.Entry::getValue)
@@ -104,14 +104,14 @@ public record ModelAnimation(
         return new BlueprintAnimation(
             name(),
             loop(),
-            tickTime(),
+            InterpolationUtil.ticksToSeconds(lengthTicks),
             override(),
             animators,
             Optional.ofNullable(animators().get("effects"))
                 .filter(ModelAnimator::isNotEmpty)
-                .map(a -> toScript(a, context.placeholder))
+                .map(a -> toScript(a, context.placeholder, lengthTicks))
                 .orElseGet(() -> BlueprintScript.fromEmpty(this)),
-            animators.isEmpty() ? AnimationProgress.emptyStorage(tickTime()) : animators.values()
+            animators.isEmpty() ? AnimationProgress.emptyStorageTicks(lengthTicks) : animators.values()
                 .iterator()
                 .next()
                 .keyframe()
@@ -120,30 +120,38 @@ public record ModelAnimation(
     }
 
     /**
-     * Builds an effect timeline from tick-rounded times and stores successive delays in seconds.
+     * Builds an effect timeline from tick-rounded times and stores successive delays in ticks.
      *
      * @param animator the raw effect track
      * @param placeholder the model placeholder used to resolve script variables
+     * @param lengthTicks the animation end tick
      * @return the effect script with its original duration metadata
      */
-    private @NotNull BlueprintScript toScript(@NotNull ModelAnimator animator, @NotNull ModelPlaceholder placeholder) {
-        var set = new Float2ObjectAVLTreeMap<List<AnimationScript>>();
-        set.computeIfAbsent(0F, _ -> new ArrayList<>()).add(AnimationScript.EMPTY);
-        set.computeIfAbsent(tickTime(), _ -> new ArrayList<>()).add(AnimationScript.EMPTY);
+    private @NotNull BlueprintScript toScript(
+        @NotNull ModelAnimator animator,
+        @NotNull ModelPlaceholder placeholder,
+        int lengthTicks
+    ) {
+        var scripts = new Int2ObjectAVLTreeMap<List<AnimationScript>>();
+        scripts.put(0, new ArrayList<>());
+        scripts.put(lengthTicks, new ArrayList<>());
         animator.stream()
             .filter(f -> f.point().hasScript())
-            .forEach(d -> Arrays.stream(d.point().script().split("\n"))
-                .map(placeholder)
-                .map(BetterModel.platform().manager(ScriptManager.class)::build)
-                .filter(Objects::nonNull)
-                .forEach(script -> set.computeIfAbsent(d.tickTime(), _ -> new ArrayList<>()).add(script)));
-        var array = new TimeScript[set.size()];
-        var before = 0F;
+            .forEach(frame -> {
+                var tick = frame.ticks();
+                Arrays.stream(frame.point().script().split("\n"))
+                    .map(placeholder)
+                    .map(BetterModel.platform().manager(ScriptManager.class)::build)
+                    .filter(Objects::nonNull)
+                    .forEach(script -> scripts.computeIfAbsent(tick, _ -> new ArrayList<>()).add(script));
+            });
+        var array = new TimeScript[scripts.size()];
+        var before = 0;
         var i = 0;
-        for (Float2ObjectMap.Entry<List<AnimationScript>> entry : set.float2ObjectEntrySet()) {
-            var t = entry.getFloatKey();
-            array[i++] = AnimationScript.of(entry.getValue()).time(t - before);
-            before = t;
+        for (var entry : scripts.int2ObjectEntrySet()) {
+            var tick = entry.getIntKey();
+            array[i++] = TimeScript.afterTicks(tick - before, AnimationScript.of(entry.getValue()));
+            before = tick;
         }
         return new BlueprintScript(
             name(),
@@ -151,19 +159,6 @@ public record ModelAnimation(
             length(),
             List.of(array)
         );
-    }
-
-    /**
-     * Returns the animation length rounded to the nearest 50 ms Minecraft tick.
-     * <pre>{@code
-     * float playbackLength = animation.tickTime();
-     * }</pre>
-     *
-     * @return the rounded length in seconds
-     * @since 3.7.2
-     */
-    public float tickTime() {
-        return InterpolationUtil.roundTick(length());
     }
 
     /**

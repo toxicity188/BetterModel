@@ -63,9 +63,51 @@ public final class InterpolationUtil {
             var t = p2.time();
             return new VectorResult(
                 nextFloat == t ? p2.vector() : p1.interpolator().interpolate(vectors, i, nextFloat),
-                nextFloat == floorTick(t) && !p1.isContinuous()
+                !p1.isContinuous() && nextFloat == floorTick(t)
             );
         };
+    }
+
+    /**
+     * Converts seconds to the nearest Minecraft tick, rounding ties toward positive infinity.
+     * <pre>{@code
+     * int tick = InterpolationUtil.secondsToTicks(0.08F); // 2
+     * }</pre>
+     *
+     * @param seconds time in seconds
+     * @return the nearest tick
+     * @since 3.9.0
+     */
+    public static int secondsToTicks(float seconds) {
+        return Math.round(seconds / MINECRAFT_TICK_SECONDS);
+    }
+
+    /**
+     * Returns the tick at or immediately before the given time.
+     * <pre>{@code
+     * int tick = InterpolationUtil.floorSecondsToTicks(0.08F); // 1
+     * }</pre>
+     *
+     * @param seconds time in seconds
+     * @return the floored tick
+     * @since 3.9.0
+     */
+    public static int floorSecondsToTicks(float seconds) {
+        return (int) Math.floor(seconds / MINECRAFT_TICK_SECONDS);
+    }
+
+    /**
+     * Converts a Minecraft tick to a sample time.
+     * <pre>{@code
+     * float seconds = InterpolationUtil.ticksToSeconds(2); // 0.10
+     * }</pre>
+     *
+     * @param ticks time in Minecraft ticks
+     * @return time in seconds
+     * @since 3.9.0
+     */
+    public static float ticksToSeconds(int ticks) {
+        return ticks * MINECRAFT_TICK_SECONDS;
     }
 
     /**
@@ -79,7 +121,7 @@ public final class InterpolationUtil {
      * @since 3.7.2
      */
     public static float roundTick(float time) {
-        return (float) Math.round(time / MINECRAFT_TICK_SECONDS) * MINECRAFT_TICK_SECONDS;
+        return ticksToSeconds(secondsToTicks(time));
     }
 
     /**
@@ -93,7 +135,7 @@ public final class InterpolationUtil {
      * @since 3.7.2
      */
     public static float floorTick(float time) {
-        return (float) Math.floor(time / MINECRAFT_TICK_SECONDS) * MINECRAFT_TICK_SECONDS;
+        return ticksToSeconds(floorSecondsToTicks(time));
     }
 
     /**
