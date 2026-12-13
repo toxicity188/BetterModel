@@ -16,7 +16,9 @@ import kr.toxicity.model.api.animation.AnimationStateHandler;
 import kr.toxicity.model.api.animation.keyframe.Keyframe;
 import kr.toxicity.model.api.animation.keyframe.KeyframeRuntimeContext;
 import kr.toxicity.model.api.bone.BoneMovement;
+import kr.toxicity.model.api.data.raw.ModelAnimation;
 import kr.toxicity.model.api.data.raw.ModelData;
+import kr.toxicity.model.api.data.raw.ModelKeyframe;
 import kr.toxicity.model.api.data.raw.ModelLoadResult;
 import kr.toxicity.model.api.manager.ModelManager;
 import kr.toxicity.model.api.manager.ScriptManager;
@@ -81,6 +83,20 @@ class ModelAssetTest {
     }
 
     @Test
+    void preservesBlockbenchTimeAndLengthKeys() {
+        var animation = ModelData.GSON.fromJson("""
+            {"name":"move","uuid":"00000000-0000-0000-0000-000000000001","length":0.21}
+            """, ModelAnimation.class);
+        var keyframe = ModelData.GSON.fromJson("""
+            {"time":0.06,"data_points":[]}
+            """, ModelKeyframe.class);
+        assertEquals(0.21F, animation.second());
+        assertEquals(0.06F, keyframe.second());
+        assertEquals(0.21F, ModelData.GSON.toJsonTree(animation).getAsJsonObject().get("length").getAsFloat());
+        assertEquals(0.06F, ModelData.GSON.toJsonTree(keyframe).getAsJsonObject().get("time").getAsFloat());
+    }
+
+    @Test
     void preservesSampleTimesWeightsAndEffects() {
         var model = animatedModel("""
             {"name":"move","length":0.21,"blend_weight":"query.anim_time","animators":{
@@ -92,19 +108,20 @@ class ModelAssetTest {
             }}
             """);
         var animation = model.loadBlueprint("synthetic", true).blueprint().animations().get("move");
+        assertEquals(0.2F, animation.second());
         var frames = animation.animator().values().iterator().next().keyframe();
         assertEquals(5, frames.size());
         for (int i = 0; i < frames.size(); i++) {
             var frame = frames.get(i);
             var pose = frame.animate(KeyframeRuntimeContext.empty(), new BoneMovement(), new BoneMovement());
-            assertEquals(i == 0 ? 0F : 0.05F, frame.time(), 1E-6F);
+            assertEquals(i == 0 ? 0F : 0.05F, frame.second(), 1E-6F);
             assertEquals(i == 4 ? 0.4F : i * 0.05F, pose.position().x, 1E-6F);
             assertEquals(i == 4, frame.skipInterpolation());
         }
         var script = animation.script();
         assertNotNull(script);
-        assertEquals(0.21F, script.length());
-        assertEquals(List.of(0F, 0.05F, 0.15F), script.scripts().stream().map(TimeScript::time).toList());
+        assertEquals(0.21F, script.second());
+        assertEquals(List.of(0F, 0.05F, 0.15F), script.scripts().stream().map(TimeScript::second).toList());
     }
 
     @Test
@@ -125,14 +142,14 @@ class ModelAssetTest {
         var animation = model.loadBlueprint("synthetic", true).blueprint().animations().get("move");
         var frames = animation.animator().values().iterator().next().keyframe();
         assertEquals(3, frames.size());
-        assertEquals(1, frames.get(1).ticks());
-        assertEquals(1, frames.getLast().ticks());
+        assertEquals(1, frames.get(1).tick());
+        assertEquals(1, frames.getLast().tick());
         var pose = frames.get(1).animate(KeyframeRuntimeContext.empty(), new BoneMovement(), new BoneMovement());
         assertEquals(2F, pose.position().x, 1E-6F);
 
         var script = animation.script();
         assertNotNull(script);
-        assertEquals(List.of(0, 1, 1), script.scripts().stream().map(TimeScript::ticks).toList());
+        assertEquals(List.of(0, 1, 1), script.scripts().stream().map(TimeScript::tick).toList());
         var state = new AnimationStateHandler<>(TimeScript.EMPTY, (previous, _) -> {
             if (previous != null) previous.accept(null);
         });
@@ -159,16 +176,16 @@ class ModelAssetTest {
             """);
         var animation = model.loadBlueprint("synthetic", true).blueprint().animations().get("pose");
         var frames = animation.animator().values().iterator().next().keyframe();
-        var time = 0F;
+        var elapsedSeconds = 0F;
         for (var frame : frames.progresses()) {
-            time += frame.time();
+            elapsedSeconds += frame.second();
             var pose = frame.animate(KeyframeRuntimeContext.empty(), new BoneMovement(), new BoneMovement());
             assertTrue(frame.globalRotation());
             assertEquals(60F, pose.rawRotation().x);
             assertEquals(-30F, pose.rawRotation().z);
-            assertEquals(time / 32F, pose.position().x, 1E-6F);
+            assertEquals(elapsedSeconds / 32F, pose.position().x, 1E-6F);
         }
-        assertEquals(0.2F, time);
+        assertEquals(0.2F, elapsedSeconds);
     }
 
     @Test

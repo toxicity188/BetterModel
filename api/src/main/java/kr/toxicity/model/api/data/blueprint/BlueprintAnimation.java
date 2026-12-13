@@ -27,7 +27,7 @@ import java.util.Map;
  *
  * @param name the name of the animation
  * @param loop the default loop mode
- * @param length the length of the animation in seconds
+ * @param second the length of the animation in seconds
  * @param override whether this animation overrides others
  * @param animator a map of animators for each bone (retained by reference)
  * @param script the script associated with this animation, if any
@@ -37,12 +37,21 @@ import java.util.Map;
 public record BlueprintAnimation(
     @NotNull String name,
     @NotNull AnimationIterator.Type loop,
-    float length,
+    float second,
     boolean override,
     @NotNull Map<BoneName, BlueprintAnimator> animator,
     @Nullable BlueprintScript script,
     @NotNull TimedStorage<AnimationProgress> emptyAnimator
 ) {
+
+    /**
+     * @return the playback duration in seconds
+     * @deprecated Use {@link #second()}.
+     */
+    @Deprecated(since = "3.9.0")
+    public float length() {
+        return second;
+    }
 
     /**
      * Retrieves the script for this animation, considering the provided modifier.

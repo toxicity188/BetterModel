@@ -62,12 +62,12 @@ class AnimationGeneratorTest {
     @Test
     void keepsOffGridSecondsForExplicitSampleTimes() {
         var samples = new FloatAVLTreeSet(new float[]{0.02F, 0.04F});
-        var frames = AnimationKeyframe.build(List.of(), axis(0.1F, 90), List.of(), false, samples);
+        var frames = AnimationKeyframe.buildSeconds(List.of(), axis(0.1F, 90), List.of(), false, samples);
         assertEquals(2, frames.size());
-        assertEquals(0.02F, frames.getLast().time());
+        assertEquals(0.02F, frames.getLast().second());
         assertEquals(0F, frames.getLast().tickTime());
-        assertEquals(0, frames.getLast().ticks());
-        assertEquals(0.02F, frames.toEmpty().getLast().time());
+        assertEquals(0, frames.getLast().tick());
+        assertEquals(0.02F, frames.toEmpty().getLast().second());
     }
 
     @Test
@@ -86,13 +86,20 @@ class AnimationGeneratorTest {
         var bone = group("bone", Float3.ZERO);
         var data = data(bone, false, List.of(step, end));
         var generator = new AnimationGenerator(List.of(bone), associate(List.of(data), AnimatorData::name));
-        var ticks = new IntAVLTreeSet(new int[]{0, end.ticks()});
+        var ticks = new IntAVLTreeSet(new int[]{0, end.tick()});
         generator.interpolateStep(ticks);
         assertArrayEquals(new int[]{0, 6, 7}, ticks.toIntArray());
         var frames = AnimationKeyframe.buildTicks(List.of(), data.rotation(), List.of(), false, ticks.toIntArray());
         assertTrue(frames.get(1).skipInterpolation());
-        assertEquals(1, frames.getLast().ticks());
-        assertEquals(0.333F, end.time());
+        assertEquals(1, frames.getLast().tick());
+        assertEquals(0.333F, end.second());
+    }
+
+    @Test
+    void insertsLerpFramesWithoutOverflowAtTheLastTick() {
+        var ticks = new IntAVLTreeSet(new int[]{0, Integer.MAX_VALUE - 1, Integer.MAX_VALUE});
+        AnimationGenerator.insertLerpFrame(ticks, 1_000_000_000);
+        assertArrayEquals(new int[]{0, 1_000_000_000, Integer.MAX_VALUE - 1, Integer.MAX_VALUE}, ticks.toIntArray());
     }
 
     @Test
@@ -114,10 +121,10 @@ class AnimationGeneratorTest {
         generator.interpolateRotation(samples);
         assertArrayEquals(new int[]{start, start + 1, start + 2}, samples.toIntArray());
         var frames = AnimationKeyframe.buildTicks(List.of(), rotation, List.of(), false, samples.toIntArray());
-        assertEquals(start, frames.get(0).ticks());
-        assertEquals(1, frames.get(1).ticks());
-        assertEquals(0.05F, frames.getLast().time());
-        assertEquals(1, frames.toEmpty().getLast().ticks());
+        assertEquals(start, frames.get(0).tick());
+        assertEquals(1, frames.get(1).tick());
+        assertEquals(0.05F, frames.getLast().second());
+        assertEquals(1, frames.toEmpty().getLast().tick());
     }
 
     @Test
@@ -138,8 +145,8 @@ class AnimationGeneratorTest {
         assertArrayEquals(new int[]{0, 1, 2}, split(2, bone, data(bone, false, near)).toIntArray());
         var rotation = List.of(point(0.13F, 0, 0, 0), point(0.26F, 270, 0, 0));
         assertArrayEquals(new int[]{0, 3, 4, 5}, split(5, bone, data(bone, false, rotation)).toIntArray());
-        assertEquals(0.13F, rotation.getFirst().time());
-        assertEquals(0.26F, rotation.getLast().time());
+        assertEquals(0.13F, rotation.getFirst().second());
+        assertEquals(0.26F, rotation.getLast().second());
     }
 
     @Test
@@ -200,10 +207,10 @@ class AnimationGeneratorTest {
         var interpolator = InterpolationUtil.interpolatorFor(rotation);
         var previous = 0F;
         for (int tick : frames) {
-            var time = InterpolationUtil.ticksToSeconds(tick);
-            if (time == 0F) continue;
-            var angle = interpolator.build(time).vector().eval().x;
-            assertTrue(time <= 1F ? angle > previous : angle < previous);
+            var second = InterpolationUtil.ticksToSeconds(tick);
+            if (second == 0F) continue;
+            var angle = interpolator.build(second).vector().eval().x;
+            assertTrue(second <= 1F ? angle > previous : angle < previous);
             previous = angle;
         }
     }
@@ -265,9 +272,9 @@ class AnimationGeneratorTest {
         var interpolate = InterpolationUtil.interpolatorFor(rotation);
         var previous = 0F;
         for (int tick : frames) {
-            var time = InterpolationUtil.ticksToSeconds(tick);
-            var angle = interpolate.build(time).vector().eval().x;
-            assertTrue(Math.abs(angle - previous) < 179.9F, () -> "Unsafe frame at " + time);
+            var second = InterpolationUtil.ticksToSeconds(tick);
+            var angle = interpolate.build(second).vector().eval().x;
+            assertTrue(Math.abs(angle - previous) < 179.9F, () -> "Unsafe frame at " + second);
             previous = angle;
         }
     }
@@ -285,14 +292,14 @@ class AnimationGeneratorTest {
             split(20, bone, data(bone, false, List.of(start, end)));
             // The end point is evaluated separately. The start supplies every interior linear sample.
             assertEquals(angle == 90 ? 1 : 20, evaluated.size());
-            for (float time : evaluated) assertEquals(InterpolationUtil.roundTick(time), time);
+            for (float second : evaluated) assertEquals(InterpolationUtil.roundTick(second), second);
         }
     }
 
     private static IntSortedSet split(int lengthTicks, Group root, AnimatorData... data) {
         var generator = new AnimationGenerator(List.of(root), associate(data, AnimatorData::name));
         var frames = new IntAVLTreeSet();
-        Arrays.stream(data).flatMap(AnimatorData::allPoints).forEach(point -> frames.add(point.ticks()));
+        Arrays.stream(data).flatMap(AnimatorData::allPoints).forEach(point -> frames.add(point.tick()));
         frames.add(0);
         frames.add(lengthTicks);
         generator.interpolateRotation(frames);
@@ -308,19 +315,19 @@ class AnimationGeneratorTest {
         return new AnimatorData(bone.name(), List.of(), List.of(), rotation, global);
     }
 
-    private static List<KeyframePoint> axis(float time, float angle) {
-        return List.of(KeyframePoint.EMPTY, point(time, angle, 0, 0));
+    private static List<KeyframePoint> axis(float second, float angle) {
+        return List.of(KeyframePoint.EMPTY, point(second, angle, 0, 0));
     }
 
-    private static KeyframePoint point(float time, float x, float y, float z) {
-        return point(time, x, y, z, VectorInterpolator.LINEAR, KeyframePoint.EMPTY.bezier());
+    private static KeyframePoint point(float second, float x, float y, float z) {
+        return point(second, x, y, z, VectorInterpolator.LINEAR, KeyframePoint.EMPTY.bezier());
     }
 
-    private static KeyframePoint point(float time, float x, float y, float z,
+    private static KeyframePoint point(float second, float x, float y, float z,
                                        VectorInterpolator interpolation, KeyframePoint.BezierConfig handles) {
         return KeyframePoint.fixed(
             KeyframeVector.of(Keyframe.of(x), Keyframe.of(y), Keyframe.of(z)),
-            time,
+            second,
             handles,
             interpolation
         );

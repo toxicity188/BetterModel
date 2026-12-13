@@ -19,8 +19,8 @@ import java.util.function.BooleanSupplier;
 /**
  * A modifier of animation.
  * @param predicate predicate
- * @param start start lerp
- * @param end end lerp
+ * @param start the transition into the animation in Minecraft ticks
+ * @param end the transition out of the animation in Minecraft ticks
  * @param priority priority
  * @param type animation type
  * @param speed speed modifier
@@ -77,8 +77,8 @@ public record AnimationModifier(
      */
     public static final class Builder {
         private BooleanSupplier predicate = null;
-        private int start = 1;
-        private int end = 0;
+        private int startTicks = 1;
+        private int endTicks = 0;
         private int priority = 0;
         private AnimationIterator.Type type = null;
         private FloatSupplier speed = null;
@@ -103,21 +103,21 @@ public record AnimationModifier(
 
         /**
          * Sets the lerp-in time of this modifier
-         * @param start lerp-in time
+         * @param startTicks the transition into the animation in Minecraft ticks
          * @return self
          */
-        public @NotNull Builder start(int start) {
-            this.start = start;
+        public @NotNull Builder start(int startTicks) {
+            this.startTicks = startTicks;
             return this;
         }
 
         /**
          * Sets the lerp-out time of this modifier
-         * @param end lerp-out time
+         * @param endTicks the transition out of the animation in Minecraft ticks
          * @return self
          */
-        public @NotNull Builder end(int end) {
-            this.end = end;
+        public @NotNull Builder end(int endTicks) {
+            this.endTicks = endTicks;
             return this;
         }
 
@@ -204,8 +204,8 @@ public record AnimationModifier(
         public @NotNull AnimationModifier build() {
             return new AnimationModifier(
                 predicate,
-                start,
-                end,
+                startTicks,
+                endTicks,
                 priority,
                 type,
                 speed,
@@ -219,69 +219,69 @@ public record AnimationModifier(
     /**
      * Creates modifier
      *
-     * @param start     start time
-     * @param end       end time
+     * @param startTicks the transition into the animation in Minecraft ticks
+     * @param endTicks the transition out of the animation in Minecraft ticks
      */
-    public AnimationModifier(int start, int end) {
-        this(start, end, null, null);
+    public AnimationModifier(int startTicks, int endTicks) {
+        this(startTicks, endTicks, null, null);
     }
 
     /**
      * Creates modifier
      *
-     * @param start     start time
-     * @param end       end time
+     * @param startTicks the transition into the animation in Minecraft ticks
+     * @param endTicks the transition out of the animation in Minecraft ticks
      * @param speedValue  speed value
      */
-    public AnimationModifier(int start, int end, float speedValue) {
-        this(start, end, null, FloatSupplier.of(speedValue));
+    public AnimationModifier(int startTicks, int endTicks, float speedValue) {
+        this(startTicks, endTicks, null, FloatSupplier.of(speedValue));
     }
 
     /**
      * Creates modifier
      *
-     * @param start     start time
-     * @param end       end time
+     * @param startTicks the transition into the animation in Minecraft ticks
+     * @param endTicks the transition out of the animation in Minecraft ticks
      * @param supplier  speed supplier
      */
-    public AnimationModifier(int start, int end, @Nullable FloatSupplier supplier) {
-        this(start, end, null, supplier);
+    public AnimationModifier(int startTicks, int endTicks, @Nullable FloatSupplier supplier) {
+        this(startTicks, endTicks, null, supplier);
     }
 
     /**
      * Creates modifier
      *
-     * @param start     start time
-     * @param end       end time
+     * @param startTicks the transition into the animation in Minecraft ticks
+     * @param endTicks the transition out of the animation in Minecraft ticks
      * @param type      type
      */
-    public AnimationModifier(int start, int end, @Nullable AnimationIterator.Type type) {
-        this(start, end, type, null);
+    public AnimationModifier(int startTicks, int endTicks, @Nullable AnimationIterator.Type type) {
+        this(startTicks, endTicks, type, null);
     }
 
     /**
      * Creates modifier
      *
-     * @param start     start time
-     * @param end       end time
+     * @param startTicks the transition into the animation in Minecraft ticks
+     * @param endTicks the transition out of the animation in Minecraft ticks
      * @param type type
      * @param speed     speed
      */
-    public AnimationModifier(int start, int end, @Nullable AnimationIterator.Type type, @Nullable FloatSupplier speed) {
-        this(null, start, end, type, speed);
+    public AnimationModifier(int startTicks, int endTicks, @Nullable AnimationIterator.Type type, @Nullable FloatSupplier speed) {
+        this(null, startTicks, endTicks, type, speed);
     }
 
     /**
      * Creates modifier
      *
      * @param predicate animation predicate
-     * @param start     start time
-     * @param end       end time
+     * @param startTicks the transition into the animation in Minecraft ticks
+     * @param endTicks the transition out of the animation in Minecraft ticks
      * @param type type
      * @param speed     speed
      */
-    public AnimationModifier(@Nullable BooleanSupplier predicate, int start, int end, @Nullable AnimationIterator.Type type, @Nullable FloatSupplier speed) {
-        this(predicate, start, end, 0, type, speed, null, null);
+    public AnimationModifier(@Nullable BooleanSupplier predicate, int startTicks, int endTicks, @Nullable AnimationIterator.Type type, @Nullable FloatSupplier speed) {
+        this(predicate, startTicks, endTicks, 0, type, speed, null, null);
     }
 
     /**

@@ -45,28 +45,6 @@ public final class AnimationGenerator {
     private final @NotNull List<Bone> bones = new ArrayList<>();
 
     /**
-     * Creates a map of blueprint animators from the provided animation data.
-     * The bones share a timeline built from tick-rounded keyframe times and the supplied endpoints.
-     * Configured interpolation frames are added first, followed by rotation splits and step frames.
-     * <pre>{@code
-     * var animators = AnimationGenerator.generate(animation.tickTime(), roots, pointsByBone);
-     * }</pre>
-     *
-     * @param length the animation end time in seconds, normally aligned to a Minecraft tick
-     * @param children the list of root blueprint elements (bones)
-     * @param pointMap a map containing raw animation data for each bone
-     * @return a map of generated blueprint animators keyed by bone name
-     * @since 1.15.2
-     */
-    public static @NotNull Map<BoneName, BlueprintAnimator> generate(
-        float length,
-        @NotNull List<BlueprintElement> children,
-        @NotNull Map<BoneName, BlueprintAnimator.AnimatorData> pointMap
-    ) {
-        return generateTicks(secondsToTicks(length), children, pointMap);
-    }
-
-    /**
      * Generates all bone timelines on the same Minecraft ticks.
      * <pre>{@code
      * var animators = AnimationGenerator.generateTicks(20, roots, pointsByBone);
@@ -87,19 +65,19 @@ public final class AnimationGenerator {
         ticks.add(0);
         ticks.add(lengthTicks);
         for (var data : pointMap.values()) {
-            data.allPoints().forEach(point -> ticks.add(point.ticks()));
+            data.allPoints().forEach(point -> ticks.add(point.tick()));
         }
         var generator = new AnimationGenerator(children, pointMap);
         insertLerpFrame(ticks, BetterModel.config().lerpFrameTime());
         generator.interpolateRotation(ticks);
         generator.interpolateStep(ticks);
-        var samples = ticks.toIntArray();
+        var sampleTicks = ticks.toIntArray();
         return associate(
             pointMap.values(),
             BlueprintAnimator.AnimatorData::name,
             data -> new BlueprintAnimator(
                 data.name(),
-                AnimationKeyframe.buildTicks(data.position(), data.rotation(), data.scale(), data.rotationGlobal(), samples)
+                AnimationKeyframe.buildTicks(data.position(), data.rotation(), data.scale(), data.rotationGlobal(), sampleTicks)
             )
         );
     }
@@ -145,16 +123,16 @@ public final class AnimationGenerator {
      */
     void interpolateRotation(@NotNull IntSortedSet ticks) {
         if (ticks.size() < 2 || bones.stream().noneMatch(bone -> bone.rotation != null)) return;
-        var times = ticks.toIntArray();
+        var sampleTicks = ticks.toIntArray();
         var start = new RotationFrame();
         var end = new RotationFrame();
-        for (int i = 1; i < times.length; i++) {
-            var from = times[i - 1];
-            var to = times[i];
-            if (to - from < 2) continue;
+        for (int i = 1; i < sampleTicks.length; i++) {
+            var startTick = sampleTicks[i - 1];
+            var endTick = sampleTicks[i];
+            if (endTick - startTick < 2) continue;
             // Only adjacent intervals can share a sample. Finish each split before reusing its buffers.
-            if (start.tick != from) start.sample(from);
-            end.sample(to);
+            if (start.tick != startTick) start.sample(startTick);
+            end.sample(endTick);
             splitRotation(ticks, start, end);
             var previous = start;
             start = end;
@@ -197,12 +175,12 @@ public final class AnimationGenerator {
 
         void sample(int tick) {
             this.tick = tick;
-            var time = ticksToSeconds(tick);
+            var second = ticksToSeconds(tick);
             for (int i = 0; i < bones.size(); i++) {
                 var bone = bones.get(i);
                 var value = world[i];
                 if (bone.rotation != null) {
-                    var local = bone.rotation.build(time).vector()
+                    var local = bone.rotation.build(second).vector()
                         .eval(KeyframeRuntimeContext.empty(), localEuler[i], KeyframeOperator.SET)
                         .add(bone.bind);
                     toQuaternion(local, value);
@@ -309,20 +287,21 @@ public final class AnimationGenerator {
         for (int i = 1; i < points.size(); i++) {
             var before = points.get(i - 1);
             if (before.isContinuous()) continue;
-            var tick = points.get(i).ticks() - 1;
-            if (tick >= 0 && tick >= before.ticks()) ticks.add(tick);
+            var tick = points.get(i).tick() - 1;
+            if (tick >= 0 && tick >= before.tick()) ticks.add(tick);
         }
     }
 
-    static void insertLerpFrame(@NotNull IntSortedSet ticks, int interval) {
-        if (interval <= 0) return;
-        var previous = 0;
-        for (int end : ticks.toIntArray()) {
-            // Leave more than one interval before the next explicit frame.
-            for (long tick = (long) previous + interval; tick + interval < end; tick += interval) {
-                ticks.add((int) tick);
+    static void insertLerpFrame(@NotNull IntSortedSet ticks, int intervalTicks) {
+        if (intervalTicks <= 0) return;
+        var previousTick = 0;
+        for (int endTick : ticks.toIntArray()) {
+            // Check the remaining gap before advancing so the next tick cannot overflow.
+            while (previousTick < endTick && endTick - previousTick - intervalTicks > intervalTicks) {
+                previousTick += intervalTicks;
+                ticks.add(previousTick);
             }
-            previous = end;
+            previousTick = endTick;
         }
     }
 }

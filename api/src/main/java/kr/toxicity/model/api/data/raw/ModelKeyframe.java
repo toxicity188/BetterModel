@@ -38,7 +38,7 @@ import java.util.function.Function;
  * @param bezierRightTime the time offset for the right bezier handle
  * @param bezierRightValue the value offset for the right bezier handle
  * @param interpolation the interpolation type (e.g., linear, catmullrom, bezier)
- * @param time the time of the keyframe in seconds
+ * @param second the keyframe position in seconds
  * @since 1.15.2
  */
 @ApiStatus.Internal
@@ -50,7 +50,7 @@ public record ModelKeyframe(
     @SerializedName("bezier_right_time") @Nullable Float3 bezierRightTime,
     @SerializedName("bezier_right_value") @Nullable Float3 bezierRightValue,
     @Nullable VectorInterpolator interpolation,
-    float time
+    @SerializedName("time") float second
 ) implements Timed {
 
     /**
@@ -128,8 +128,8 @@ public record ModelKeyframe(
             ex -> new ModelLoadContext.Fallback<>(KeyframeVector.ZERO, "Unable to parse this keyframe: " + vec + ", Reason: " + ex.getMessage())
         );
         return vec.isConstant() && blendWeight.isConstant()
-            ? KeyframePoint.fixed(compile.apply(new KeyframeCompileContext(time)), time, handles, interpolation())
-            : KeyframePoint.runtime(compile, time, handles, interpolation());
+            ? KeyframePoint.fixed(compile.apply(new KeyframeCompileContext(second)), second, handles, interpolation())
+            : KeyframePoint.runtime(compile, second, handles, interpolation());
     }
 
     /**

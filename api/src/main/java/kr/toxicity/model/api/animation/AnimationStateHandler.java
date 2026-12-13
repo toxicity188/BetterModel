@@ -34,7 +34,7 @@ public final class AnimationStateHandler<T extends Timed> {
     private volatile boolean forceUpdate;
 
     @Getter
-    private int delay;
+    private int delayTicks;
     private volatile TreeIterator currentIterator = null;
     private volatile T beforeKeyframe = null, afterKeyframe = null;
 
@@ -43,7 +43,7 @@ public final class AnimationStateHandler<T extends Timed> {
      * @return finished
      */
     public boolean keyframeFinished() {
-        return delay <= 0;
+        return delayTicks <= 0;
     }
 
     /**
@@ -117,7 +117,7 @@ public final class AnimationStateHandler<T extends Timed> {
      * @throws NullPointerException if the callback is null and no animators are registered
      */
     public boolean tick(@NotNull Runnable ifEmpty) {
-        delay--;
+        delayTicks--;
         if (animators.isEmpty()) {
             ifEmpty.run();
             return false;
@@ -130,8 +130,8 @@ public final class AnimationStateHandler<T extends Timed> {
      * @return progress
      */
     public float progress() {
-        var frame = frameTicks();
-        return frame == 0 ? 0 : Math.clamp((float) delay / frame, 0F, 1F);
+        var durationTicks = frameTicks();
+        return durationTicks == 0 ? 0 : Math.clamp((float) delayTicks / durationTicks, 0F, 1F);
     }
 
     private boolean shouldUpdateAnimation() {
@@ -183,7 +183,7 @@ public final class AnimationStateHandler<T extends Timed> {
             beforeKeyframe = afterKeyframe,
             afterKeyframe = next
         );
-        delay = frameTicks();
+        delayTicks = frameTicks();
         return true;
     }
 
@@ -287,10 +287,10 @@ public final class AnimationStateHandler<T extends Timed> {
                 return previous;
             }
             var nxt = iterator.next();
-            var ticks = nxt.ticks();
+            var intervalTicks = nxt.tick();
             var speed = modifier.speedValue();
             // Round each interval independently. The iterator still advances at most once per tick.
-            frameTicks = speed == 1F ? ticks : Math.round(ticks / speed);
+            frameTicks = speed == 1F ? intervalTicks : Math.round(intervalTicks / speed);
             return nxt;
         }
 

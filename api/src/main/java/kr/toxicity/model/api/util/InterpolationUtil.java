@@ -45,13 +45,13 @@ public final class InterpolationUtil {
      */
     public static @NotNull VectorPointBuilder interpolatorFor(@NotNull List<KeyframePoint> vectors) {
         var last = vectors.isEmpty() ? KeyframePoint.EMPTY : vectors.getLast();
-        return vectors.size() < 2 ? f -> new VectorResult(last.vector(f)) : nextFloat -> {
-            if (nextFloat > last.time()) return new VectorResult(last.vector(nextFloat), !last.isContinuous());
+        return vectors.size() < 2 ? second -> new VectorResult(last.vector(second)) : second -> {
+            if (second > last.second()) return new VectorResult(last.vector(second), !last.isContinuous());
             int low = 0;
             int high = vectors.size() - 1;
             while (low < high) {
                 int mid = (low + high) >>> 1;
-                if (vectors.get(mid).time() < nextFloat) {
+                if (vectors.get(mid).second() < second) {
                     low = mid + 1;
                 } else {
                     high = mid;
@@ -60,10 +60,10 @@ public final class InterpolationUtil {
             var i = low;
             var p1 = i == 0 ? KeyframePoint.EMPTY : vectors.get(i - 1);
             var p2 = vectors.get(i);
-            var t = p2.time();
+            var endSecond = p2.second();
             return new VectorResult(
-                nextFloat == t ? p2.vector() : p1.interpolator().interpolate(vectors, i, nextFloat),
-                !p1.isContinuous() && nextFloat == floorTick(t)
+                second == endSecond ? p2.vector() : p1.interpolator().interpolate(vectors, i, second),
+                !p1.isContinuous() && second == floorTick(endSecond)
             );
         };
     }
@@ -113,29 +113,29 @@ public final class InterpolationUtil {
     /**
      * Rounds a time to the nearest 50 ms Minecraft tick. Half-ticks round toward positive infinity.
      * <pre>{@code
-     * float time = InterpolationUtil.roundTick(0.08F); // 0.10 seconds
+     * float second = InterpolationUtil.roundTick(0.08F); // 0.10 seconds
      * }</pre>
      *
-     * @param time the time in seconds
+     * @param second the time in seconds
      * @return the rounded time in seconds
      * @since 3.7.2
      */
-    public static float roundTick(float time) {
-        return ticksToSeconds(secondsToTicks(time));
+    public static float roundTick(float second) {
+        return ticksToSeconds(secondsToTicks(second));
     }
 
     /**
      * Rounds a time down to a 50 ms Minecraft tick.
      * <pre>{@code
-     * float time = InterpolationUtil.floorTick(0.08F); // 0.05 seconds
+     * float second = InterpolationUtil.floorTick(0.08F); // 0.05 seconds
      * }</pre>
      *
-     * @param time the time in seconds
+     * @param second the time in seconds
      * @return the rounded-down time in seconds
      * @since 3.7.2
      */
-    public static float floorTick(float time) {
-        return ticksToSeconds(floorSecondsToTicks(time));
+    public static float floorTick(float second) {
+        return ticksToSeconds(floorSecondsToTicks(second));
     }
 
     /**
@@ -206,13 +206,13 @@ public final class InterpolationUtil {
         return fma(3.0F * uu, p1, fma(6.0F * ut, p2 - p1, 3.0F * tt * (1 - p2)));
     }
 
-    private static float solveBezierTForTime(float time, float h1, float h2) {
+    private static float solveBezierTForTime(float normalizedTime, float h1, float h2) {
         var t = 0.5F;
         var maxIterations = 20;
         for (int i = 0; i < maxIterations; i++) {
             var bezTime = cubicBezier(0, h1, h2, 1, t);
             var derivative = derivativeBezier(h1, h2, t);
-            var error = bezTime - time;
+            var error = bezTime - normalizedTime;
             if (Math.abs(error) < FLOAT_COMPARISON_EPSILON) {
                 return t;
             }
@@ -283,11 +283,11 @@ public final class InterpolationUtil {
     @FunctionalInterface
     public interface VectorPointBuilder {
         /**
-         * Interpolates vector from given float
-         * @param nextFloat next float value
+         * Samples the vector at the specified time.
+         * @param second the sample time in seconds
          * @return interpolated vector
          */
-        @NotNull VectorResult build(float nextFloat);
+        @NotNull VectorResult build(float second);
     }
 
     /**

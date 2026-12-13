@@ -16,8 +16,8 @@
  *
  * <p>Example:</p>
  * <pre>{@code
- * AnimationProgress progress = iterator.current();
- * var time = progress.time();
+ * AnimationProgress progress = iterator.next();
+ * var second = progress.second();
  * }</pre>
  *
  * @since 3.2.0

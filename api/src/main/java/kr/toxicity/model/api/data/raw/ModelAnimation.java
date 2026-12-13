@@ -43,7 +43,7 @@ import static kr.toxicity.model.api.util.CollectionUtil.associate;
  * @param loop the loop mode (e.g., play_once, loop, hold)
  * @param override whether this animation should override others
  * @param uuid the unique identifier of the animation
- * @param length the total length of the animation in seconds
+ * @param second the total length of the animation in seconds
  * @param blendWeight the optional numeric or Molang blend weight; null defaults to one
  * @param animators a map of animators, keyed by the UUID of the bone group they affect
  * @since 1.15.2
@@ -54,7 +54,7 @@ public record ModelAnimation(
     @Nullable AnimationIterator.Type loop,
     boolean override,
     @NotNull String uuid,
-    float length,
+    @SerializedName("length") float second,
     @Nullable @SerializedName("blend_weight") JsonPrimitive blendWeight,
     @Nullable Map<String, ModelAnimator> animators
 ) {
@@ -92,7 +92,7 @@ public record ModelAnimation(
         @NotNull List<BlueprintElement> elements
     ) {
         var ctx = new AnimationContext(context, KeyframeDatapoint.fromJson(blendWeight(), KeyframeDatapoint.ONE, context.placeholder));
-        var lengthTicks = InterpolationUtil.secondsToTicks(length);
+        var lengthTicks = InterpolationUtil.secondsToTicks(second);
         var animators = AnimationGenerator.generateTicks(lengthTicks, elements, associate(
             animators().entrySet().stream()
                 .filter(e -> ctx.model.availableUUIDs.contains(e.getKey()))
@@ -138,7 +138,7 @@ public record ModelAnimation(
         animator.stream()
             .filter(f -> f.point().hasScript())
             .forEach(frame -> {
-                var tick = frame.ticks();
+                var tick = frame.tick();
                 Arrays.stream(frame.point().script().split("\n"))
                     .map(placeholder)
                     .map(BetterModel.platform().manager(ScriptManager.class)::build)
@@ -146,17 +146,17 @@ public record ModelAnimation(
                     .forEach(script -> scripts.computeIfAbsent(tick, _ -> new ArrayList<>()).add(script));
             });
         var array = new TimeScript[scripts.size()];
-        var before = 0;
+        var previousTick = 0;
         var i = 0;
         for (var entry : scripts.int2ObjectEntrySet()) {
             var tick = entry.getIntKey();
-            array[i++] = TimeScript.afterTicks(tick - before, AnimationScript.of(entry.getValue()));
-            before = tick;
+            array[i++] = TimeScript.afterTicks(tick - previousTick, AnimationScript.of(entry.getValue()));
+            previousTick = tick;
         }
         return new BlueprintScript(
             name(),
             loop(),
-            length(),
+            second(),
             List.of(array)
         );
     }
@@ -190,7 +190,7 @@ public record ModelAnimation(
         var rotation = new ArrayList<KeyframePoint>();
         var scale = new ArrayList<KeyframePoint>();
         var version = context.model.meta.formatVersion();
-        animator.stream().filter(keyframe -> keyframe.time() <= length()).forEach(keyframe -> {
+        animator.stream().filter(keyframe -> keyframe.second() <= second()).forEach(keyframe -> {
             switch (keyframe.channel()) {
                 case POSITION -> position.add(keyframe.point(context, version.positionAxis()));
                 case ROTATION -> rotation.add(keyframe.point(context, version.rotationAxis()));

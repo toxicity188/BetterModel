@@ -29,15 +29,15 @@ public enum VectorInterpolator {
     LINEAR {
         @NotNull
         @Override
-        public KeyframeVector interpolate(@NotNull List<KeyframePoint> points, int p2Index, float time) {
+        public KeyframeVector interpolate(@NotNull List<KeyframePoint> points, int p2Index, float second) {
             var p1 = p2Index > 0 ? points.get(p2Index - 1) : points.getFirst();
             var p2 = points.get(p2Index);
-            var t1 = p1.time();
-            var t2 = p2.time();
-            var a = alpha(t1, t2, time);
+            var startSecond = p1.second();
+            var endSecond = p2.second();
+            var a = alpha(startSecond, endSecond, second);
 
             return KeyframeVector.operate(
-                p1.vector(lerp(t1, t2, a)),
+                p1.vector(lerp(startSecond, endSecond, a)),
                 p2.vector(),
                 (a1, a2) -> lerp(a1, a2, a)
             );
@@ -56,19 +56,19 @@ public enum VectorInterpolator {
 
         @NotNull
         @Override
-        public KeyframeVector interpolate(@NotNull List<KeyframePoint> points, int p2Index, float time) {
+        public KeyframeVector interpolate(@NotNull List<KeyframePoint> points, int p2Index, float second) {
             var p0 = indexOf(points, p2Index, -2);
             var p1 = indexOf(points, p2Index, -1);
             var p2 = points.get(p2Index);
             var p3 = indexOf(points, p2Index, 1);
 
-            var t1 = p1.time();
-            var t2 = p2.time();
-            var a = alpha(t1, t2, time);
+            var startSecond = p1.second();
+            var endSecond = p2.second();
+            var a = alpha(startSecond, endSecond, second);
 
             return KeyframeVector.operate(
                 p0.vector(),
-                p1.vector(lerp(t1, t2, a)),
+                p1.vector(lerp(startSecond, endSecond, a)),
                 p2.vector(),
                 p3.vector(),
                 (a0, a1, a2, a3) -> catmull_rom(a0, a1, a2, a3, a)
@@ -82,13 +82,13 @@ public enum VectorInterpolator {
     BEZIER {
         @NotNull
         @Override
-        public KeyframeVector interpolate(@NotNull List<KeyframePoint> points, int p2Index, float time) {
+        public KeyframeVector interpolate(@NotNull List<KeyframePoint> points, int p2Index, float second) {
             var p1 = p2Index > 0 ? points.get(p2Index - 1) : points.getFirst();
             var p2 = points.get(p2Index);
 
-            var t1 = p1.time();
-            var t2 = p2.time();
-            var a = alpha(t1, t2, time);
+            var startSecond = p1.second();
+            var endSecond = p2.second();
+            var a = alpha(startSecond, endSecond, second);
 
             var p1b = p1.bezier();
             var p2b = p2.bezier();
@@ -98,7 +98,7 @@ public enum VectorInterpolator {
             float zrt = p1b.z().rightTime(), zrv = p1b.z().rightValue(), zlt = p2b.z().leftTime(), zlv = p2b.z().leftValue();
 
             return KeyframeVector.operate(
-                p1.vector(lerp(t1, t2, a)),
+                p1.vector(lerp(startSecond, endSecond, a)),
                 p2.vector(),
                 (x1, x2) -> bezier(a, x1, x2, xrt, xrv, xlt, xlv),
                 (y1, y2) -> bezier(a, y1, y2, yrt, yrv, ylt, ylv),
@@ -113,8 +113,8 @@ public enum VectorInterpolator {
     STEP {
         @NotNull
         @Override
-        public KeyframeVector interpolate(@NotNull List<KeyframePoint> points, int p2Index, float time) {
-            return (p2Index > 0 ? points.get(p2Index - 1) : points.getFirst()).vector(time);
+        public KeyframeVector interpolate(@NotNull List<KeyframePoint> points, int p2Index, float second) {
+            return (p2Index > 0 ? points.get(p2Index - 1) : points.getFirst()).vector(second);
         }
 
         @Override
@@ -128,11 +128,11 @@ public enum VectorInterpolator {
      * Interpolates vector
      * @param points points
      * @param p2Index p2 index
-     * @param time destination time
+     * @param second the sample time in seconds
      * @return interpolated vector
      */
     @NotNull
-    public abstract KeyframeVector interpolate(@NotNull List<KeyframePoint> points, int p2Index, float time);
+    public abstract KeyframeVector interpolate(@NotNull List<KeyframePoint> points, int p2Index, float second);
 
     /**
      * Checks this interpolator is continuous

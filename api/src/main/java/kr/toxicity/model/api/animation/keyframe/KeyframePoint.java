@@ -41,18 +41,18 @@ public final class KeyframePoint implements Timed {
         VectorInterpolator.LINEAR
     );
 
-    private final float time;
+    private final float second;
     private final @NotNull BezierConfig bezier;
     private final @NotNull VectorInterpolator interpolator;
     private final @NotNull Float2ObjectFunction<KeyframeVector> sampler;
 
     private KeyframePoint(
-        float time,
+        float second,
         @NotNull BezierConfig bezier,
         @NotNull VectorInterpolator interpolator,
         @NotNull Float2ObjectFunction<KeyframeVector> sampler
     ) {
-        this.time = time;
+        this.second = second;
         this.bezier = bezier;
         this.interpolator = interpolator;
         this.sampler = sampler;
@@ -65,7 +65,7 @@ public final class KeyframePoint implements Timed {
      * }</pre>
      *
      * @param vector the precompiled vector
-     * @param time the keyframe time in seconds
+     * @param second the keyframe time in seconds
      * @param bezier the Bézier handles
      * @param interpolator the interpolation method
      * @return a point that reuses the same vector for all sample times
@@ -74,11 +74,11 @@ public final class KeyframePoint implements Timed {
     @ApiStatus.Internal
     public static @NotNull KeyframePoint fixed(
         @NotNull KeyframeVector vector,
-        float time,
+        float second,
         @NotNull BezierConfig bezier,
         @NotNull VectorInterpolator interpolator
     ) {
-        return new KeyframePoint(time, bezier, interpolator, _ -> vector);
+        return new KeyframePoint(second, bezier, interpolator, _ -> vector);
     }
 
     /**
@@ -88,7 +88,7 @@ public final class KeyframePoint implements Timed {
      * }</pre>
      *
      * @param vectorFunction the compiler for each sample time
-     * @param time the keyframe time in seconds
+     * @param second the keyframe time in seconds
      * @param bezier the Bézier handles
      * @param interpolator the interpolation method
      * @return a point that samples the vector at the requested time
@@ -97,16 +97,16 @@ public final class KeyframePoint implements Timed {
     @ApiStatus.Internal
     public static @NotNull KeyframePoint runtime(
         @NotNull Function<KeyframeCompileContext, KeyframeVector> vectorFunction,
-        float time,
+        float second,
         @NotNull BezierConfig bezier,
         @NotNull VectorInterpolator interpolator
     ) {
         var cache = new ConcurrentHashMap<KeyframeCompileContext, KeyframeVector>();
         return new KeyframePoint(
-            time,
+            second,
             bezier,
             interpolator,
-            sample -> cache.computeIfAbsent(new KeyframeCompileContext(sample), vectorFunction)
+            sampleSecond -> cache.computeIfAbsent(new KeyframeCompileContext(sampleSecond), vectorFunction)
         );
     }
 
@@ -116,13 +116,13 @@ public final class KeyframePoint implements Timed {
      * var vector = point.vector(0.5F);
      * }</pre>
      *
-     * @param time the animation time in seconds used to resolve time queries
+     * @param second the animation time in seconds used to resolve time queries
      * @return the compiled vector with the point's axis mapping applied
      * @throws RuntimeException if compilation or axis mapping fails
      * @since 3.7.0
      */
-    public @NotNull KeyframeVector vector(float time) {
-        return sampler.get(time);
+    public @NotNull KeyframeVector vector(float second) {
+        return sampler.get(second);
     }
 
     /**
@@ -136,7 +136,7 @@ public final class KeyframePoint implements Timed {
      * @since 3.7.0
      */
     public @NotNull KeyframeVector vector() {
-        return vector(time);
+        return vector(second);
     }
 
     /**
@@ -195,15 +195,15 @@ public final class KeyframePoint implements Timed {
     /**
      * Gets the time of this point in the animation timeline.
      * <pre>{@code
-     * float seconds = point.time();
+     * float seconds = point.second();
      * }</pre>
      *
      * @return the keyframe time in seconds
      * @since 3.7.0
      */
     @Override
-    public float time() {
-        return time;
+    public float second() {
+        return second;
     }
 
     /**
