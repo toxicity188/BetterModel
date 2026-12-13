@@ -150,7 +150,7 @@ public sealed abstract class Tracker implements AutoCloseable permits EntityTrac
         this.keyframeContext = keyframeContext;
         this.animationTicker = new TrackerAnimationTicker(pipeline, this.keyframeContext);
         this.bundlerSet = new TrackerBundlerSet(pipeline);
-        if (modifier.sightTrace()) pipeline.addViewFilter(p -> EntityUtil.canSee(EntityProperty.of(p.base()).eyeLocation(), location()));
+        if (modifier.sightTrace()) pipeline.addViewFilter(p -> EntityProperty.of(p.base()).canSee(location()));
         frame(set -> {
             if (readyForForceUpdate.compareAndSet(true, false)) pipeline.forEach(b -> b.dirtyUpdate(set.dataBundler()));
         });

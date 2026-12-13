@@ -16,7 +16,7 @@ import kr.toxicity.model.api.nms.ModelNametag
 import kr.toxicity.model.api.nms.PacketBundler
 import kr.toxicity.model.api.platform.PlatformLocation
 import kr.toxicity.model.api.platform.PlatformPlayer
-import kr.toxicity.model.api.util.EntityUtil
+import kr.toxicity.model.api.tracker.EntityProperty
 import net.kyori.adventure.text.Component
 import net.minecraft.network.protocol.game.ClientboundAddEntityPacket
 import net.minecraft.network.protocol.game.ClientboundEntityPositionSyncPacket
@@ -78,7 +78,7 @@ internal class ModelNametagImpl(
             location.y() + pos.y,
             location.z() + pos.z
         ))
-        val inPoint = alwaysVisible || EntityUtil.isCustomNameVisible(player.location(), location)
+        val inPoint = alwaysVisible || EntityProperty.isCustomNameVisible(player, location)
         when {
             inPoint && viewedPlayer.add(player.uuid()) -> bundlerOfNotNull(
                 addPacket,
