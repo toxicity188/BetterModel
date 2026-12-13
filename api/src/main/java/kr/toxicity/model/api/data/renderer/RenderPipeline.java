@@ -68,7 +68,7 @@ public final class RenderPipeline implements BoneEventHandler, Iterable<Rendered
     private final BoneEventDispatcher eventDispatcher = new BoneEventDispatcher();
     private final BoneIKSolver ikSolver;
 
-    private Predicate<PlatformPlayer> viewFilter = _ -> true;
+    private Predicate<PlayerChannelHandler> viewFilter = _ -> true;
     private Predicate<PlatformPlayer> hideFilter = p -> hidePlayerSet.contains(p.uuid());
 
     private Consumer<PacketBundler> spawnPacketHandler = _ -> {};
@@ -182,21 +182,45 @@ public final class RenderPipeline implements BoneEventHandler, Iterable<Rendered
     }
 
     /**
+     * @deprecated use RenderPipeline#addViewFilter instead.
+     * @throws NullPointerException if {@code filter} is null
+     * @param filter the predicate to filter players
+     * @since 1.15.2
+     */
+    @Deprecated(forRemoval = true)
+    public void viewFilter(@NotNull Predicate<PlatformPlayer> filter) {
+        Objects.requireNonNull(filter);
+        addViewFilter(channel -> filter.test(channel.player()));
+    }
+
+    /**
      * Adds a filter to restrict which players can view the model.
      * <p>
      * The given predicate is combined with the existing view filter using logical AND.
      * </p>
      *
      * <pre>{@code
-     * pipeline.viewFilter(player -> player.hasPermission("model.view"));
+     * pipeline.viewFilter(player -> allowedViewers.contains(player.uuid()));
      * }</pre>
      *
      * @param filter the predicate to filter players
      * @throws NullPointerException if {@code filter} is null
+     * @see #viewFilter()
+     * @since 3.9.0
+     */
+    public void addViewFilter(@NotNull Predicate<PlayerChannelHandler> filter) {
+        this.viewFilter = this.viewFilter.and(Objects.requireNonNull(filter));
+    }
+
+    /**
+     * @deprecated use RenderPipeline#addHideFilter instead.
+     * @param filter the predicate to hide players
+     * @throws NullPointerException if {@code filter} is null
      * @since 1.15.2
      */
-    public void viewFilter(@NotNull Predicate<PlatformPlayer> filter) {
-        this.viewFilter = this.viewFilter.and(Objects.requireNonNull(filter));
+    @Deprecated(forRemoval = true)
+    public void hideFilter(@NotNull Predicate<PlatformPlayer> filter) {
+        addHideFilter(filter);
     }
 
     /**
@@ -211,9 +235,9 @@ public final class RenderPipeline implements BoneEventHandler, Iterable<Rendered
      *
      * @param filter the predicate to hide players
      * @throws NullPointerException if {@code filter} is null
-     * @since 1.15.2
+     * @since 3.9.0
      */
-    public void hideFilter(@NotNull Predicate<PlatformPlayer> filter) {
+    public void addHideFilter(@NotNull Predicate<PlatformPlayer> filter) {
         this.hideFilter = this.hideFilter.or(Objects.requireNonNull(filter));
     }
 
@@ -387,18 +411,27 @@ public final class RenderPipeline implements BoneEventHandler, Iterable<Rendered
 
 
     /**
-     * Advances the shared animation state of every bone.
+     * Advances each bone's shared animation state by one tick.
+     * Use {@link #send(KeyframeRuntimeContext, AnimationBundler)} to bundle any updates.
      *
      * @return whether any bone reported an animation update
+     * @see #tick(UUID)
      */
     public boolean tick() {
         return matchTree(RenderedBone::tick);
     }
 
     /**
-     * Solves inverse kinematics (IK) and bundles the current bone transformations into the given bundler.
+     * Solves inverse kinematics (IK) for the shared pose and appends pending bone
+     * transformations to the bundler. The caller chooses which viewers receive the packets.
      *
-     * <p>This is typically invoked immediately after {@link #tick()} reports an animation update.
+     * <pre>{@code
+     * if (pipeline.tick()) {
+     *     var bundler = pipeline.createAnimationBundler();
+     *     pipeline.send(context, bundler);
+     *     if (bundler.isNotEmpty()) sharedViewers.forEach(bundler::send);
+     * }
+     * }</pre>
      *
      * @param context the runtime context for evaluating keyframes and inverse kinematics
      * @param bundler the animation packet bundler to receive transformation data
@@ -413,30 +446,51 @@ public final class RenderPipeline implements BoneEventHandler, Iterable<Rendered
     }
 
     /**
-     * Ticks the model for a specific player, updating per-player animations, solving IK, and bundling transformations.
+     * Advances existing animation overrides for one viewer by one tick.
+     * Bones without an override for this viewer are skipped. Advance their shared
+     * state separately with {@link #tick()}.
      *
      * <pre>{@code
-     * AnimationBundler bundler = pipeline.createAnimationBundler();
-     * if (pipeline.tick(context, playerUuid, bundler)) {
-     *     PlayerChannelHandler handler = pipeline.channel(playerUuid);
-     *     if (handler != null) bundler.send(handler);
+     * if (pipeline.tick(playerUuid)) {
+     *     pipeline.send(context, playerUuid, bundler);
+     * }
+     * }</pre>
+     *
+     * @param uuid the viewer's UUID
+     * @return whether any bone reported an update for this viewer
+     * @see #send(KeyframeRuntimeContext, UUID, AnimationBundler)
+     * @since 3.9.0
+     */
+    public boolean tick(@NotNull UUID uuid) {
+        return matchTree(b -> b.tick(uuid));
+    }
+
+    /**
+     * Solves IK for one viewer and appends pending transformations to the bundler.
+     * Each bone uses its shared state when it has no override for this viewer.
+     * Call {@link AnimationBundler#send(PlayerChannelHandler)} to deliver the packets.
+     *
+     * <pre>{@code
+     * if (pipeline.tick(playerUuid)) {
+     *     var bundler = pipeline.createAnimationBundler();
+     *     pipeline.send(context, playerUuid, bundler);
+     *     var channel = pipeline.channel(playerUuid);
+     *     if (channel != null && bundler.isNotEmpty()) bundler.send(channel);
      * }
      * }</pre>
      *
      * @param context the runtime context for evaluating keyframes and inverse kinematics
-     * @param uuid the UUID of the player
-     * @param bundler the animation packet bundler to use
-     * @return {@code true} if any bone or animation updates occurred for the player, {@code false} otherwise
+     * @param uuid the viewer's UUID
+     * @param bundler receives the viewer's animation packets
      * @throws NullPointerException if {@code uuid} or {@code bundler} is null
-     * @since 1.15.2
+     * @see #tick(UUID)
+     * @since 3.9.0
      */
-    public boolean tick(@NotNull KeyframeRuntimeContext context, @NotNull UUID uuid, @NotNull AnimationBundler bundler) {
-        var match = matchTree(b -> b.tick(uuid));
-        if (match) {
-            ikSolver.solve(context, uuid);
-            forEach(b -> b.sendTransformation(context, uuid, bundler));
-        }
-        return match;
+    public void send(@NotNull KeyframeRuntimeContext context, @NotNull UUID uuid, @NotNull AnimationBundler bundler) {
+        Objects.requireNonNull(bundler);
+        Objects.requireNonNull(uuid);
+        ikSolver.solve(context, uuid);
+        forEach(b -> b.sendTransformation(context, uuid, bundler));
     }
 
     /**
@@ -828,7 +882,7 @@ public final class RenderPipeline implements BoneEventHandler, Iterable<Rendered
      * @since 1.15.2
      */
     public @NotNull Stream<PlayerChannelHandler> viewedPlayer() {
-        return allPlayer().filter(channel -> viewFilter.test(channel.player()));
+        return allPlayer().filter(viewFilter);
     }
 
     /**
@@ -846,8 +900,25 @@ public final class RenderPipeline implements BoneEventHandler, Iterable<Rendered
         Objects.requireNonNull(consumer);
         for (SpawnedPlayer value : playerMap.values()) {
             var handler = value.handler;
-            if (viewFilter.test(handler.player())) consumer.accept(handler);
+            if (viewFilter.test(handler)) consumer.accept(handler);
         }
+    }
+
+    /**
+     * Returns the current combination of all view filters. Adding a filter replaces
+     * the predicate, so a previously returned predicate keeps its original conditions.
+     * The hide filter is evaluated separately by {@link #isHide(PlatformPlayer)}.
+     *
+     * <pre>{@code
+     * boolean passes = pipeline.viewFilter().test(player);
+     * }</pre>
+     *
+     * @return the current view predicate, which accepts all players by default
+     * @see #viewFilter(Predicate)
+     * @since 3.9.0
+     */
+    public @NotNull Predicate<PlayerChannelHandler> viewFilter() {
+        return viewFilter;
     }
 
     /**

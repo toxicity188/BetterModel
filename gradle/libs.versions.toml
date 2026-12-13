@@ -26,7 +26,7 @@ skript = "2.17.2"
 [libraries]
 kotlin = { module = "org.jetbrains.kotlin:kotlin-stdlib", version.ref = "kotlin" }
 
-semver4j = "org.semver4j:semver4j:6.1.0"
+semver4j = "org.semver4j:semver4j:6.2.0"
 gaml = "io.github.toxicity188.gaml:gaml:1.0.0"
 caffeine = "com.github.ben-manes.caffeine:caffeine:3.3.1"
 
