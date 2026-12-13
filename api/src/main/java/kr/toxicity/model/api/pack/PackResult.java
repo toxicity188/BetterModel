@@ -38,7 +38,7 @@ public final class PackResult {
     private final long creationTime = System.currentTimeMillis();
     private boolean frozen = false;
     private boolean changed = false;
-    private UUID uuid;
+    private volatile UUID uuid;
 
     /**
      * Adds a resource to the result.
@@ -125,13 +125,16 @@ public final class PackResult {
         if (uuid != null) return uuid;
         synchronized (this) {
             if (uuid != null) return uuid;
+            UUID hash;
             try {
                 var sha = MessageDigest.getInstance("SHA-256");
                 stream().map(PackByte::bytes).forEach(sha::update);
-                return uuid = UUID.nameUUIDFromBytes(sha.digest());
+                hash = UUID.nameUUIDFromBytes(sha.digest());
             } catch (Exception e) {
-                return uuid = UUID.randomUUID();
+                hash = UUID.randomUUID();
             }
+            if (frozen) uuid = hash;
+            return hash;
         }
     }
 
@@ -153,6 +156,22 @@ public final class PackResult {
      */
     public long time() {
         return System.currentTimeMillis() - creationTime;
+    }
+
+    /**
+     * Returns the overlays in stream order, excluding unassigned base assets.
+     * <pre>{@code
+     * for (var overlay : result.overlayKeys()) {
+     *     var files = result.overlays(overlay);
+     * }
+     * }</pre>
+     *
+     * @return a live, unmodifiable view of the overlay keys
+     * @since 3.9.0
+     */
+    @ApiStatus.Internal
+    public @NotNull @UnmodifiableView Set<PackOverlay> overlayKeys() {
+        return Collections.unmodifiableSet(overlays.keySet());
     }
 
     /**

@@ -10,6 +10,7 @@ package kr.toxicity.model.api.data.raw;
 import com.google.gson.annotations.SerializedName;
 import kr.toxicity.model.api.animation.Timed;
 import kr.toxicity.model.api.animation.keyframe.KeyframeAxis;
+import kr.toxicity.model.api.animation.keyframe.KeyframeCompileContext;
 import kr.toxicity.model.api.animation.keyframe.KeyframePoint;
 import kr.toxicity.model.api.animation.keyframe.KeyframeVector;
 import kr.toxicity.model.api.data.Float3;
@@ -37,7 +38,7 @@ import java.util.function.Function;
  * @param bezierRightTime the time offset for the right bezier handle
  * @param bezierRightValue the value offset for the right bezier handle
  * @param interpolation the interpolation type (e.g., linear, catmullrom, bezier)
- * @param time the time of the keyframe in seconds
+ * @param second the keyframe position in seconds
  * @since 1.15.2
  */
 @ApiStatus.Internal
@@ -49,7 +50,7 @@ public record ModelKeyframe(
     @SerializedName("bezier_right_time") @Nullable Float3 bezierRightTime,
     @SerializedName("bezier_right_value") @Nullable Float3 bezierRightValue,
     @Nullable VectorInterpolator interpolation,
-    float time
+    @SerializedName("time") float second
 ) implements Timed {
 
     /**
@@ -116,20 +117,19 @@ public record ModelKeyframe(
         var model = context.model();
         var blendWeight = context.blendWeight();
         var vec = point().toVector(model);
-        return new KeyframePoint(
-            ctx -> model.trySupply(
-                () -> vec.compile(ctx).withAxis(axis).weight(blendWeight.compile(ctx)),
-                ex -> new ModelLoadContext.Fallback<>(KeyframeVector.ZERO, "Unable to parse this keyframe: " + vec + ", Reason: " + ex.getMessage())
-            ),
-            time(),
-            new KeyframePoint.BezierConfig(
-                Optional.ofNullable(bezierLeftTime).map(Float3::toVector).orElse(new Vector3f()),
-                Optional.ofNullable(bezierLeftValue).map(Float3::toVector).map(bezier).orElse(new Vector3f()),
-                Optional.ofNullable(bezierRightTime).map(Float3::toVector).orElse(new Vector3f()),
-                Optional.ofNullable(bezierRightValue).map(Float3::toVector).map(bezier).orElse(new Vector3f())
-            ),
-            interpolation()
+        var handles = new KeyframePoint.BezierConfig(
+            Optional.ofNullable(bezierLeftTime).map(Float3::toVector).orElse(new Vector3f()),
+            Optional.ofNullable(bezierLeftValue).map(Float3::toVector).map(bezier).orElse(new Vector3f()),
+            Optional.ofNullable(bezierRightTime).map(Float3::toVector).orElse(new Vector3f()),
+            Optional.ofNullable(bezierRightValue).map(Float3::toVector).map(bezier).orElse(new Vector3f())
         );
+        Function<KeyframeCompileContext, KeyframeVector> compile = ctx -> model.trySupply(
+            () -> vec.compile(ctx).withAxis(axis).weight(blendWeight.compile(ctx)),
+            ex -> new ModelLoadContext.Fallback<>(KeyframeVector.ZERO, "Unable to parse this keyframe: " + vec + ", Reason: " + ex.getMessage())
+        );
+        return vec.isConstant() && blendWeight.isConstant()
+            ? KeyframePoint.fixed(compile.apply(new KeyframeCompileContext(second)), second, handles, interpolation())
+            : KeyframePoint.runtime(compile, second, handles, interpolation());
     }
 
     /**

@@ -34,15 +34,6 @@ public interface AnimationScript extends Consumer<Tracker> {
     boolean isSync();
 
     /**
-     * Creates a timed script
-     * @param time time
-     * @return timed script
-     */
-    default @NotNull TimeScript time(float time) {
-        return new TimeScript(time, this);
-    }
-
-    /**
      * Creates script
      * @param source consumer
      * @return script

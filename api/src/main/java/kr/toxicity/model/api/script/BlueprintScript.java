@@ -20,11 +20,16 @@ import java.util.List;
  * A script data of blueprint.
  * @param name script name
  * @param type type
- * @param length playtime
+ * @param second original duration in seconds
  * @param scripts scripts
  */
 @ApiStatus.Internal
-public record BlueprintScript(@NotNull String name, @NotNull AnimationIterator.Type type, float length, @NotNull List<TimeScript> scripts) {
+public record BlueprintScript(
+    @NotNull String name,
+    @NotNull AnimationIterator.Type type,
+    float second,
+    @NotNull List<TimeScript> scripts
+) {
 
     /**
      * Creates empty script
@@ -35,8 +40,8 @@ public record BlueprintScript(@NotNull String name, @NotNull AnimationIterator.T
         return new BlueprintScript(
             animation.name(),
             animation.loop(),
-            animation.length(),
-            List.of(TimeScript.EMPTY, AnimationScript.EMPTY.time(animation.length()))
+            animation.second(),
+            List.of(TimeScript.EMPTY, TimeScript.afterSeconds(animation.second(), AnimationScript.EMPTY))
         );
     }
 

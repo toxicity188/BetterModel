@@ -17,25 +17,52 @@ import org.jetbrains.annotations.NotNull;
 public interface Timed extends Comparable<Timed> {
 
     default int compareTo(@NotNull Timed o) {
-        return MathUtil.FRAME_COMPARATOR.compare(time(), o.time());
+        return MathUtil.FRAME_COMPARATOR.compare(second(), o.second());
     }
 
     /**
-     * Gets time
-     * @return time
+     * Returns the source time or playback interval in seconds.
+     * <pre>{@code
+     * float second = point.second();
+     * }</pre>
+     *
+     * @return time in seconds
+     * @since 3.9.0
      */
-    float time();
+    float second();
+
+    /**
+     * @return time in seconds
+     * @deprecated Use {@link #second()} for the same value in seconds.
+     */
+    @Deprecated(since = "3.9.0")
+    default float time() {
+        return second();
+    }
+
+    /**
+     * Returns the nearest absolute tick for a source point or the relative delay for a playback frame.
+     * <pre>{@code
+     * int delayTicks = progress.tick();
+     * }</pre>
+     *
+     * @return time in Minecraft ticks
+     * @since 3.9.0
+     */
+    default int tick() {
+        return InterpolationUtil.secondsToTicks(second());
+    }
 
     /**
      * Returns this time in seconds, rounded to the nearest 50 ms Minecraft tick.
      * <pre>{@code
-     * float playbackTime = keyframe.tickTime();
+     * float roundedSecond = keyframe.tickTime();
      * }</pre>
      *
      * @return the rounded time in seconds
      * @since 3.7.2
      */
     default float tickTime() {
-        return InterpolationUtil.roundTick(time());
+        return InterpolationUtil.ticksToSeconds(tick());
     }
 }

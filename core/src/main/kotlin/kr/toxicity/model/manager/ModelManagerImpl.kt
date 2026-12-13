@@ -243,6 +243,8 @@ object ModelManagerImpl : ModelManager, GlobalManager {
     override fun start() {
     }
 
+    override fun end() = FolderGenerator.clear()
+
     override fun reload(pipeline: ReloadPipeline, zipper: PackZipper) {
         generalModelMap.clear()
         playerModelMap.clear()

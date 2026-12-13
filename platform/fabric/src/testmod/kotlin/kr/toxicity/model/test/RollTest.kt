@@ -69,7 +69,7 @@ class RollTest : ModInitializer {
                 Component.empty()
                     .append("Loop mode: " + animation.loop)
                     .append("\n")
-                    .append("Length: " + animation.length + " second")
+                    .append("Length: " + animation.second + " second")
             },
             true
         )

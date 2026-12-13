@@ -34,7 +34,7 @@ public final class ModelLoadContext {
     final @NotNull Map<String, ModelGroup> groups;
     final @NotNull Set<String> availableUUIDs;
     private final boolean strict;
-    private final List<String> _errors = new ArrayList<>();
+    private final List<String> _errors = Collections.synchronizedList(new ArrayList<>());
     final List<String> errors = Collections.unmodifiableList(_errors);
 
     /**

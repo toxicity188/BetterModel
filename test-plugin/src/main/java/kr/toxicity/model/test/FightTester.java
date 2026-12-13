@@ -180,7 +180,7 @@ public final class FightTester implements ModelTester, Listener {
                     if (animation == null) cancel.run();
                     else {
                         tracker.animate(animation, AnimationModifier.DEFAULT, cancel);
-                        nextCooldown = (long) ((animation.length() - 0.25) * 1000) + System.currentTimeMillis();
+                        nextCooldown = (long) ((animation.second() - 0.25) * 1000) + System.currentTimeMillis();
                         playSound();
                     }
                 });
