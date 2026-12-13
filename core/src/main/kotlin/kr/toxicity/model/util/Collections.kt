@@ -65,6 +65,19 @@ class ParallelIOThreadPool : AutoCloseable {
         pool.close()
     }
 
+    internal fun forEachIndex(size: Int, block: (Int) -> Unit) {
+        val next = AtomicInteger()
+        CompletableFuture.allOf(*Array(minOf(available, size)) {
+            CompletableFuture.runAsync({
+                while (true) {
+                    val index = next.getAndIncrement()
+                    if (index >= size) break
+                    block(index)
+                }
+            }, pool)
+        }).join()
+    }
+
     fun <T> forEachParallel(list: List<T>, sizeAssume: (T) -> Long, block: (T) -> Unit) {
         if (list.isEmpty()) return
 

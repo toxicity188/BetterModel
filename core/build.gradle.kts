@@ -6,6 +6,7 @@ dependencies {
     api(project(":bettermodel-api"))
 
     compileOnly(libs.bundles.minecraft)
+    testImplementation(libs.bundles.minecraft)
     compileOnly("com.mojang:authlib:7.0.61")
 
     compileOnly(libs.bundles.core)

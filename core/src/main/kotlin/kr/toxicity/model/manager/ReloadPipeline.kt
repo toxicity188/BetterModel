@@ -37,6 +37,8 @@ class ReloadPipeline(
         pool.forEachParallel(list, sizeAssume, block)
     }
 
+    internal fun forEachIndex(size: Int, block: (Int) -> Unit) = pool.forEachIndex(size, block)
+
     fun <T, R> mapParallel(list: List<T>, sizeAssume: (T) -> Long, block: (T) -> R?): List<R> {
         return Collections.synchronizedList(ArrayList<R>(list.size)).apply {
             forEachParallel(list, sizeAssume) { t ->
