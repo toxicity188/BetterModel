@@ -17,30 +17,48 @@ import java.util.function.Predicate;
 /**
  * An item model display transform that can receive a legacy model rotation.
  * <pre>{@code
- * var contexts = Set.of(DisplayContext.FIXED, DisplayContext.HEAD);
+ * var contexts = Set.of(BlueprintDisplayContext.FIXED, BlueprintDisplayContext.HEAD);
  * }</pre>
  *
  * @since 3.9.0
  */
 @RequiredArgsConstructor
 public enum BlueprintDisplayContext {
-    /** Item frames and fixed item displays. */
+    /**
+     * Item frames and fixed item displays.
+     */
     FIXED("fixed"),
-    /** Items worn on the head. */
+    /**
+     * Items worn on the head.
+     */
     HEAD("head"),
-    /** Inventory slots. */
+    /**
+     * Inventory slots.
+     */
     GUI("gui"),
-    /** Dropped items. */
+    /**
+     * Dropped items.
+     */
     GROUND("ground"),
-    /** First-person left hand. */
+    /**
+     * First-person left hand.
+     */
     FIRST_PERSON_LEFT_HAND("firstperson_lefthand"),
-    /** First-person right hand. */
+    /**
+     * First-person right hand.
+     */
     FIRST_PERSON_RIGHT_HAND("firstperson_righthand"),
-    /** Third-person left hand. */
+    /**
+     * Third-person left hand.
+     */
     THIRD_PERSON_LEFT_HAND("thirdperson_lefthand"),
-    /** Third-person right hand. */
+    /**
+     * Third-person right hand.
+     */
     THIRD_PERSON_RIGHT_HAND("thirdperson_righthand"),
-    /** Items on shelves since Minecraft 1.21.9. */
+    /**
+     * Items on shelves since Minecraft 1.21.9.
+     */
     ON_SHELF("on_shelf");
 
     private final @NotNull String key;
@@ -48,7 +66,7 @@ public enum BlueprintDisplayContext {
     /**
      * Selects display contexts by their Minecraft keys.
      * <pre>{@code
-     * var contexts = DisplayContext.from("fixed"::equals);
+     * var contexts = BlueprintDisplayContext.from("fixed"::equals);
      * }</pre>
      *
      * @param enabled tests whether a display key is enabled
@@ -66,7 +84,7 @@ public enum BlueprintDisplayContext {
     /**
      * Returns the key under the item model's {@code display} object.
      * <pre>{@code
-     * String key = DisplayContext.FIRST_PERSON_LEFT_HAND.key();
+     * String key = BlueprintDisplayContext.FIRST_PERSON_LEFT_HAND.key();
      * }</pre>
      *
      * @return the Minecraft JSON key

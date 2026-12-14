@@ -180,7 +180,7 @@ public sealed interface BlueprintElement {
         ) {
             var scale = scale();
             var mode = context.pack().rotationMode();
-            var displayContext = mode.displayContext(context.pack());
+            var displayContext = mode.displayContext();
             var models = mapIndexed(
                 mode.group(filterIsInstance(children, Cube.class)
                     .filter(cube -> cube.faces().uv().findAny().isPresent())
@@ -257,7 +257,7 @@ public sealed interface BlueprintElement {
             float scale,
             @NotNull PackObfuscator.Pair obfuscator,
             @NotNull BlueprintLoadContext context,
-            @NotNull CubeRotationGroups.Model model,
+            @NotNull BlueprintRotationMode.Model model,
             @NotNull Set<BlueprintDisplayContext> displayContext
         ) {
             var selectedTextures = model.elements().stream()
@@ -268,7 +268,7 @@ public sealed interface BlueprintElement {
                 .toList();
             var forceGlow = name().tagged(BoneTags.GLOW);
             var identifier = model.identifier();
-            var inverse = identifier.invert(new Quaternionf());
+            var inverse = displayContext.isEmpty() ? null : identifier.invert(new Quaternionf());
             return new BaseModel(
                 jsonName(context) + "_" + index,
                 selectedTextures,

@@ -12,8 +12,6 @@ import kr.toxicity.model.api.data.blueprint.BlueprintRotationMode;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Unmodifiable;
 
-import java.util.Collections;
-import java.util.EnumSet;
 import java.util.Set;
 import java.util.function.Predicate;
 
@@ -25,12 +23,10 @@ import java.util.function.Predicate;
  *
  * @param useObfuscation use obfuscation
  * @param rotationMode the element rotation format
- * @param displayContext an immutable snapshot of the legacy display transforms, empty to omit them
  */
 public record PackConfig(
     boolean useObfuscation,
-    @NotNull BlueprintRotationMode rotationMode,
-    @NotNull @Unmodifiable Set<BlueprintDisplayContext> displayContext
+    @NotNull BlueprintRotationMode rotationMode
 ) {
     /**
      * Default config
@@ -38,26 +34,39 @@ public record PackConfig(
     public static final PackConfig DEFAULT = new PackConfig(true);
 
     /**
-     * Copies the display contexts in declaration order for deterministic JSON output.
+     * Applies the specified contexts to legacy rotations, including the automatic fallback.
+     * Direct XYZ rotations ignore display contexts.
      *
      * @param useObfuscation whether to obfuscate model and texture names
      * @param rotationMode the element rotation format
      * @param displayContext the legacy transforms that receive the shared rotation
      * @since 3.9.0
      */
-    public PackConfig {
-        displayContext = displayContext.isEmpty() ? Set.of() : Collections.unmodifiableSet(EnumSet.copyOf(displayContext));
+    public PackConfig(
+        boolean useObfuscation,
+        @NotNull BlueprintRotationMode rotationMode,
+        @NotNull Set<BlueprintDisplayContext> displayContext
+    ) {
+        this(useObfuscation, switch (rotationMode) {
+            case BlueprintRotationMode.Auto _ -> new BlueprintRotationMode.Auto(displayContext);
+            case BlueprintRotationMode.Legacy _ -> new BlueprintRotationMode.Legacy(displayContext);
+            case BlueprintRotationMode.Free free -> free;
+        });
     }
 
     /**
-     * Uses the fixed display transform for legacy rotations.
+     * Returns the configured legacy transforms without querying the running server.
+     * <pre>{@code
+     * var contexts = PackConfig.DEFAULT.displayContext();
+     * }</pre>
      *
-     * @param useObfuscation whether to obfuscate model and texture names
-     * @param rotationMode the element rotation format
+     * @return the immutable legacy contexts, empty for explicit free rotation
      * @since 3.9.0
      */
-    public PackConfig(boolean useObfuscation, @NotNull BlueprintRotationMode rotationMode) {
-        this(useObfuscation, rotationMode, Set.of(BlueprintDisplayContext.FIXED));
+    public @NotNull @Unmodifiable Set<BlueprintDisplayContext> displayContext() {
+        return rotationMode instanceof BlueprintRotationMode.Auto(BlueprintRotationMode.Legacy legacy)
+            ? legacy.displayContext()
+            : rotationMode.displayContext();
     }
 
     /**

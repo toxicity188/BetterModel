@@ -88,6 +88,19 @@ class CubeRotationGroupsTest {
     }
 
     @Test
+    void autoKeepsItsLegacyContextsOnlyForOlderVersions() {
+        var contexts = EnumSet.of(BlueprintDisplayContext.HEAD);
+        var auto = new BlueprintRotationMode.Auto(contexts);
+        contexts.clear();
+        var legacy = auto.resolve(MinecraftVersion.V1_21_10);
+        assertSame(auto.legacy(), legacy);
+        assertEquals(Set.of(BlueprintDisplayContext.HEAD), legacy.displayContext());
+        assertThrows(UnsupportedOperationException.class, () -> legacy.displayContext().clear());
+        assertSame(BlueprintRotationMode.Free.INSTANCE, auto.resolve(MinecraftVersion.V1_21_11));
+        assertTrue(auto.displayContext().isEmpty());
+    }
+
+    @Test
     void autoUsesFreeForDeferredJsonEvenAfterConfigReload() {
         registerPlatform(new PackConfig(true, BlueprintRotationMode.AUTO));
         var group = group(cubes(List.of(Float3.ZERO, new Float3(23, 27, 31))));
@@ -312,7 +325,7 @@ class CubeRotationGroupsTest {
         assertNull(group(List.of(untextured)).buildModernJson(obfuscator(), context()));
     }
 
-    private static @NotNull List<String> names(@NotNull CubeRotationGroups.Model model) {
+    private static @NotNull List<String> names(@NotNull BlueprintRotationMode.Model model) {
         return model.elements().stream().map(element -> element.cube().name()).toList();
     }
 

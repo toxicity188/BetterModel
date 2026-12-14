@@ -37,9 +37,13 @@ internal class BetterModelConfigImpl(
         yaml.getBoolean("pack.use-obfuscation"),
         BlueprintRotationMode.valueOf(yaml.getString("pack.rotation-mode")?.trim()?.uppercase() ?: "AUTO"),
         when (val contexts = yaml.get("pack.display-context")) {
-            null -> PackConfig.DEFAULT.displayContext
+            null -> PackConfig.DEFAULT.displayContext()
             is YamlMapping -> BlueprintDisplayContext.from { yaml.get("pack.display-context.$it", Boolean::class.java) == true }
-            is YamlSequence -> legacyDisplayContext(contexts)
+            is YamlSequence -> contexts.mapTo(mutableSetOf()) { entry ->
+                val name = entry.asScalar().asString().trim().uppercase()
+                BlueprintDisplayContext.entries.firstOrNull { it.name == name }
+                    ?: throw IllegalArgumentException("Invalid pack.display-context '$name'.")
+            }
             else -> throw IllegalArgumentException("Invalid pack.display-context")
         }
     )
@@ -97,13 +101,4 @@ internal class BetterModelConfigImpl(
     override fun cancelPlayerModelInventory(): Boolean = cancelPlayerModelInventory
     override fun playerHideDelay(): Long = playerHideDelay
     override fun enableStrictLoading(): Boolean = enableStrictLoading
-}
-
-private fun legacyDisplayContext(contexts: YamlSequence): Set<BlueprintDisplayContext> {
-    val names = contexts.map { it.asScalar().asString().trim().uppercase() }
-    if (names.singleOrNull() == "NONE") return emptySet()
-    return names.mapTo(mutableSetOf()) { name ->
-        BlueprintDisplayContext.entries.firstOrNull { it.name == name }
-            ?: throw IllegalArgumentException("Invalid pack.display-context '$name'.")
-    }
 }

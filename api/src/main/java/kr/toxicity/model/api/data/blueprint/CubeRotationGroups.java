@@ -9,6 +9,8 @@ package kr.toxicity.model.api.data.blueprint;
 
 import kr.toxicity.model.api.data.Float3;
 import kr.toxicity.model.api.data.blueprint.BlueprintElement.Cube;
+import kr.toxicity.model.api.data.blueprint.BlueprintRotationMode.Element;
+import kr.toxicity.model.api.data.blueprint.BlueprintRotationMode.Model;
 import kr.toxicity.model.api.util.MathUtil;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -86,7 +88,7 @@ final class CubeRotationGroups {
 
         for (var i = 0; i < order.length; i++) {
             var rotation = order[i];
-            rotation.model.elements.add(new Element(cubes.get(i), rotation.element));
+            rotation.model.elements().add(new Element(cubes.get(i), rotation.element));
         }
         return List.copyOf(models);
     }
@@ -158,8 +160,4 @@ final class CubeRotationGroups {
             value = quaternion(angles);
         }
     }
-
-    record Model(@NotNull Quaternionf identifier, @NotNull List<Element> elements) {}
-
-    record Element(@NotNull Cube cube, @NotNull Float3 rotation) {}
 }

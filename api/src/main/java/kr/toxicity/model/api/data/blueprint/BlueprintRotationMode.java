@@ -9,34 +9,84 @@ package kr.toxicity.model.api.data.blueprint;
 
 import com.google.gson.JsonObject;
 import kr.toxicity.model.api.BetterModel;
-import kr.toxicity.model.api.config.PackConfig;
 import kr.toxicity.model.api.data.Float3;
 import kr.toxicity.model.api.data.blueprint.BlueprintElement.Cube;
-import kr.toxicity.model.api.data.blueprint.CubeRotationGroups.Element;
-import kr.toxicity.model.api.data.blueprint.CubeRotationGroups.Model;
 import kr.toxicity.model.api.version.MinecraftVersion;
+import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Unmodifiable;
 import org.joml.Quaternionf;
 
+import java.util.Collections;
+import java.util.EnumSet;
 import java.util.List;
 import java.util.Set;
 
 /**
  * Controls how resource packs represent cube rotations.
  * <pre>{@code
- * var pack = new PackConfig(true, BlueprintRotationMode.FREE);
+ * var mode = new BlueprintRotationMode.Auto(Set.of(BlueprintDisplayContext.HEAD));
  * }</pre>
  *
  * @since 3.9.0
  */
-public enum BlueprintRotationMode {
+public sealed interface BlueprintRotationMode {
+    /**
+     * Legacy rotations for fixed item displays.
+     */
+    BlueprintRotationMode LEGACY = new Legacy(Set.of(BlueprintDisplayContext.FIXED));
+    /**
+     * Automatic selection with fixed item displays on older versions.
+     */
+    BlueprintRotationMode AUTO = new Auto(Set.of(BlueprintDisplayContext.FIXED));
+    /**
+     * Direct XYZ rotations.
+     */
+    BlueprintRotationMode FREE = Free.INSTANCE;
+
+    /**
+     * Returns the default mode for a configuration name.
+     * <pre>{@code
+     * var mode = BlueprintRotationMode.valueOf("AUTO");
+     * }</pre>
+     *
+     * @param name the uppercase configuration name
+     * @return the corresponding mode
+     * @throws IllegalArgumentException if the name is unknown
+     * @since 3.9.0
+     */
+    static @NotNull BlueprintRotationMode valueOf(@NotNull String name) {
+        return switch (name) {
+            case "AUTO" -> AUTO;
+            case "LEGACY" -> LEGACY;
+            case "FREE" -> FREE;
+            default -> throw new IllegalArgumentException("Invalid pack.rotation-mode '" + name + "'.");
+        };
+    }
+
     /**
      * Selects the element format supported by the running Minecraft version.
+     * <pre>{@code
+     * var mode = new BlueprintRotationMode.Auto(Set.of(BlueprintDisplayContext.GUI));
+     * }</pre>
+     *
+     * @param legacy the fallback for versions before Minecraft 1.21.11
+     * @since 3.9.0
      */
-    AUTO {
+    record Auto(@NotNull Legacy legacy) implements BlueprintRotationMode {
+        /**
+         * Creates an automatic mode with the given legacy transforms.
+         *
+         * @param displayContext the contexts to copy for older clients
+         * @since 3.9.0
+         */
+        public Auto(@NotNull Set<BlueprintDisplayContext> displayContext) {
+            this(new Legacy(displayContext));
+        }
+
         @Override
         public @NotNull BlueprintRotationMode resolve(@NotNull MinecraftVersion version) {
-            return version.compareTo(MinecraftVersion.V1_21_11) >= 0 ? FREE : LEGACY;
+            return version.compareTo(MinecraftVersion.V1_21_11) >= 0 ? Free.INSTANCE : legacy;
         }
 
         private @NotNull BlueprintRotationMode current() {
@@ -44,31 +94,53 @@ public enum BlueprintRotationMode {
         }
 
         @Override
-        @NotNull List<Model> group(@NotNull List<Cube> cubes) {
+        public @NotNull List<Model> group(@NotNull List<Cube> cubes) {
             return current().group(cubes);
         }
 
         @Override
-        @NotNull JsonObject parseToRotation(@NotNull Float3 rotation, @NotNull Float3 origin) {
+        public @NotNull JsonObject parseToRotation(@NotNull Float3 rotation, @NotNull Float3 origin) {
             return current().parseToRotation(rotation, origin);
         }
 
         @Override
-        @NotNull Set<BlueprintDisplayContext> displayContext(@NotNull PackConfig pack) {
-            return current().displayContext(pack);
+        public @NotNull @Unmodifiable Set<BlueprintDisplayContext> displayContext() {
+            return current().displayContext();
         }
-    },
+    }
+
     /**
      * Splits cubes into models with a shared display rotation and single-axis element rotations.
+     * <pre>{@code
+     * var mode = new BlueprintRotationMode.Legacy(Set.of(BlueprintDisplayContext.FIXED));
+     * }</pre>
+     *
+     * @param displayContext the display transforms, copied in declaration order
+     * @since 3.9.0
      */
-    LEGACY {
+    record Legacy(@NotNull @Unmodifiable Set<BlueprintDisplayContext> displayContext) implements BlueprintRotationMode {
+        /**
+         * Takes an immutable snapshot of the enabled display transforms.
+         *
+         * @param displayContext the contexts to copy
+         * @since 3.9.0
+         */
+        public Legacy {
+            displayContext = displayContext.isEmpty() ? Set.of() : Collections.unmodifiableSet(EnumSet.copyOf(displayContext));
+        }
+
         @Override
-        @NotNull List<Model> group(@NotNull List<Cube> cubes) {
+        public @NotNull BlueprintRotationMode resolve(@NotNull MinecraftVersion version) {
+            return this;
+        }
+
+        @Override
+        public @NotNull List<Model> group(@NotNull List<Cube> cubes) {
             return CubeRotationGroups.group(cubes);
         }
 
         @Override
-        @NotNull JsonObject parseToRotation(@NotNull Float3 rotation, @NotNull Float3 origin) {
+        public @NotNull JsonObject parseToRotation(@NotNull Float3 rotation, @NotNull Float3 origin) {
             var json = new JsonObject();
             if (rotation.x() != 0F) {
                 json.addProperty("angle", rotation.x());
@@ -83,18 +155,29 @@ public enum BlueprintRotationMode {
             json.add("origin", origin.toJson());
             return json;
         }
+    }
 
-        @Override
-        @NotNull Set<BlueprintDisplayContext> displayContext(@NotNull PackConfig pack) {
-            return pack.displayContext();
-        }
-    },
     /**
      * Writes XYZ rotations directly on elements. Requires Minecraft 1.21.11 or later.
+     * <pre>{@code
+     * var mode = BlueprintRotationMode.Free.INSTANCE;
+     * }</pre>
+     *
+     * @since 3.9.0
      */
-    FREE {
+    enum Free implements BlueprintRotationMode {
+        /**
+         * The shared instance.
+         */
+        INSTANCE;
+
         @Override
-        @NotNull List<Model> group(@NotNull List<Cube> cubes) {
+        public @NotNull BlueprintRotationMode resolve(@NotNull MinecraftVersion version) {
+            return this;
+        }
+
+        @Override
+        public @NotNull List<Model> group(@NotNull List<Cube> cubes) {
             if (cubes.isEmpty()) return List.of();
             return List.of(new Model(
                 new Quaternionf(),
@@ -103,7 +186,7 @@ public enum BlueprintRotationMode {
         }
 
         @Override
-        @NotNull JsonObject parseToRotation(@NotNull Float3 rotation, @NotNull Float3 origin) {
+        public @NotNull JsonObject parseToRotation(@NotNull Float3 rotation, @NotNull Float3 origin) {
             var json = new JsonObject();
             json.addProperty("x", rotation.x());
             json.addProperty("y", rotation.y());
@@ -113,28 +196,80 @@ public enum BlueprintRotationMode {
         }
 
         @Override
-        @NotNull Set<BlueprintDisplayContext> displayContext(@NotNull PackConfig pack) {
+        public @NotNull @Unmodifiable Set<BlueprintDisplayContext> displayContext() {
             return Set.of();
         }
-    };
+    }
 
     /**
      * Resolves {@link #AUTO} for the given version and preserves explicit modes.
      * <pre>{@code
-     * var mode = RotationMode.AUTO.resolve(MinecraftVersion.V1_21_11);
+     * var mode = BlueprintRotationMode.AUTO.resolve(MinecraftVersion.V1_21_11);
      * }</pre>
      *
      * @param version the Minecraft version
      * @return the concrete rotation mode
      * @since 3.9.0
      */
-    public @NotNull BlueprintRotationMode resolve(@NotNull MinecraftVersion version) {
-        return this;
-    }
+    @NotNull BlueprintRotationMode resolve(@NotNull MinecraftVersion version);
 
-    abstract @NotNull List<Model> group(@NotNull List<Cube> cubes);
+    /**
+     * Returns the effective display transforms for the running version.
+     * <pre>{@code
+     * var contexts = BlueprintRotationMode.LEGACY.displayContext();
+     * }</pre>
+     *
+     * @return the immutable contexts, empty for direct XYZ rotations
+     * @since 3.9.0
+     */
+    @NotNull @Unmodifiable Set<BlueprintDisplayContext> displayContext();
 
-    abstract @NotNull JsonObject parseToRotation(@NotNull Float3 rotation, @NotNull Float3 origin);
+    /**
+     * A group of elements that share a display rotation.
+     * <pre>{@code
+     * var model = new BlueprintRotationMode.Model(new Quaternionf(), List.of(element));
+     * }</pre>
+     *
+     * @param identifier the shared display rotation, retained by reference
+     * @param elements the elements in encounter order, retained by reference
+     * @since 3.9.0
+     */
+    @ApiStatus.Internal
+    record Model(
+        @NotNull Quaternionf identifier,
+        @NotNull List<Element> elements
+    ) {}
 
-    abstract @NotNull Set<BlueprintDisplayContext> displayContext(@NotNull PackConfig pack);
+    /**
+     * A cube and its rotation relative to the model's display rotation.
+     * <pre>{@code
+     * var element = new BlueprintRotationMode.Element(cube, cube.rotation());
+     * }</pre>
+     *
+     * @param cube the source cube
+     * @param rotation the element angles in degrees
+     * @since 3.9.0
+     */
+    @ApiStatus.Internal
+    record Element(
+        @NotNull Cube cube,
+        @NotNull Float3 rotation
+    ) {}
+
+    /**
+     * Groups textured cubes for model generation.
+     * @param cubes textured cubes in encounter order
+     * @return the model groups
+     */
+    @ApiStatus.Internal
+    @NotNull List<Model> group(@NotNull List<Cube> cubes);
+
+    /**
+     * Encodes a nonzero element rotation about a model-space pivot.
+     * @param rotation element angles in degrees
+     * @param origin the pivot
+     * @return the element rotation object
+     */
+    @ApiStatus.Internal
+    @NotNull JsonObject parseToRotation(@NotNull Float3 rotation, @NotNull Float3 origin);
 }
