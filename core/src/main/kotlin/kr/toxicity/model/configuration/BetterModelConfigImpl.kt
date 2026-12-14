@@ -8,11 +8,15 @@
 package kr.toxicity.model.configuration
 
 import io.github.toxicity188.gaml.config.YamlConfig
+import io.github.toxicity188.gaml.tree.YamlMapping
+import io.github.toxicity188.gaml.tree.YamlSequence
 import kr.toxicity.model.api.BetterModelConfig
 import kr.toxicity.model.api.config.DebugConfig
 import kr.toxicity.model.api.config.IndicatorConfig
 import kr.toxicity.model.api.config.ModuleConfig
 import kr.toxicity.model.api.config.PackConfig
+import kr.toxicity.model.api.data.blueprint.BlueprintDisplayContext
+import kr.toxicity.model.api.data.blueprint.BlueprintRotationMode
 import kr.toxicity.model.api.mount.MountController
 import kr.toxicity.model.api.mount.MountControllers
 import kr.toxicity.model.api.platform.PlatformItemStack
@@ -29,7 +33,16 @@ internal class BetterModelConfigImpl(
     private val debug = DebugConfig.from { yaml.getBoolean("debug.$it") }
     private val indicator = IndicatorConfig.from { yaml.getBoolean("indicator.$it") }
     private val module = ModuleConfig.from { yaml.getBoolean("module.$it") }
-    private val pack = PackConfig.from { yaml.getBoolean("pack.$it") }
+    private val pack = PackConfig(
+        yaml.getBoolean("pack.use-obfuscation"),
+        BlueprintRotationMode.valueOf(yaml.getString("pack.rotation-mode")?.trim()?.uppercase() ?: "AUTO"),
+        when (val contexts = yaml.get("pack.display-context")) {
+            null -> PackConfig.DEFAULT.displayContext
+            is YamlMapping -> BlueprintDisplayContext.from { yaml.get("pack.display-context.$it", Boolean::class.java) == true }
+            is YamlSequence -> legacyDisplayContext(contexts)
+            else -> throw IllegalArgumentException("Invalid pack.display-context")
+        }
+    )
     private val metrics = bukkit && yaml.getBoolean("metrics")
     private val sightTrace = yaml.getBoolean("sight-trace")
     private val mergeWithExternalResources = yaml.getBoolean("merge-with-external-resources")
@@ -84,4 +97,13 @@ internal class BetterModelConfigImpl(
     override fun cancelPlayerModelInventory(): Boolean = cancelPlayerModelInventory
     override fun playerHideDelay(): Long = playerHideDelay
     override fun enableStrictLoading(): Boolean = enableStrictLoading
+}
+
+private fun legacyDisplayContext(contexts: YamlSequence): Set<BlueprintDisplayContext> {
+    val names = contexts.map { it.asScalar().asString().trim().uppercase() }
+    if (names.singleOrNull() == "NONE") return emptySet()
+    return names.mapTo(mutableSetOf()) { name ->
+        BlueprintDisplayContext.entries.firstOrNull { it.name == name }
+            ?: throw IllegalArgumentException("Invalid pack.display-context '$name'.")
+    }
 }
