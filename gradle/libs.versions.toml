@@ -29,6 +29,7 @@ kotlin = { module = "org.jetbrains.kotlin:kotlin-stdlib", version.ref = "kotlin"
 semver4j = "org.semver4j:semver4j:6.2.0"
 gaml = "io.github.toxicity188.gaml:gaml:1.0.0"
 caffeine = "com.github.ben-manes.caffeine:caffeine:3.3.1"
+modrinth-update-checker = "io.github.toxicity188:modrinth-update-checker:1.1.0"
 
 adventure-api = "net.kyori:adventure-api:5.2.0"
 adventure-examination = "net.kyori:examination-api:1.3.0"
@@ -103,7 +104,8 @@ library = [
     "semver4j",
     "dynamicUV",
     "javamesh",
-    "caffeine"
+    "caffeine",
+    "modrinth-update-checker"
 ]
 
 core = [

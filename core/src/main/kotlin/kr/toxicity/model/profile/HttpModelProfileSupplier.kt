@@ -97,7 +97,7 @@ class HttpModelProfileSupplier : ModelProfileSupplier {
                         it.handleException("Unable to get ${info.name}'s skin data.")
                         fallback()
                     }
-                }.orElse {
+            }.getOrElse {
                     it.handleException("Unable to get ${info.name}'s user data.")
                     CompletableFuture.completedFuture(fallback())
                 }

@@ -152,7 +152,7 @@ object ArmorManager : GlobalManager {
                 }
             }
         }
-    }.orElse {
+    }.getOrElse {
         CompletableFuture.completedFuture(null)
     }
 

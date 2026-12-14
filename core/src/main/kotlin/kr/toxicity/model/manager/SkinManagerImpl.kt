@@ -729,7 +729,7 @@ object SkinManagerImpl : SkinManager, GlobalManager {
                         profileCache.put(profile.info().id, this)
                     }
                 }
-            }.orElse {
+        }.getOrElse {
                 it.handleException("Unable to read this skin: ${selected.info().name}")
                 CompletableFuture.completedFuture(fallback)
             }
