@@ -7,8 +7,8 @@
 
 package kr.toxicity.model.configuration
 
-import kr.toxicity.model.api.data.blueprint.BlueprintDisplayContext
 import kr.toxicity.model.api.data.blueprint.BlueprintRotationMode
+import kr.toxicity.model.api.platform.PlatformItemTransform
 import kr.toxicity.model.api.version.MinecraftVersion
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
@@ -62,7 +62,7 @@ class PluginConfigurationTest {
         assertTrue("config-version: 2" in migrated)
         assertTrue("rotation-mode: AUTO" in migrated)
         val reloaded = load()
-        assertEquals(setOf(BlueprintDisplayContext.FIXED), reloaded.pack().displayContext())
+        assertEquals(setOf(PlatformItemTransform.FIXED), reloaded.pack().displayContext())
         assertEquals(BlueprintRotationMode.AUTO, reloaded.pack().rotationMode)
         assertEquals(false, reloaded.pack().useObfuscation)
         assertEquals("custom", reloaded.namespace())
@@ -75,7 +75,7 @@ class PluginConfigurationTest {
     fun versionTwoWithoutDisplayContextsKeepsFixedWithoutRewriting() {
         val original = withDisplayContext("")
         file.writeText(original)
-        assertEquals(setOf(BlueprintDisplayContext.FIXED), load().pack().displayContext())
+        assertEquals(setOf(PlatformItemTransform.FIXED), load().pack().displayContext())
         assertEquals(original, file.readText())
     }
 
@@ -92,7 +92,7 @@ class PluginConfigurationTest {
                 firstperson_lefthand: true
             """.trimIndent()
         )
-        val expected = setOf(BlueprintDisplayContext.HEAD, BlueprintDisplayContext.GUI, BlueprintDisplayContext.FIRST_PERSON_LEFT_HAND)
+        val expected = setOf(PlatformItemTransform.HEAD, PlatformItemTransform.GUI, PlatformItemTransform.FIRSTPERSON_LEFTHAND)
         val mode = load().pack().rotationMode
         assertEquals(expected, mode.resolve(MinecraftVersion.V1_21_10).displayContext())
         assertTrue(mode.resolve(MinecraftVersion.V1_21_11).displayContext().isEmpty())
@@ -101,9 +101,15 @@ class PluginConfigurationTest {
 
     @Test
     fun readsPreviousVersionTwoListsWithoutRewriting() {
-        val original = withDisplayContext("  display-context: [HEAD, gui, HEAD]")
+        val original = withDisplayContext("  display-context: [HEAD, gui, HEAD, FIRST_PERSON_LEFT_HAND, thirdperson_righthand, ON_SHELF]")
         file.writeText(original)
-        val expected = setOf(BlueprintDisplayContext.HEAD, BlueprintDisplayContext.GUI)
+        val expected = setOf(
+            PlatformItemTransform.HEAD,
+            PlatformItemTransform.GUI,
+            PlatformItemTransform.FIRSTPERSON_LEFTHAND,
+            PlatformItemTransform.THIRDPERSON_RIGHTHAND,
+            PlatformItemTransform.ON_SHELF
+        )
         assertEquals(expected, load().pack().displayContext())
         assertEquals(original, file.readText())
     }

@@ -7,8 +7,8 @@
 
 package kr.toxicity.model.api.config;
 
-import kr.toxicity.model.api.data.blueprint.BlueprintDisplayContext;
 import kr.toxicity.model.api.data.blueprint.BlueprintRotationMode;
+import kr.toxicity.model.api.platform.PlatformItemTransform;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Unmodifiable;
 
@@ -45,7 +45,7 @@ public record PackConfig(
     public PackConfig(
         boolean useObfuscation,
         @NotNull BlueprintRotationMode rotationMode,
-        @NotNull Set<BlueprintDisplayContext> displayContext
+        @NotNull Set<PlatformItemTransform> displayContext
     ) {
         this(useObfuscation, switch (rotationMode) {
             case BlueprintRotationMode.Auto _ -> new BlueprintRotationMode.Auto(displayContext);
@@ -63,7 +63,7 @@ public record PackConfig(
      * @return the immutable legacy contexts, empty for explicit free rotation
      * @since 3.9.0
      */
-    public @NotNull @Unmodifiable Set<BlueprintDisplayContext> displayContext() {
+    public @NotNull @Unmodifiable Set<PlatformItemTransform> displayContext() {
         return rotationMode instanceof BlueprintRotationMode.Auto(BlueprintRotationMode.Legacy legacy)
             ? legacy.displayContext()
             : rotationMode.displayContext();

@@ -18,6 +18,7 @@ import kr.toxicity.model.api.bone.BoneTags;
 import kr.toxicity.model.api.data.Float2;
 import kr.toxicity.model.api.data.Float3;
 import kr.toxicity.model.api.pack.PackObfuscator;
+import kr.toxicity.model.api.platform.PlatformItemTransform;
 import kr.toxicity.model.api.util.MathUtil;
 import kr.toxicity.model.api.util.json.JsonObjectBuilder;
 import org.jetbrains.annotations.NotNull;
@@ -258,7 +259,7 @@ public sealed interface BlueprintElement {
             @NotNull PackObfuscator.Pair obfuscator,
             @NotNull BlueprintLoadContext context,
             @NotNull BlueprintRotationMode.Model model,
-            @NotNull Set<BlueprintDisplayContext> displayContext
+            @NotNull Set<PlatformItemTransform> displayContext
         ) {
             var selectedTextures = model.elements().stream()
                 .flatMapToInt(element -> element.cube().faces().textures())
@@ -268,6 +269,7 @@ public sealed interface BlueprintElement {
                 .toList();
             var forceGlow = name().tagged(BoneTags.GLOW);
             var identifier = model.identifier();
+            // Only undo a shared rotation if a display transform will apply it again.
             var inverse = displayContext.isEmpty() ? null : identifier.invert(new Quaternionf());
             return new BaseModel(
                 jsonName(context) + "_" + index,
@@ -282,6 +284,7 @@ public sealed interface BlueprintElement {
                         .flatMap(element -> element.cube().buildJson(context, scale, origin, inverse, element.rotation(), forceGlow))
                         .collect(toJsonArray()))
                     .jsonObject("display", display -> {
+                        // FREE keeps the full rotation on each element. LEGACY may also have an identity display.
                         if (displayContext.isEmpty() || (identifier.x() == 0F && identifier.y() == 0F && identifier.z() == 0F)) return;
                         var rotation = MathUtil.toMinecraftDegree(identifier);
                         for (var target : displayContext) {
@@ -440,6 +443,7 @@ public sealed interface BlueprintElement {
             boolean forceGlow
         ) {
             var centerOrigin = centralize(origin(), groupOrigin, scale);
+            // Shift both corners by the pivot's displacement to preserve their offsets from the pivot.
             var relativeOrigin = inverseIdentifier == null ? Float3.CENTER : translatedOrigin(centerOrigin, inverseIdentifier);
             var inflate = new Float3(inflate() / scale);
 
@@ -451,6 +455,7 @@ public sealed interface BlueprintElement {
                 .plus(relativeOrigin)
                 .plus(inflate)
                 .toJson();
+            // Float3.equals uses a tolerance that would discard small nonzero FREE rotations.
             var rotation = relativeRotation.x() == 0F && relativeRotation.y() == 0F && relativeRotation.z() == 0F
                 ? null
                 : context.pack().rotationMode().parseToRotation(relativeRotation, centerOrigin.plus(relativeOrigin));

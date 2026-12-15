@@ -21,6 +21,7 @@ import kr.toxicity.model.api.data.raw.ModelResolution;
 import kr.toxicity.model.api.pack.PackObfuscator;
 import kr.toxicity.model.api.platform.PlatformAdapter;
 import kr.toxicity.model.api.platform.PlatformItemStack;
+import kr.toxicity.model.api.platform.PlatformItemTransform;
 import kr.toxicity.model.api.texture.TextureIdentifier;
 import kr.toxicity.model.api.util.MathUtil;
 import kr.toxicity.model.api.version.MinecraftVersion;
@@ -89,12 +90,12 @@ class CubeRotationGroupsTest {
 
     @Test
     void autoKeepsItsLegacyContextsOnlyForOlderVersions() {
-        var contexts = EnumSet.of(BlueprintDisplayContext.HEAD);
+        var contexts = EnumSet.of(PlatformItemTransform.HEAD);
         var auto = new BlueprintRotationMode.Auto(contexts);
         contexts.clear();
         var legacy = auto.resolve(MinecraftVersion.V1_21_10);
         assertSame(auto.legacy(), legacy);
-        assertEquals(Set.of(BlueprintDisplayContext.HEAD), legacy.displayContext());
+        assertEquals(Set.of(PlatformItemTransform.HEAD), legacy.displayContext());
         assertThrows(UnsupportedOperationException.class, () -> legacy.displayContext().clear());
         assertSame(BlueprintRotationMode.Free.INSTANCE, auto.resolve(MinecraftVersion.V1_21_11));
         assertTrue(auto.displayContext().isEmpty());
@@ -120,7 +121,7 @@ class CubeRotationGroupsTest {
         var original = models(cubes).getFirst();
         var fixed = original.getAsJsonObject("display").getAsJsonObject("fixed");
         assertEquals(Set.of("fixed"), original.getAsJsonObject("display").keySet());
-        var contexts = EnumSet.allOf(BlueprintDisplayContext.class);
+        var contexts = EnumSet.allOf(PlatformItemTransform.class);
         registerPlatform(new PackConfig(true, BlueprintRotationMode.LEGACY, contexts));
         contexts.clear();
         var model = models(cubes).getFirst();
@@ -138,8 +139,27 @@ class CubeRotationGroupsTest {
             "on_shelf"
         ), display.keySet());
         for (var value : display.entrySet()) assertEquals(fixed, value.getValue());
-        registerPlatform(new PackConfig(true, BlueprintRotationMode.LEGACY, Set.of(BlueprintDisplayContext.GUI)));
+        registerPlatform(new PackConfig(true, BlueprintRotationMode.LEGACY, Set.of(PlatformItemTransform.GUI)));
         assertEquals(Set.of("gui"), models(cubes).getFirst().getAsJsonObject("display").keySet());
+    }
+
+    @Test
+    void platformTransformIdsMatchMinecraftAndNoneHasNoDisplayEntry() {
+        assertEquals(List.of(
+            "none",
+            "thirdperson_lefthand",
+            "thirdperson_righthand",
+            "firstperson_lefthand",
+            "firstperson_righthand",
+            "head",
+            "gui",
+            "ground",
+            "fixed",
+            "on_shelf"
+        ), Stream.of(PlatformItemTransform.values()).map(PlatformItemTransform::key).toList());
+        assertEquals(EnumSet.complementOf(EnumSet.of(PlatformItemTransform.NONE)), PlatformItemTransform.from(_ -> true));
+        var mode = new BlueprintRotationMode.Legacy(Set.of(PlatformItemTransform.NONE));
+        assertTrue(mode.displayContext().isEmpty());
     }
 
     @Test

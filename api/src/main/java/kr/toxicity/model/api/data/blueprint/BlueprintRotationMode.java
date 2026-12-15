@@ -11,6 +11,7 @@ import com.google.gson.JsonObject;
 import kr.toxicity.model.api.BetterModel;
 import kr.toxicity.model.api.data.Float3;
 import kr.toxicity.model.api.data.blueprint.BlueprintElement.Cube;
+import kr.toxicity.model.api.platform.PlatformItemTransform;
 import kr.toxicity.model.api.version.MinecraftVersion;
 import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.NotNull;
@@ -25,7 +26,7 @@ import java.util.Set;
 /**
  * Controls how resource packs represent cube rotations.
  * <pre>{@code
- * var mode = new BlueprintRotationMode.Auto(Set.of(BlueprintDisplayContext.HEAD));
+ * var mode = new BlueprintRotationMode.Auto(Set.of(PlatformItemTransform.HEAD));
  * }</pre>
  *
  * @since 3.9.0
@@ -34,11 +35,11 @@ public sealed interface BlueprintRotationMode {
     /**
      * Legacy rotations for fixed item displays.
      */
-    BlueprintRotationMode LEGACY = new Legacy(Set.of(BlueprintDisplayContext.FIXED));
+    BlueprintRotationMode LEGACY = new Legacy(Set.of(PlatformItemTransform.FIXED));
     /**
      * Automatic selection with fixed item displays on older versions.
      */
-    BlueprintRotationMode AUTO = new Auto(Set.of(BlueprintDisplayContext.FIXED));
+    BlueprintRotationMode AUTO = new Auto(Set.of(PlatformItemTransform.FIXED));
     /**
      * Direct XYZ rotations.
      */
@@ -67,7 +68,7 @@ public sealed interface BlueprintRotationMode {
     /**
      * Selects the element format supported by the running Minecraft version.
      * <pre>{@code
-     * var mode = new BlueprintRotationMode.Auto(Set.of(BlueprintDisplayContext.GUI));
+     * var mode = new BlueprintRotationMode.Auto(Set.of(PlatformItemTransform.GUI));
      * }</pre>
      *
      * @param legacy the fallback for versions before Minecraft 1.21.11
@@ -80,7 +81,7 @@ public sealed interface BlueprintRotationMode {
          * @param displayContext the contexts to copy for older clients
          * @since 3.9.0
          */
-        public Auto(@NotNull Set<BlueprintDisplayContext> displayContext) {
+        public Auto(@NotNull Set<PlatformItemTransform> displayContext) {
             this(new Legacy(displayContext));
         }
 
@@ -104,7 +105,7 @@ public sealed interface BlueprintRotationMode {
         }
 
         @Override
-        public @NotNull @Unmodifiable Set<BlueprintDisplayContext> displayContext() {
+        public @NotNull @Unmodifiable Set<PlatformItemTransform> displayContext() {
             return current().displayContext();
         }
     }
@@ -112,13 +113,13 @@ public sealed interface BlueprintRotationMode {
     /**
      * Splits cubes into models with a shared display rotation and single-axis element rotations.
      * <pre>{@code
-     * var mode = new BlueprintRotationMode.Legacy(Set.of(BlueprintDisplayContext.FIXED));
+     * var mode = new BlueprintRotationMode.Legacy(Set.of(PlatformItemTransform.FIXED));
      * }</pre>
      *
-     * @param displayContext the display transforms, copied in declaration order
+     * @param displayContext the display transforms, copied in declaration order without {@link PlatformItemTransform#NONE}
      * @since 3.9.0
      */
-    record Legacy(@NotNull @Unmodifiable Set<BlueprintDisplayContext> displayContext) implements BlueprintRotationMode {
+    record Legacy(@NotNull @Unmodifiable Set<PlatformItemTransform> displayContext) implements BlueprintRotationMode {
         /**
          * Takes an immutable snapshot of the enabled display transforms.
          *
@@ -126,7 +127,10 @@ public sealed interface BlueprintRotationMode {
          * @since 3.9.0
          */
         public Legacy {
-            displayContext = displayContext.isEmpty() ? Set.of() : Collections.unmodifiableSet(EnumSet.copyOf(displayContext));
+            var contexts = EnumSet.noneOf(PlatformItemTransform.class);
+            contexts.addAll(displayContext);
+            contexts.remove(PlatformItemTransform.NONE);
+            displayContext = Collections.unmodifiableSet(contexts);
         }
 
         @Override
@@ -196,7 +200,7 @@ public sealed interface BlueprintRotationMode {
         }
 
         @Override
-        public @NotNull @Unmodifiable Set<BlueprintDisplayContext> displayContext() {
+        public @NotNull @Unmodifiable Set<PlatformItemTransform> displayContext() {
             return Set.of();
         }
     }
@@ -222,7 +226,7 @@ public sealed interface BlueprintRotationMode {
      * @return the immutable contexts, empty for direct XYZ rotations
      * @since 3.9.0
      */
-    @NotNull @Unmodifiable Set<BlueprintDisplayContext> displayContext();
+    @NotNull @Unmodifiable Set<PlatformItemTransform> displayContext();
 
     /**
      * A group of elements that share a display rotation.

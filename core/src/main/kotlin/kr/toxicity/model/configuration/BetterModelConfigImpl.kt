@@ -15,11 +15,11 @@ import kr.toxicity.model.api.config.DebugConfig
 import kr.toxicity.model.api.config.IndicatorConfig
 import kr.toxicity.model.api.config.ModuleConfig
 import kr.toxicity.model.api.config.PackConfig
-import kr.toxicity.model.api.data.blueprint.BlueprintDisplayContext
 import kr.toxicity.model.api.data.blueprint.BlueprintRotationMode
 import kr.toxicity.model.api.mount.MountController
 import kr.toxicity.model.api.mount.MountControllers
 import kr.toxicity.model.api.platform.PlatformItemStack
+import kr.toxicity.model.api.platform.PlatformItemTransform
 import kr.toxicity.model.api.util.EntityUtil
 import java.io.File
 import java.util.function.Supplier
@@ -38,10 +38,12 @@ internal class BetterModelConfigImpl(
         BlueprintRotationMode.valueOf(yaml.getString("pack.rotation-mode")?.trim()?.uppercase() ?: "AUTO"),
         when (val contexts = yaml.get("pack.display-context")) {
             null -> PackConfig.DEFAULT.displayContext()
-            is YamlMapping -> BlueprintDisplayContext.from { yaml.get("pack.display-context.$it", Boolean::class.java) == true }
+            is YamlMapping -> PlatformItemTransform.from { yaml.get("pack.display-context.$it", Boolean::class.java) == true }
             is YamlSequence -> contexts.mapTo(mutableSetOf()) { entry ->
-                val name = entry.asScalar().asString().trim().uppercase()
-                BlueprintDisplayContext.entries.firstOrNull { it.name == name }
+                val name = entry.asScalar().asString().trim().lowercase()
+                // Older lists used FIRST_PERSON_LEFT_HAND and the corresponding right and third-person names.
+                val key = name.replace("_person_", "person_").replace("_hand", "hand")
+                PlatformItemTransform.entries.firstOrNull { it != PlatformItemTransform.NONE && it.key() == key }
                     ?: throw IllegalArgumentException("Invalid pack.display-context '$name'.")
             }
             else -> throw IllegalArgumentException("Invalid pack.display-context")
