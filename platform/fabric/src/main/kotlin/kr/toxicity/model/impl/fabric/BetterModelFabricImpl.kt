@@ -104,7 +104,6 @@ class BetterModelFabricImpl : ModInitializer, BetterModelPlatform, BetterModelMo
 
     private val allManagers by lazy {
         mapOf(
-            ArmorManager::class.java to ArmorManager,
             ProfileManager::class.java to ProfileManagerImpl,
             SkinManager::class.java to SkinManagerImpl,
             ModelManager::class.java to ModelManagerImpl,

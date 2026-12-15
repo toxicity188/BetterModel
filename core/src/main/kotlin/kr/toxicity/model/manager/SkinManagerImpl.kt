@@ -9,20 +9,30 @@ package kr.toxicity.model.manager
 
 import com.github.benmanes.caffeine.cache.Caffeine
 import com.github.benmanes.caffeine.cache.RemovalCause
-import it.unimi.dsi.fastutil.ints.IntList
-import kr.toxicity.library.armormodel.ArmorResource
-import kr.toxicity.library.dynamicuv.*
+import io.github.toxicity188.playermodel.PlayerModel
+import io.github.toxicity188.playermodel.model.ModelData
 import kr.toxicity.model.api.armor.ArmorItem
-import kr.toxicity.model.api.armor.PlayerArmor
+import kr.toxicity.model.api.armor.ArmorItemProvider
+import kr.toxicity.model.api.armor.EquipmentSlot
+import kr.toxicity.model.api.data.renderer.RenderSource
+import kr.toxicity.model.api.entity.BasePlayer
 import kr.toxicity.model.api.event.CreatePlayerSkinEvent
 import kr.toxicity.model.api.event.RemovePlayerSkinEvent
 import kr.toxicity.model.api.manager.SkinManager
-import kr.toxicity.model.api.pack.PackObfuscator
+import kr.toxicity.model.api.nms.Profiled
 import kr.toxicity.model.api.pack.PackZipper
+import kr.toxicity.model.api.platform.PlatformPlayer
+import kr.toxicity.model.api.player.PlayerLimb
+import kr.toxicity.model.api.player.PlayerSkinParts
 import kr.toxicity.model.api.profile.ModelProfile
 import kr.toxicity.model.api.profile.ModelProfileInfo
 import kr.toxicity.model.api.skin.SkinData
+import kr.toxicity.model.api.util.MathUtil
 import kr.toxicity.model.api.util.TransformedItemStack
+import kr.toxicity.model.manager.playermodel.EncodedSkin
+import kr.toxicity.model.manager.playermodel.Equipment
+import kr.toxicity.model.manager.playermodel.PlayerModelAdapter
+import kr.toxicity.model.manager.playermodel.validateKeys
 import kr.toxicity.model.util.*
 import org.joml.Vector3f
 import java.awt.image.BufferedImage
@@ -30,648 +40,11 @@ import java.net.URI
 import java.net.http.HttpResponse
 import java.util.*
 import java.util.concurrent.CompletableFuture
+import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.TimeUnit
 import javax.imageio.ImageIO
 
 object SkinManagerImpl : SkinManager, GlobalManager {
-
-    private const val DIV_FACTOR = 16F / 0.9375F
-
-    private var uvNamespace = UVNamespace(
-        CONFIG.namespace(),
-        "player_limb"
-    )
-
-    private val HEAD = UVModel(
-        { uvNamespace },
-        "head"
-    ).addElement(
-        UVElement(
-            ElementVector(8F, 8F, 8F).div(DIV_FACTOR),
-            ElementVector(0f, 4F, 0f).div(DIV_FACTOR),
-            UVSpace(8, 8, 8),
-            UVElement.ColorType.RGB,
-            mapOf(
-                UVFace.NORTH to UVPos(8, 8),
-                UVFace.SOUTH to UVPos(24, 8),
-                UVFace.EAST to UVPos(0, 8),
-                UVFace.WEST to UVPos(16, 8),
-                UVFace.UP to UVPos(8, 0),
-                UVFace.DOWN to UVPos(16, 0)
-            )
-        )
-    ).addElement(
-        UVElement(
-            ElementVector(8F, 8F, 8F).div(DIV_FACTOR).inflate(0.5f),
-            ElementVector(0f, 4F, 0f).div(DIV_FACTOR),
-            UVSpace(8, 8, 8),
-            UVElement.ColorType.COMPLEX_ARGB,
-            mapOf(
-                UVFace.NORTH to UVPos(8 + 32, 8),
-                UVFace.SOUTH to UVPos(24 + 32, 8),
-                UVFace.EAST to UVPos(32, 8),
-                UVFace.WEST to UVPos(16 + 32, 8),
-                UVFace.UP to UVPos(8 + 32, 0),
-                UVFace.DOWN to UVPos(16 + 32, 0)
-            )
-        )
-    )
-    private val CHEST = UVModel(
-        { uvNamespace },
-        "chest"
-    ).addElement(
-        UVElement(
-            ElementVector(8f, 4f, 4f).div(DIV_FACTOR),
-            ElementVector(0f, 2f, 0f).div(DIV_FACTOR),
-            UVSpace(8, 4, 4),
-            UVElement.ColorType.RGB,
-            mapOf(
-                UVFace.NORTH to UVPos(20, 20),
-                UVFace.SOUTH to UVPos(32, 20),
-                UVFace.EAST to UVPos(16, 20),
-                UVFace.WEST to UVPos(28, 20),
-                UVFace.UP to UVPos(20, 16)
-            )
-        )
-    ).addElement(
-        UVElement(
-            ElementVector(8f, 4f, 4f).div(DIV_FACTOR).inflate(0.25f),
-            ElementVector(0f, 2f, 0f).div(DIV_FACTOR),
-            UVSpace(8, 4, 4),
-            UVElement.ColorType.COMPLEX_ARGB,
-            mapOf(
-                UVFace.NORTH to UVPos(20, 20 + 16),
-                UVFace.SOUTH to UVPos(32, 20 + 16),
-                UVFace.EAST to UVPos(16, 20 + 16),
-                UVFace.WEST to UVPos(28, 20 + 16),
-                UVFace.UP to UVPos(20, 16 + 16)
-            )
-        )
-    )
-    private val WAIST = UVModel(
-        { uvNamespace },
-        "waist"
-    ).addElement(
-        UVElement(
-            ElementVector(8f, 4f, 4f).div(DIV_FACTOR),
-            ElementVector(0f, 2f, 0f).div(DIV_FACTOR),
-            UVSpace(8, 4, 4),
-            UVElement.ColorType.RGB,
-            mapOf(
-                UVFace.NORTH to UVPos(20, 24),
-                UVFace.SOUTH to UVPos(32, 24),
-                UVFace.EAST to UVPos(16, 24),
-                UVFace.WEST to UVPos(28, 24)
-            )
-        )
-    ).addElement(
-        UVElement(
-            ElementVector(8f, 4f, 4f).div(DIV_FACTOR).inflate(0.25f),
-            ElementVector(0f, 2f, 0f).div(DIV_FACTOR),
-            UVSpace(8, 4, 4),
-            UVElement.ColorType.COMPLEX_ARGB,
-            mapOf(
-                UVFace.NORTH to UVPos(20, 24 + 16),
-                UVFace.SOUTH to UVPos(32, 24 + 16),
-                UVFace.EAST to UVPos(16, 24 + 16),
-                UVFace.WEST to UVPos(28, 24 + 16)
-            )
-        )
-    )
-    private val HIP = UVModel(
-        { uvNamespace },
-        "hip"
-    ).addElement(
-        UVElement(
-            ElementVector(8f, 4f, 4f).div(DIV_FACTOR),
-            ElementVector(0f, 2f, 0f).div(DIV_FACTOR),
-            UVSpace(8, 4, 4),
-            UVElement.ColorType.RGB,
-            mapOf(
-                UVFace.NORTH to UVPos(20, 28),
-                UVFace.SOUTH to UVPos(32, 28),
-                UVFace.EAST to UVPos(16, 28),
-                UVFace.WEST to UVPos(28, 28),
-                UVFace.DOWN to UVPos(28, 16)
-            )
-        )
-    ).addElement(
-        UVElement(
-            ElementVector(8f, 4f, 4f).div(DIV_FACTOR).inflate(0.25f),
-            ElementVector(0f, 2f, 0f).div(DIV_FACTOR),
-            UVSpace(8, 4, 4),
-            UVElement.ColorType.COMPLEX_ARGB,
-            mapOf(
-                UVFace.NORTH to UVPos(20, 28 + 16),
-                UVFace.SOUTH to UVPos(32, 28 + 16),
-                UVFace.EAST to UVPos(16, 28 + 16),
-                UVFace.WEST to UVPos(28, 28 + 16),
-                UVFace.DOWN to UVPos(28, 16 + 16)
-            )
-        )
-    )
-    private val LEFT_LEG = UVModel(
-        { uvNamespace },
-        "left_leg"
-    ).addElement(
-        UVElement(
-            ElementVector(4f, 6f, 4f).div(DIV_FACTOR),
-            ElementVector(0f, -3f, 0f).div(DIV_FACTOR),
-            UVSpace(4, 6, 4),
-            UVElement.ColorType.RGB,
-            mapOf(
-                UVFace.NORTH to UVPos(20, 52),
-                UVFace.SOUTH to UVPos(28, 52),
-                UVFace.EAST to UVPos(16, 52),
-                UVFace.WEST to UVPos(24, 52),
-                UVFace.UP to UVPos(20, 48)
-            )
-        )
-    ).addElement(
-        UVElement(
-            ElementVector(4f, 6f, 4f).div(DIV_FACTOR).inflate(0.25f),
-            ElementVector(0f, -3f, 0f).div(DIV_FACTOR),
-            UVSpace(4, 6, 4),
-            UVElement.ColorType.COMPLEX_ARGB,
-            mapOf(
-                UVFace.NORTH to UVPos(20 - 16, 52),
-                UVFace.SOUTH to UVPos(28 - 16, 52),
-                UVFace.EAST to UVPos(0, 52),
-                UVFace.WEST to UVPos(24 - 16, 52),
-                UVFace.UP to UVPos(20 - 16, 48)
-            )
-        )
-    )
-    private val LEFT_FORELEG = UVModel(
-        { uvNamespace },
-        "left_foreleg"
-    ).addElement(
-        UVElement(
-            ElementVector(4f, 6f, 4f).div(DIV_FACTOR),
-            ElementVector(0f, -3f, 0f).div(DIV_FACTOR),
-            UVSpace(4, 6, 4),
-            UVElement.ColorType.RGB,
-            mapOf(
-                UVFace.NORTH to UVPos(20, 58),
-                UVFace.SOUTH to UVPos(28, 58),
-                UVFace.EAST to UVPos(16, 58),
-                UVFace.WEST to UVPos(24, 58),
-                UVFace.DOWN to UVPos(24, 48)
-            )
-        )
-    ).addElement(
-        UVElement(
-            ElementVector(4f, 6f, 4f).div(DIV_FACTOR).inflate(0.25f),
-            ElementVector(0f, -3f, 0f).div(DIV_FACTOR),
-            UVSpace(4, 6, 4),
-            UVElement.ColorType.COMPLEX_ARGB,
-            mapOf(
-                UVFace.NORTH to UVPos(20 - 16, 58),
-                UVFace.SOUTH to UVPos(28 - 16, 58),
-                UVFace.EAST to UVPos(0, 58),
-                UVFace.WEST to UVPos(24 - 16, 58),
-                UVFace.DOWN to UVPos(24 - 16, 48)
-            )
-        )
-    )
-    private val RIGHT_LEG = UVModel(
-        { uvNamespace },
-        "right_leg"
-    ).addElement(
-        UVElement(
-            ElementVector(4f, 6f, 4f).div(DIV_FACTOR),
-            ElementVector(0f, -3f, 0f).div(DIV_FACTOR),
-            UVSpace(4, 6, 4),
-            UVElement.ColorType.RGB,
-            mapOf(
-                UVFace.NORTH to UVPos(4, 20),
-                UVFace.SOUTH to UVPos(12, 20),
-                UVFace.EAST to UVPos(0, 20),
-                UVFace.WEST to UVPos(8, 20),
-                UVFace.UP to UVPos(4, 16)
-            )
-        )
-    ).addElement(
-        UVElement(
-            ElementVector(4f, 6f, 4f).div(DIV_FACTOR).inflate(0.25f),
-            ElementVector(0f, -3f, 0f).div(DIV_FACTOR),
-            UVSpace(4, 6, 4),
-            UVElement.ColorType.COMPLEX_ARGB,
-            mapOf(
-                UVFace.NORTH to UVPos(4, 20 + 16),
-                UVFace.SOUTH to UVPos(12, 20 + 16),
-                UVFace.EAST to UVPos(0, 20 + 16),
-                UVFace.WEST to UVPos(8, 20 + 16),
-                UVFace.UP to UVPos(4, 16 + 16)
-            )
-        )
-    )
-    private val RIGHT_FORELEG = UVModel(
-        { uvNamespace },
-        "right_foreleg"
-    ).addElement(
-        UVElement(
-            ElementVector(4f, 6f, 4f).div(DIV_FACTOR),
-            ElementVector(0f, -3f, 0f).div(DIV_FACTOR),
-            UVSpace(4, 6, 4),
-            UVElement.ColorType.RGB,
-            mapOf(
-                UVFace.NORTH to UVPos(4, 26),
-                UVFace.SOUTH to UVPos(12, 26),
-                UVFace.EAST to UVPos(0, 26),
-                UVFace.WEST to UVPos(8, 26),
-                UVFace.DOWN to UVPos(8, 16)
-            )
-        )
-    ).addElement(
-        UVElement(
-            ElementVector(4f, 6f, 4f).div(DIV_FACTOR).inflate(0.25f),
-            ElementVector(0f, -3f, 0f).div(DIV_FACTOR),
-            UVSpace(4, 6, 4),
-            UVElement.ColorType.COMPLEX_ARGB,
-            mapOf(
-                UVFace.NORTH to UVPos(4, 26 + 16),
-                UVFace.SOUTH to UVPos(12, 26 + 16),
-                UVFace.EAST to UVPos(0, 26 + 16),
-                UVFace.WEST to UVPos(8, 26 + 16),
-                UVFace.DOWN to UVPos(8, 16 + 16)
-            )
-        )
-    )
-    private val LEFT_ARM = UVModel(
-        { uvNamespace },
-        "left_arm"
-    ).addElement(
-        UVElement(
-            ElementVector(4f, 6f, 4f).div(DIV_FACTOR),
-            ElementVector(0f, -3f, 0f).div(DIV_FACTOR),
-            UVSpace(4, 6, 4),
-            UVElement.ColorType.RGB,
-            mapOf(
-                UVFace.NORTH to UVPos(36, 52),
-                UVFace.SOUTH to UVPos(44, 52),
-                UVFace.EAST to UVPos(32, 52),
-                UVFace.WEST to UVPos(40, 52),
-                UVFace.UP to UVPos(36, 48)
-            )
-        )
-    ).addElement(
-        UVElement(
-            ElementVector(4f, 6f, 4f).div(DIV_FACTOR).inflate(0.25f),
-            ElementVector(0f, -3f, 0f).div(DIV_FACTOR),
-            UVSpace(4, 6, 4),
-            UVElement.ColorType.COMPLEX_ARGB,
-            mapOf(
-                UVFace.NORTH to UVPos(36 + 16, 52),
-                UVFace.SOUTH to UVPos(44 + 16, 52),
-                UVFace.EAST to UVPos(32 + 16, 52),
-                UVFace.WEST to UVPos(40 + 16, 52),
-                UVFace.UP to UVPos(36 + 16, 48)
-            )
-        )
-    )
-    private val LEFT_FOREARM = UVModel(
-        { uvNamespace },
-        "left_forearm"
-    ).addElement(
-        UVElement(
-            ElementVector(4f, 6f, 4f).div(DIV_FACTOR),
-            ElementVector(0f, -3f, 0f).div(DIV_FACTOR),
-            UVSpace(4, 6, 4),
-            UVElement.ColorType.RGB,
-            mapOf(
-                UVFace.NORTH to UVPos(36, 58),
-                UVFace.SOUTH to UVPos(44, 58),
-                UVFace.EAST to UVPos(32, 58),
-                UVFace.WEST to UVPos(40, 58),
-                UVFace.DOWN to UVPos(40, 48)
-            )
-        )
-    ).addElement(
-        UVElement(
-            ElementVector(4f, 6f, 4f).div(DIV_FACTOR).inflate(0.25f),
-            ElementVector(0f, -3f, 0f).div(DIV_FACTOR),
-            UVSpace(4, 6, 4),
-            UVElement.ColorType.COMPLEX_ARGB,
-            mapOf(
-                UVFace.NORTH to UVPos(36 + 16, 58),
-                UVFace.SOUTH to UVPos(44 + 16, 58),
-                UVFace.EAST to UVPos(32 + 16, 58),
-                UVFace.WEST to UVPos(40 + 16, 58),
-                UVFace.DOWN to UVPos(40 + 16, 48)
-            )
-        )
-    )
-    private val RIGHT_ARM = UVModel(
-        { uvNamespace },
-        "right_arm"
-    ).addElement(
-        UVElement(
-            ElementVector(4f, 6f, 4f).div(DIV_FACTOR),
-            ElementVector(0f, -3f, 0f).div(DIV_FACTOR),
-            UVSpace(4, 6, 4),
-            UVElement.ColorType.RGB,
-            mapOf(
-                UVFace.NORTH to UVPos(44, 20),
-                UVFace.SOUTH to UVPos(52, 20),
-                UVFace.EAST to UVPos(40, 20),
-                UVFace.WEST to UVPos(48, 20),
-                UVFace.UP to UVPos(44, 16)
-            )
-        )
-    ).addElement(
-        UVElement(
-            ElementVector(4f, 6f, 4f).div(DIV_FACTOR).inflate(0.25f),
-            ElementVector(0f, -3f, 0f).div(DIV_FACTOR),
-            UVSpace(4, 6, 4),
-            UVElement.ColorType.COMPLEX_ARGB,
-            mapOf(
-                UVFace.NORTH to UVPos(44, 20 + 16),
-                UVFace.SOUTH to UVPos(52, 20 + 16),
-                UVFace.EAST to UVPos(40, 20 + 16),
-                UVFace.WEST to UVPos(48, 20 + 16),
-                UVFace.UP to UVPos(44, 16 + 16)
-            )
-        )
-    )
-    private val RIGHT_FOREARM = UVModel(
-        { uvNamespace },
-        "right_forearm"
-    ).addElement(
-        UVElement(
-            ElementVector(4f, 6f, 4f).div(DIV_FACTOR),
-            ElementVector(0f, -3f, 0f).div(DIV_FACTOR),
-            UVSpace(4, 6, 4),
-            UVElement.ColorType.RGB,
-            mapOf(
-                UVFace.NORTH to UVPos(44, 26),
-                UVFace.SOUTH to UVPos(52, 26),
-                UVFace.EAST to UVPos(40, 26),
-                UVFace.WEST to UVPos(48, 26),
-                UVFace.DOWN to UVPos(48, 16)
-            )
-        )
-    ).addElement(
-        UVElement(
-            ElementVector(4f, 6f, 4f).div(DIV_FACTOR).inflate(0.25f),
-            ElementVector(0f, -3f, 0f).div(DIV_FACTOR),
-            UVSpace(4, 6, 4),
-            UVElement.ColorType.COMPLEX_ARGB,
-            mapOf(
-                UVFace.NORTH to UVPos(44, 26 + 16),
-                UVFace.SOUTH to UVPos(52, 26 + 16),
-                UVFace.EAST to UVPos(40, 26 + 16),
-                UVFace.WEST to UVPos(48, 26 + 16),
-                UVFace.DOWN to UVPos(48, 16 + 16)
-            )
-        )
-    )
-    private val SLIM_LEFT_ARM = UVModel(
-        { uvNamespace },
-        "left_slim_arm"
-    ).addElement(
-        UVElement(
-            ElementVector(3f, 6f, 4f).div(DIV_FACTOR),
-            ElementVector(0f, -3f, 0f).div(DIV_FACTOR),
-            UVSpace(3, 6, 4),
-            UVElement.ColorType.RGB,
-            mapOf(
-                UVFace.NORTH to UVPos(36, 52),
-                UVFace.SOUTH to UVPos(43, 52),
-                UVFace.EAST to UVPos(32, 52),
-                UVFace.WEST to UVPos(39, 52),
-                UVFace.UP to UVPos(36, 48)
-            )
-        )
-    ).addElement(
-        UVElement(
-            ElementVector(3f, 6f, 4f).div(DIV_FACTOR).inflate(0.25f),
-            ElementVector(0f, -3f, 0f).div(DIV_FACTOR),
-            UVSpace(3, 6, 4),
-            UVElement.ColorType.COMPLEX_ARGB,
-            mapOf(
-                UVFace.NORTH to UVPos(36 + 16, 52),
-                UVFace.SOUTH to UVPos(43 + 16, 52),
-                UVFace.EAST to UVPos(32 + 16, 52),
-                UVFace.WEST to UVPos(39 + 16, 52),
-                UVFace.UP to UVPos(36 + 16, 48)
-            )
-        )
-    )
-    private val SLIM_LEFT_FOREARM = UVModel(
-        { uvNamespace },
-        "left_slim_forearm"
-    ).addElement(
-        UVElement(
-            ElementVector(3f, 6f, 4f).div(DIV_FACTOR),
-            ElementVector(0f, -3f, 0f).div(DIV_FACTOR),
-            UVSpace(3, 6, 4),
-            UVElement.ColorType.RGB,
-            mapOf(
-                UVFace.NORTH to UVPos(36, 58),
-                UVFace.SOUTH to UVPos(43, 58),
-                UVFace.EAST to UVPos(32, 58),
-                UVFace.WEST to UVPos(39, 58),
-                UVFace.DOWN to UVPos(39, 48)
-            )
-        )
-    ).addElement(
-        UVElement(
-            ElementVector(3f, 6f, 4f).div(DIV_FACTOR).inflate(0.25f),
-            ElementVector(0f, -3f, 0f).div(DIV_FACTOR),
-            UVSpace(3, 6, 4),
-            UVElement.ColorType.COMPLEX_ARGB,
-            mapOf(
-                UVFace.NORTH to UVPos(36 + 16, 58),
-                UVFace.SOUTH to UVPos(43 + 16, 58),
-                UVFace.EAST to UVPos(32 + 16, 58),
-                UVFace.WEST to UVPos(39 + 16, 58),
-                UVFace.DOWN to UVPos(39 + 16, 48)
-            )
-        )
-    )
-    private val SLIM_RIGHT_ARM = UVModel(
-        { uvNamespace },
-        "right_slim_arm"
-    ).addElement(
-        UVElement(
-            ElementVector(3f, 6f, 4f).div(DIV_FACTOR),
-            ElementVector(0f, -3f, 0f).div(DIV_FACTOR),
-            UVSpace(3, 6, 4),
-            UVElement.ColorType.RGB,
-            mapOf(
-                UVFace.NORTH to UVPos(44, 20),
-                UVFace.SOUTH to UVPos(51, 20),
-                UVFace.EAST to UVPos(40, 20),
-                UVFace.WEST to UVPos(47, 20),
-                UVFace.UP to UVPos(44, 16)
-            )
-        )
-    ).addElement(
-        UVElement(
-            ElementVector(3f, 6f, 4f).div(DIV_FACTOR).inflate(0.25f),
-            ElementVector(0f, -3f, 0f).div(DIV_FACTOR),
-            UVSpace(3, 6, 4),
-            UVElement.ColorType.COMPLEX_ARGB,
-            mapOf(
-                UVFace.NORTH to UVPos(44, 20 + 16),
-                UVFace.SOUTH to UVPos(51, 20 + 16),
-                UVFace.EAST to UVPos(40, 20 + 16),
-                UVFace.WEST to UVPos(47, 20 + 16),
-                UVFace.UP to UVPos(44, 16 + 16)
-            )
-        )
-    )
-    private val SLIM_RIGHT_FOREARM = UVModel(
-        { uvNamespace },
-        "right_slim_forearm"
-    ).addElement(
-        UVElement(
-            ElementVector(3f, 6f, 4f).div(DIV_FACTOR),
-            ElementVector(0f, -3f, 0f).div(DIV_FACTOR),
-            UVSpace(3, 6, 4),
-            UVElement.ColorType.RGB,
-            mapOf(
-                UVFace.NORTH to UVPos(44, 26),
-                UVFace.SOUTH to UVPos(51, 26),
-                UVFace.EAST to UVPos(40, 26),
-                UVFace.WEST to UVPos(47, 26),
-                UVFace.DOWN to UVPos(47, 16)
-            )
-        )
-    ).addElement(
-        UVElement(
-            ElementVector(3f, 6f, 4f).div(DIV_FACTOR).inflate(0.25f),
-            ElementVector(0f, -3f, 0f).div(DIV_FACTOR),
-            UVSpace(3, 6, 4),
-            UVElement.ColorType.COMPLEX_ARGB,
-            mapOf(
-                UVFace.NORTH to UVPos(44, 26 + 16),
-                UVFace.SOUTH to UVPos(51, 26 + 16),
-                UVFace.EAST to UVPos(40, 26 + 16),
-                UVFace.WEST to UVPos(47, 26 + 16),
-                UVFace.DOWN to UVPos(47, 16 + 16)
-            )
-        )
-    )
-    private val CAPE = UVModel(
-        { uvNamespace },
-        "cape"
-    ).addElement(
-        UVElement(
-            ElementVector(10f, 16f, 1f).div(DIV_FACTOR),
-            ElementVector(0f, -8f, 0.5f).div(DIV_FACTOR),
-            UVSpace(10, 16, 1),
-            UVElement.ColorType.RGB,
-            mapOf(
-                UVFace.NORTH to UVPos(12, 1),
-                UVFace.SOUTH to UVPos(1, 1),
-                UVFace.EAST to UVPos(11, 1),
-                UVFace.WEST to UVPos(0, 1),
-                UVFace.UP to UVPos(1, 0),
-                UVFace.DOWN to UVPos(11, 0)
-            )
-        )
-    )
-
-    private data class SkinModelData(
-        private val model: UVModel,
-        val data: UVModelData
-    ) {
-        var namespace = model.itemModelNamespace()
-            private set
-
-        fun refresh() {
-            namespace = model.itemModelNamespace()
-        }
-    }
-
-    private fun UVModel.asModelData(image: BufferedImage): SkinModelData {
-        val data = write(image)
-        return SkinModelData(
-            this,
-            data
-        )
-    }
-
-    private val whiteList = IntList.of(*(0..8).map { 0xFFFFFF }.toIntArray())
-
-    private fun SkinModelData.asItem(colors: IntList = IntList.of()): TransformedItemStack = PLATFORM.nms().createSkinItem(
-        namespace,
-        data.floats,
-        data.flags,
-        emptyList(),
-        colors.takeIf { it.isNotEmpty() }?.let { it + data.colors } ?: data.colors
-    )
-
-    private fun SkinModelData.asItem(resource: ArmorResource, item: ArmorItem? = null): TransformedItemStack {
-        if (!CONFIG.module().playerArmor) return asItem()
-        if (item == null) return asItem(whiteList)
-        val armorData = ArmorManager.armor.resource(resource).run {
-            item.trim()?.let {
-                customModelData(item.type, item.tint, it, item.palette?.let { p -> ArmorManager.armor.colors()[p] })
-            } ?: customModelData(item.type, item.tint)
-        }
-        return PLATFORM.nms().createSkinItem(
-            namespace,
-            data.floats,
-            data.flags,
-            armorData.strings,
-            armorData.colors + data.colors
-        )
-    }
-
-    fun write(block: (UVByteBuilder) -> Unit) {
-        val set = mutableSetOf<UVByteBuilder>()
-
-        val itemObf = PackObfuscator.order()
-        val modelObf = PackObfuscator.order()
-        val textureName = PackObfuscator.order().let {
-            UVTextureName(
-                it.obfuscate(UVTextureName.DEFAULT.normalPixel),
-                it.obfuscate(UVTextureName.DEFAULT.translucentPixel)
-            )
-        }
-
-        fun UVModel.parseAsJson(armorResource: ArmorResource? = null): Collection<UVByteBuilder> {
-            val model = modelName()
-            packName(itemObf.obfuscate(model))
-            return asJson(UVLoadContext(
-                textureName,
-                modelObf::obfuscate
-            ) { indexer, _, array ->
-                armorResource
-                    ?.takeIf { CONFIG.module().playerArmor }
-                    ?.let { ArmorManager.armor.resource(it) }
-                    ?.let {
-                        array += it.toJson()
-                        indexer.shiftColor(9)
-                    }
-            })
-        }
-        set += HEAD.parseAsJson(ArmorResource.HELMET)
-        set += CHEST.parseAsJson(ArmorResource.CHEST)
-        set += WAIST.parseAsJson(ArmorResource.WAIST)
-        set += HIP.parseAsJson(ArmorResource.HIP)
-        set += LEFT_LEG.parseAsJson(ArmorResource.LEFT_LEG)
-        set += LEFT_FORELEG.parseAsJson(ArmorResource.LEFT_FORELEG)
-        set += RIGHT_LEG.parseAsJson(ArmorResource.RIGHT_LEG)
-        set += RIGHT_FORELEG.parseAsJson(ArmorResource.RIGHT_FORELEG)
-        set += LEFT_ARM.parseAsJson(ArmorResource.LEFT_ARM)
-        set += LEFT_FOREARM.parseAsJson()
-        set += RIGHT_ARM.parseAsJson(ArmorResource.RIGHT_ARM)
-        set += RIGHT_FOREARM.parseAsJson()
-        set += SLIM_LEFT_ARM.parseAsJson(ArmorResource.LEFT_ARM)
-        set += SLIM_LEFT_FOREARM.parseAsJson()
-        set += SLIM_RIGHT_ARM.parseAsJson(ArmorResource.RIGHT_ARM)
-        set += SLIM_RIGHT_FOREARM.parseAsJson()
-        set += CAPE.parseAsJson()
-
-        set += textureName.normalPixel(uvNamespace)
-        set += textureName.translucentPixel(uvNamespace)
-
-        set.forEach(block)
-    }
 
     private val profileCache = Caffeine.newBuilder()
         .expireAfterAccess(5, TimeUnit.MINUTES)
@@ -723,135 +96,156 @@ object SkinManagerImpl : SkinManager, GlobalManager {
                 skin.toFuture().thenCombine(cape?.toFuture() ?: CompletableFuture.completedFuture(null)) { skin, cape ->
                     SkinDataImpl(
                         selected,
-                        skin.convertLegacy(),
-                        cape
+                        skin?.takeIf { it.validSize() } ?: return@thenCombine fallback,
+                        cape?.takeIf { it.validSize() }
                     ).apply {
                         profileCache.put(profile.info().id, this)
                     }
                 }
-        }.getOrElse {
+            }.getOrElse {
                 it.handleException("Unable to read this skin: ${selected.info().name}")
                 CompletableFuture.completedFuture(fallback)
             }
         }.exceptionally {
             it.handleException("unable to read this skin: ${profile.info().name}")
             profileCache.invalidate(profile.info().id)
-            null
+            fallback
         }
     }
 
-    override fun removeCache(profile: ModelProfile) = profileCache.invalidate(profile.info().id)
+    override fun removeCache(profile: ModelProfile) {
+        profileCache.invalidate(profile.info().id)
+        invalidateArmor(profile.info().id)
+    }
 
-    private fun BufferedImage.convertLegacy() = if (height == 64) this else BufferedImage(64, 64, BufferedImage.TYPE_INT_ARGB).also { newImage ->
-        fun drawTo(from: UVPos, to: UVPos, xr: IntRange, zr: IntRange) {
-            val maxX = xr.last + xr.first
-            for (x in xr) {
-                for (z in zr) {
-                    newImage.setRGB(
-                        to.x + maxX - x,
-                        to.z + z,
-                        getRGB(from.x + x, from.z + z)
-                    )
-                }
+    private val providers = CopyOnWriteArrayList<Registration>()
+    private val equipmentCache = Caffeine.newBuilder()
+        .expireAfterWrite(MathUtil.MINECRAFT_TICK_MILLS.toLong(), TimeUnit.MILLISECONDS)
+        .build<UUID, Equipment>()
+
+    private class Registration(val provider: ArmorItemProvider) : ArmorItemProvider.Registration {
+        override fun unregister() {
+            if (providers.remove(this)) equipmentCache.invalidateAll()
+        }
+    }
+
+    override fun addArmorProvider(provider: ArmorItemProvider): ArmorItemProvider.Registration {
+        if (!provider.checkEnabled()) return ArmorItemProvider.Registration {}
+        val registration = Registration(provider)
+        providers.add(registration)
+        equipmentCache.invalidateAll()
+        return registration
+    }
+
+    override fun invalidateArmor(player: UUID) = equipmentCache.invalidate(player)
+
+    private fun ArmorItemProvider.checkEnabled() = try {
+        isEnabled
+    } catch (failure: Exception) {
+        failure.handleException("Unable to check armor provider ${javaClass.name}")
+        false
+    }
+
+    private fun Profiled.overrides(): Equipment? {
+        if (providers.isEmpty()) return null
+        val player = when (this) {
+            is RenderSource.Player -> entity().platform()
+            is BasePlayer -> platform()
+            else -> return null
+        }
+        val id = player.uuid()
+        equipmentCache.getIfPresent(id)?.let { return it }
+        if (providers.removeIf { !it.provider.checkEnabled() }) equipmentCache.invalidateAll()
+        return equipmentCache.get(id) {
+            Equipment(
+                player.resolve(EquipmentSlot.HEAD),
+                player.resolve(EquipmentSlot.CHEST),
+                player.resolve(EquipmentSlot.LEGS),
+                player.resolve(EquipmentSlot.FEET)
+            )
+        }
+    }
+
+    private fun PlatformPlayer.resolve(slot: EquipmentSlot): ArmorItem? {
+        for (registration in providers) {
+            try {
+                val item = registration.provider.provide(this, slot) ?: continue
+                if (item == ArmorItem.EMPTY) return item
+                item.validateKeys()
+                return item
+            } catch (failure: Exception) {
+                failure.handleException("Armor provider ${registration.provider.javaClass.name} failed for ${uuid()} in $slot")
             }
         }
-        fun drawTo(from: UVPos, to: UVPos) {
-            drawTo(from, to, 0..<4, 4..<16)
-            drawTo(from, to, 4..<8, 0..<16)
-            drawTo(from, to, 8..<12, 0..<16)
-            drawTo(from, to, 12..<16, 4..<16)
-        }
-        newImage.createGraphics().let {
-            it.drawImage(this, 0, 0, null)
-            it.dispose()
-        }
-        drawTo(UVPos(0, 16), UVPos(16, 48))
-        drawTo(UVPos(40, 16), UVPos(32, 48))
+        return null
     }
 
-    private class SkinDataImpl(
-        private val profile: ModelProfile,
-        private val head: SkinModelData,
-        private val hip: SkinModelData,
-        private val waist: SkinModelData,
-        private val chest: SkinModelData,
-        private val leftArm: SkinModelData,
-        private val rightArm: SkinModelData,
-        private val leftLeg: SkinModelData,
-        private val leftForeLeg: SkinModelData,
-        private val rightLeg: SkinModelData,
-        private val rightForeLeg: SkinModelData,
-        private val leftForeArm: TransformedItemStack,
-        private val rightForeArm: TransformedItemStack,
-        private val cape: TransformedItemStack?
-    ) : SkinData {
+    private inline fun ArmorItem?.orFallback(fallback: () -> ArmorItem?) = if (this == ArmorItem.EMPTY) null else this ?: fallback()
 
-        constructor(
-            profile: ModelProfile,
-            skinImage: BufferedImage,
-            capeImage: BufferedImage?
-        ) : this(
-            profile,
-            HEAD.asModelData(skinImage),
-            HIP.asModelData(skinImage),
-            WAIST.asModelData(skinImage),
-            CHEST.asModelData(skinImage),
-            (if (profile.skin().slim) SLIM_LEFT_ARM else LEFT_ARM).asModelData(skinImage),
-            (if (profile.skin().slim) SLIM_RIGHT_ARM else RIGHT_ARM).asModelData(skinImage) ,
-            LEFT_LEG.asModelData(skinImage),
-            LEFT_FORELEG.asModelData(skinImage),
-            RIGHT_LEG.asModelData(skinImage),
-            RIGHT_FORELEG.asModelData(skinImage),
-            (if (profile.skin().slim) SLIM_LEFT_FOREARM else LEFT_FOREARM).asModelData(skinImage).asItem(),
-            (if (profile.skin().slim) SLIM_RIGHT_FOREARM else RIGHT_FOREARM).asModelData(skinImage).asItem(),
-            capeImage?.let { CAPE.asModelData(it).asItem() }
-        )
-        override fun profile(): ModelProfile = profile
-        override fun head(armor: PlayerArmor): TransformedItemStack = head.asItem(ArmorResource.HELMET, armor.helmet())
-        override fun hip(armor: PlayerArmor): TransformedItemStack = hip.asItem(ArmorResource.HIP, armor.leggings())
-        override fun waist(armor: PlayerArmor): TransformedItemStack = waist.asItem(ArmorResource.WAIST, armor.chestplate())
-        override fun chest(armor: PlayerArmor): TransformedItemStack = chest.asItem(ArmorResource.CHEST, armor.chestplate())
-        override fun leftArm(armor: PlayerArmor): TransformedItemStack = leftArm.asItem(ArmorResource.LEFT_ARM, armor.chestplate())
-        override fun rightArm(armor: PlayerArmor): TransformedItemStack = rightArm.asItem(ArmorResource.RIGHT_ARM, armor.chestplate())
-        override fun leftLeg(armor: PlayerArmor): TransformedItemStack = leftLeg.asItem(ArmorResource.LEFT_LEG, armor.leggings())
-        override fun rightLeg(armor: PlayerArmor): TransformedItemStack = rightLeg.asItem(ArmorResource.RIGHT_LEG, armor.leggings())
-        override fun leftForeLeg(armor: PlayerArmor): TransformedItemStack = leftForeLeg.asItem(ArmorResource.LEFT_FORELEG, armor.boots())
-        override fun rightForeLeg(armor: PlayerArmor): TransformedItemStack = rightForeLeg.asItem(ArmorResource.RIGHT_FORELEG, armor.boots())
-        override fun leftForeArm(): TransformedItemStack = leftForeArm
-        override fun rightForeArm(): TransformedItemStack = rightForeArm
-        override fun cape(armor: PlayerArmor): TransformedItemStack? = if (armor.chestplate() != null) cape?.offset(Vector3f(0F, 0F, -1F / 16F)) else cape
+    private fun BufferedImage.validSize() = width == 64 && (height == 64 || height == 32)
 
-        fun refresh() {
-            head.refresh()
-            hip.refresh()
-            waist.refresh()
-            chest.refresh()
-            leftArm.refresh()
-            rightArm.refresh()
-            leftLeg.refresh()
-            leftForeLeg.refresh()
-            rightLeg.refresh()
-            rightForeLeg.refresh()
-        }
-    }
+    @Volatile
+    private var adapter: PlayerModelAdapter? = null
 
     override fun reload(pipeline: ReloadPipeline, zipper: PackZipper) {
-        uvNamespace = UVNamespace(
-            CONFIG.namespace(),
-            zipper.assets().obfuscate("player_limb")
-        )
-        if (!CONFIG.module().playerAnimation) return
-        write { resource ->
-            zipper.assets().add(resource.path(), resource.estimatedSize()) {
-                resource.build()
-            }
-        }
-        profileCache.asMap().entries.forEach {
-            it.value.refresh()
-        }
+        adapter = if (CONFIG.module().playerAnimation) PlayerModelAdapter.load(zipper, adapter) else null
+        equipmentCache.invalidateAll()
     }
 
     override fun end() {
         profileCache.cleanUp()
+        providers.clear()
+        equipmentCache.invalidateAll()
+        adapter = null
+    }
+
+    internal class SkinDataImpl(
+        private val profile: ModelProfile,
+        private val skin: BufferedImage,
+        private val cape: BufferedImage?
+    ) : SkinData {
+        private var encoded: EncodedSkin? = null
+
+        override fun profile(): ModelProfile = profile
+
+        override fun item(limb: PlayerLimb, player: Profiled?): TransformedItemStack {
+            if (limb == PlayerLimb.CAPE && player == null) return TransformedItemStack.empty()
+            val snapshot = adapter?.model ?: return TransformedItemStack.empty()
+            val parts = player?.skinParts() ?: PlayerSkinParts.DEFAULT
+            val armor = player?.armors()
+            val enabled = snapshot.equipmentSlots().isNotEmpty()
+            val overrides = if (enabled) player?.overrides() else null
+            val equipment = if (enabled && armor != null && limb != PlayerLimb.CAPE) {
+                Equipment(
+                    overrides?.helmet.orFallback(armor::helmet),
+                    overrides?.chestplate.orFallback(armor::chestplate),
+                    overrides?.leggings.orFallback(armor::leggings),
+                    overrides?.boots.orFallback(armor::boots)
+                )
+            } else null
+            val data = part(snapshot, limb, parts, equipment) ?: return TransformedItemStack.empty()
+            val item = PLATFORM.nms().createSkinItem(
+                data.itemModel().toString(),
+                data.floats(),
+                data.flags(),
+                data.strings(),
+                data.colors()
+            )
+            return if (limb == PlayerLimb.CAPE && overrides?.chestplate.orFallback { armor?.chestplate() } != null) {
+                item.offset(Vector3f(0F, 0F, -1F / 16F))
+            } else item
+        }
+
+        @Synchronized
+        private fun part(
+            snapshot: PlayerModel,
+            limb: PlayerLimb,
+            parts: PlayerSkinParts,
+            armor: Equipment?
+        ): ModelData? {
+            val current = encoded?.takeIf { it.model === snapshot && it.parts == parts }
+                ?: EncodedSkin(snapshot, parts, skin, cape, profile.skin().slim).also { encoded = it }
+            return current.part(limb, armor)
+        }
     }
 }

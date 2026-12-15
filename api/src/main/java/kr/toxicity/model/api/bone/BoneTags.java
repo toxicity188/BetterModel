@@ -8,10 +8,8 @@
 package kr.toxicity.model.api.bone;
 
 import kr.toxicity.model.api.entity.BaseEntity;
-import kr.toxicity.model.api.nms.Profiled;
 import kr.toxicity.model.api.platform.PlatformItemTransform;
 import kr.toxicity.model.api.player.PlayerLimb;
-import kr.toxicity.model.api.util.TransformedItemStack;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import org.jetbrains.annotations.Unmodifiable;
@@ -75,69 +73,55 @@ public enum BoneTags implements BoneTag {
     /**
      * Player head
      */
-    PLAYER_HEAD(PlayerLimb.HEAD.getItemMapper(), "ph"),
+    PLAYER_HEAD(PlayerLimb.HEAD, "ph"),
     /**
      * Player right arm
      */
-    PLAYER_RIGHT_ARM(PlayerLimb.RIGHT_ARM.getItemMapper(), "pra"),
+    PLAYER_RIGHT_ARM(PlayerLimb.RIGHT_ARM, "pra"),
     /**
      * Player right forearm
      */
-    PLAYER_RIGHT_FOREARM(PlayerLimb.RIGHT_FOREARM.getItemMapper(), "prfa"),
+    PLAYER_RIGHT_FOREARM(PlayerLimb.RIGHT_FOREARM, "prfa"),
     /**
      * Player left arm
      */
-    PLAYER_LEFT_ARM(PlayerLimb.LEFT_ARM.getItemMapper(), "pla"),
+    PLAYER_LEFT_ARM(PlayerLimb.LEFT_ARM, "pla"),
     /**
      * Player left forearm
      */
-    PLAYER_LEFT_FOREARM(PlayerLimb.LEFT_FOREARM.getItemMapper(), "plfa"),
+    PLAYER_LEFT_FOREARM(PlayerLimb.LEFT_FOREARM, "plfa"),
     /**
      * Player left hip
      */
-    PLAYER_HIP(PlayerLimb.HIP.getItemMapper(), "phip"),
+    PLAYER_HIP(PlayerLimb.HIP, "phip"),
     /**
      * Player left waist
      */
-    PLAYER_WAIST(PlayerLimb.WAIST.getItemMapper(), "pw"),
+    PLAYER_WAIST(PlayerLimb.WAIST, "pw"),
     /**
      * Player left chest
      */
-    PLAYER_CHEST(PlayerLimb.CHEST.getItemMapper(), "pc"),
+    PLAYER_CHEST(PlayerLimb.CHEST, "pc"),
     /**
      * Player right leg
      */
-    PLAYER_RIGHT_LEG(PlayerLimb.RIGHT_LEG.getItemMapper(), "prl"),
+    PLAYER_RIGHT_LEG(PlayerLimb.RIGHT_LEG, "prl"),
     /**
      * Player right foreleg
      */
-    PLAYER_RIGHT_FORELEG(PlayerLimb.RIGHT_FORELEG.getItemMapper(), "prfl"),
+    PLAYER_RIGHT_FORELEG(PlayerLimb.RIGHT_FORELEG, "prfl"),
     /**
      * Player left leg
      */
-    PLAYER_LEFT_LEG(PlayerLimb.LEFT_LEG.getItemMapper(), "pll"),
+    PLAYER_LEFT_LEG(PlayerLimb.LEFT_LEG, "pll"),
     /**
      * Player left foreleg
      */
-    PLAYER_LEFT_FORELEG(PlayerLimb.LEFT_FORELEG.getItemMapper(), "plfl"),
+    PLAYER_LEFT_FORELEG(PlayerLimb.LEFT_FORELEG, "plfl"),
     /**
      * Cape
      */
-    CAPE(new BoneItemMapper() {
-        @Override
-        public @NotNull TransformedItemStack apply(@NotNull BoneRenderContext context, @NotNull TransformedItemStack transformedItemStack) {
-            TransformedItemStack cape = null;
-            if (context.source() instanceof Profiled profiled && profiled.skinParts().isCapeEnabled()) {
-                cape = context.skin().cape(profiled.armors());
-            }
-            return cape != null ? cape : TransformedItemStack.empty();
-        }
-
-        @Override
-        public @NotNull PlatformItemTransform transform() {
-            return PlatformItemTransform.FIXED;
-        }
-    }, "cape")
+    CAPE(PlayerLimb.CAPE, "cape")
     ;
 
     BoneTags(@NotNull String... tags) {

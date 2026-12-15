@@ -15,31 +15,6 @@ import org.jetbrains.annotations.Nullable;
 public interface PlayerArmor {
 
     /**
-     * Empty armor
-     */
-    PlayerArmor EMPTY = new PlayerArmor() {
-        @Override
-        public @Nullable ArmorItem helmet() {
-            return null;
-        }
-
-        @Override
-        public @Nullable ArmorItem chestplate() {
-            return null;
-        }
-
-        @Override
-        public @Nullable ArmorItem leggings() {
-            return null;
-        }
-
-        @Override
-        public @Nullable ArmorItem boots() {
-            return null;
-        }
-    };
-
-    /**
      * Gets helmet
      * @return helmet
      */

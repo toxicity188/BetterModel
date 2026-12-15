@@ -73,8 +73,7 @@ BetterModel aims to be a reliable engine that provides stable, high-quality anim
 - [cloud](https://github.com/Incendo/cloud-minecraft): command
 - [adventure](https://github.com/PaperMC/adventure): component
 - [caffeine](https://github.com/ben-manes/caffeine): concurrent map cache
-- [DynamicUV](https://github.com/toxicity188/DynamicUV): player model
-- [ArmorModel](https://github.com/toxicity188/ArmorModel): armor in player model
+- [PlayerModel](https://github.com/toxicity188/player-model): player skins, capes and equipment
 - [java-mesh](https://github.com/toxicity188/java-mesh): mesh rendering
 - [mochafloats](https://github.com/PlayerAnimationLibrary/mochafloats): compiling and evaluating molang expression
 - [libby](https://github.com/AlessioDP/libby): runtime library downloader

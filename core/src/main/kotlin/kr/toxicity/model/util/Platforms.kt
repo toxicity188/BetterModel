@@ -7,19 +7,14 @@
 
 package kr.toxicity.model.util
 
-import com.google.gson.GsonBuilder
 import kr.toxicity.model.api.BetterModel
 import kr.toxicity.model.api.config.DebugConfig
 import kr.toxicity.model.api.util.LogUtil
 import kr.toxicity.model.api.util.PackUtil
 import net.kyori.adventure.text.Component
 import net.kyori.adventure.text.format.NamedTextColor
-import java.io.InputStream
-import java.io.InputStreamReader
 import java.net.http.HttpClient
 import java.net.http.HttpRequest
-import java.net.http.HttpResponse
-import java.nio.charset.StandardCharsets
 import java.time.Duration
 import java.util.concurrent.Executors
 
@@ -47,7 +42,6 @@ inline fun <T> Result<T>.handleFailure(lazyMessage: () -> String) = onFailure {
 
 fun String.toPackName() = PackUtil.toPackName(this)
 
-private val GSON = GsonBuilder().disableHtmlEscaping().create()
 private val HTTP_CLIENT by lazy {
     HttpClient.newBuilder()
         .connectTimeout(Duration.ofSeconds(5))
@@ -62,7 +56,3 @@ internal fun <T : Any> httpClient(block: HttpClient.() -> T): Result<T> = try {
 }
 
 fun buildHttpRequest(builder: HttpRequest.Builder.() -> Unit): HttpRequest = HttpRequest.newBuilder().apply(builder).build()
-
-fun <T> HttpResponse<InputStream>.toJson(clazz: Class<T>): T = body().use {
-    InputStreamReader(it, StandardCharsets.UTF_8).use { reader -> GSON.fromJson(reader, clazz) }
-}

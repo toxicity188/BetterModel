@@ -48,7 +48,6 @@ tasks {
             relocate(pattern, "$groupString.shaded.$pattern")
         }
         prefix("kotlin")
-        prefix("kr.toxicity.library.armormodel")
         prefix("org.incendo.cloud")
         prefix("org.bstats")
         prefix("net.byteflux.libby")

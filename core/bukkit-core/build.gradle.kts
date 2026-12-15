@@ -13,6 +13,8 @@ dependencies {
     }
 
     shade(libs.bundles.shadedLibrary) {
+        exclude("com.google.code.gson")
+        exclude("org.joml")
         exclude("net.kyori")
         exclude("org.ow2.asm")
         exclude("io.leangen.geantyref")
