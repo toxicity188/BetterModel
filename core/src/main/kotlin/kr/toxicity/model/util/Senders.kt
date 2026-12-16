@@ -49,9 +49,6 @@ fun ComponentLike.toHoverEvent() = HoverEvent.showText(this)
 
 fun Audience.info(message: String) = info(message.toComponent())
 fun Audience.warn(message: String) = warn(message.toComponent())
-fun Audience.infoNotNull(vararg messages: ComponentLike?): Unit = info(*messages.filterNotNull().ifEmpty {
-    return
-}.toTypedArray())
 fun Audience.info(vararg messages: ComponentLike) = sendMessage(componentWithLineOf(*messages.map { componentOf(INFO, it) }.toTypedArray()))
 fun Audience.warn(vararg messages: ComponentLike) = sendMessage(componentWithLineOf(*messages.map { componentOf(WARN, it) }.toTypedArray()))
 fun Audience.info(message: ComponentLike) = sendMessage(componentOf(INFO, message))

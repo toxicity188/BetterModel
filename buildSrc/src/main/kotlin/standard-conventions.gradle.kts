@@ -19,6 +19,7 @@ dependencies {
 
     compileOnly(libs.bundles.library) {
         exclude(module = "jspecify")
+        exclude(module = "gson")
     }
     testImplementation(libs.bundles.library)
 }

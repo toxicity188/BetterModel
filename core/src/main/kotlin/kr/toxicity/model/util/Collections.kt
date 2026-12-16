@@ -20,6 +20,7 @@ fun <K, V> addressingMapOf() = CollectionUtil.newAddressingMap<K, V>()
 fun <K, V> sequencedAddressingMapOf() = CollectionUtil.newSequencedAddressingMap<K, V>()
 fun <K, V> addressingMapOf(capacity: Int) = CollectionUtil.newAddressingMap<K, V>(capacity)
 fun <K, V> sequencedAddressingMapOf(capacity: Int) = CollectionUtil.newSequencedAddressingMap<K, V>(capacity)
+fun <E> addressingSetOf() = CollectionUtil.newAddressingSet<E>()
 
 fun <K, V> emptySequencedMap(): SequencedMap<K, V> = Collections.emptyNavigableMap()
 

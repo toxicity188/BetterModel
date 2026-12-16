@@ -7,7 +7,8 @@
 
 package kr.toxicity.model.api.skin;
 
-import kr.toxicity.model.api.armor.PlayerArmor;
+import kr.toxicity.model.api.nms.Profiled;
+import kr.toxicity.model.api.player.PlayerLimb;
 import kr.toxicity.model.api.profile.ModelProfile;
 import kr.toxicity.model.api.util.TransformedItemStack;
 import org.jetbrains.annotations.NotNull;
@@ -25,91 +26,15 @@ public interface SkinData {
     @NotNull ModelProfile profile();
 
     /**
-     * Gets head part
-     * @param armor armor
-     * @return head
+     * Returns one item with the skin and all applicable equipment, or air for a hidden part.
+     * <pre>{@code
+     * var head = skin.item(PlayerLimb.HEAD, player);
+     * }</pre>
+     *
+     * @param limb player bone
+     * @param player equipment and skin settings, or null for a skin without equipment
+     * @return the joint item
+     * @since 3.9.0
      */
-    @NotNull TransformedItemStack head(@NotNull PlayerArmor armor);
-
-    /**
-     * Gets hip part
-     * @param armor armor
-     * @return hip
-     */
-    @NotNull TransformedItemStack hip(@NotNull PlayerArmor armor);
-
-    /**
-     * Gets waist part
-     * @param armor armor
-     * @return waist
-     */
-    @NotNull TransformedItemStack waist(@NotNull PlayerArmor armor);
-
-    /**
-     * Gets chest part
-     * @param armor armor
-     * @return chest
-     */
-    @NotNull TransformedItemStack chest(@NotNull PlayerArmor armor);
-
-    /**
-     * Gets left arm part
-     * @param armor armor
-     * @return left arm
-     */
-    @NotNull TransformedItemStack leftArm(@NotNull PlayerArmor armor);
-
-    /**
-     * Gets left forearm part
-     * @return left forearm
-     */
-    @NotNull TransformedItemStack leftForeArm();
-
-    /**
-     * Gets right arm part
-     * @param armor armor
-     * @return right arm
-     */
-    @NotNull TransformedItemStack rightArm(@NotNull PlayerArmor armor);
-
-    /**
-     * Gets right forearm part
-     * @return right forearm
-     */
-    @NotNull TransformedItemStack rightForeArm();
-
-    /**
-     * Gets left leg part
-     * @param armor armor
-     * @return left leg
-     */
-    @NotNull TransformedItemStack leftLeg(@NotNull PlayerArmor armor);
-
-    /**
-     * Gets left foreleg part
-     * @param armor armor
-     * @return left foreleg
-     */
-    @NotNull TransformedItemStack leftForeLeg(@NotNull PlayerArmor armor);
-
-    /**
-     * Gets right leg part
-     * @param armor armor
-     * @return right leg
-     */
-    @NotNull TransformedItemStack rightLeg(@NotNull PlayerArmor armor);
-
-    /**
-     * Gets right foreleg part
-     * @param armor armor
-     * @return right foreleg
-     */
-    @NotNull TransformedItemStack rightForeLeg(@NotNull PlayerArmor armor);
-
-    /**
-     * Gets cape
-     * @param armor armor
-     * @return cape
-     */
-    @Nullable TransformedItemStack cape(@NotNull PlayerArmor armor);
+    @NotNull TransformedItemStack item(@NotNull PlayerLimb limb, @Nullable Profiled player);
 }

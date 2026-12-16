@@ -15,7 +15,7 @@
  *
  * <p>Example:</p>
  * <pre>{@code
- * PlayerArmor armor = PlayerArmor.EMPTY;
+ * PlayerArmor armor = player.armors();
  * ArmorItem helmet = armor.helmet();
  * }</pre>
  *

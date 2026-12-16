@@ -9,6 +9,7 @@ dependencies {
     testImplementation(libs.bundles.minecraft)
     compileOnly("com.mojang:authlib:7.0.61")
 
+    testImplementation(libs.playermodel)
     compileOnly(libs.bundles.core)
     compileOnly(libs.cloud.core)
 }

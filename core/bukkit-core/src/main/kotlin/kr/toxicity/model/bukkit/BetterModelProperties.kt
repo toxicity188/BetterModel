@@ -84,7 +84,6 @@ internal class BetterModelProperties(
     val managers by lazy {
         mapOf(
             CompatibilityManager::class.java to CompatibilityManager,
-            ArmorManager::class.java to ArmorManager,
             ProfileManager::class.java to ProfileManagerImpl,
             SkinManager::class.java to SkinManagerImpl,
             ModelManager::class.java to ModelManagerImpl,

@@ -18,6 +18,7 @@ import kr.toxicity.model.api.bone.BoneTags;
 import kr.toxicity.model.api.data.Float2;
 import kr.toxicity.model.api.data.Float3;
 import kr.toxicity.model.api.pack.PackObfuscator;
+import kr.toxicity.model.api.platform.PlatformItemTransform;
 import kr.toxicity.model.api.util.MathUtil;
 import kr.toxicity.model.api.util.json.JsonObjectBuilder;
 import org.jetbrains.annotations.NotNull;
@@ -179,11 +180,13 @@ public sealed interface BlueprintElement {
             @NotNull BlueprintLoadContext context
         ) {
             var scale = scale();
+            var mode = context.pack().rotationMode();
+            var displayContext = mode.displayContext();
             var models = mapIndexed(
-                CubeRotationGroups.group(filterIsInstance(children, Cube.class)
+                mode.group(filterIsInstance(children, Cube.class)
                     .filter(cube -> cube.faces().uv().findAny().isPresent())
                     .toList()),
-                (i, model) -> buildJson(i + 1, scale, obfuscator, context, model)
+                (i, model) -> buildJson(i + 1, scale, obfuscator, context, model, displayContext)
             ).toList();
             var meshes = buildMeshItemModel(context);
             if (models.isEmpty() && meshes == null) return null;
@@ -255,7 +258,8 @@ public sealed interface BlueprintElement {
             float scale,
             @NotNull PackObfuscator.Pair obfuscator,
             @NotNull BlueprintLoadContext context,
-            @NotNull CubeRotationGroups.Model model
+            @NotNull BlueprintRotationMode.Model model,
+            @NotNull Set<PlatformItemTransform> displayContext
         ) {
             var selectedTextures = model.elements().stream()
                 .flatMapToInt(element -> element.cube().faces().textures())
@@ -265,7 +269,8 @@ public sealed interface BlueprintElement {
                 .toList();
             var forceGlow = name().tagged(BoneTags.GLOW);
             var identifier = model.identifier();
-            var inverse = identifier.invert(new Quaternionf());
+            // Only undo a shared rotation if a display transform will apply it again.
+            var inverse = displayContext.isEmpty() ? null : identifier.invert(new Quaternionf());
             return new BaseModel(
                 jsonName(context) + "_" + index,
                 selectedTextures,
@@ -278,12 +283,14 @@ public sealed interface BlueprintElement {
                     .jsonArray("elements", model.elements().stream()
                         .flatMap(element -> element.cube().buildJson(context, scale, origin, inverse, element.rotation(), forceGlow))
                         .collect(toJsonArray()))
-                    .jsonObject("display", display -> display.jsonObject("fixed", fixed -> {
-                        var displayRotation = identifier.x() == 0F && identifier.y() == 0F && identifier.z() == 0F ? null : MathUtil.toMinecraftDegree(identifier);
-                        if (displayRotation != null) {
-                            fixed.jsonArray("rotation", displayRotation.toJson());
+                    .jsonObject("display", display -> {
+                        // FREE keeps the full rotation on each element. LEGACY may also have an identity display.
+                        if (displayContext.isEmpty() || (identifier.x() == 0F && identifier.y() == 0F && identifier.z() == 0F)) return;
+                        var rotation = MathUtil.toMinecraftDegree(identifier);
+                        for (var target : displayContext) {
+                            display.jsonObject(target.key(), transform -> transform.jsonArray("rotation", rotation.toJson()));
                         }
-                    }))
+                    })
                     .build()
             );
         }
@@ -431,12 +438,13 @@ public sealed interface BlueprintElement {
             @NotNull BlueprintLoadContext context,
             float scale,
             @NotNull Float3 groupOrigin,
-            @NotNull Quaternionf inverseIdentifier,
+            @Nullable Quaternionf inverseIdentifier,
             @NotNull Float3 relativeRotation,
             boolean forceGlow
         ) {
             var centerOrigin = centralize(origin(), groupOrigin, scale);
-            var relativeOrigin = translatedOrigin(centerOrigin, inverseIdentifier);
+            // Shift both corners by the pivot's displacement to preserve their offsets from the pivot.
+            var relativeOrigin = inverseIdentifier == null ? Float3.CENTER : translatedOrigin(centerOrigin, inverseIdentifier);
             var inflate = new Float3(inflate() / scale);
 
             var from = centralize(from(), groupOrigin, scale)
@@ -447,9 +455,10 @@ public sealed interface BlueprintElement {
                 .plus(relativeOrigin)
                 .plus(inflate)
                 .toJson();
-            var rotation = Float3.ZERO.equals(relativeRotation)
+            // Float3.equals uses a tolerance that would discard small nonzero FREE rotations.
+            var rotation = relativeRotation.x() == 0F && relativeRotation.y() == 0F && relativeRotation.z() == 0F
                 ? null
-                : parseToRotation(relativeRotation, centerOrigin.plus(relativeOrigin));
+                : context.pack().rotationMode().parseToRotation(relativeRotation, centerOrigin.plus(relativeOrigin));
 
             return groupByList(faces().uv(), uv -> forceGlow || context.texture(uv.texture()).isGlowingTexture())
                 .entrySet()
@@ -486,22 +495,6 @@ public sealed interface BlueprintElement {
             max = Math.max(max, Math.abs(t.y()));
             max = Math.max(max, Math.abs(t.z()));
             return max;
-        }
-
-        private static @NotNull JsonObject parseToRotation(@NotNull Float3 rot, @NotNull Float3 origin) {
-            var rotation = new JsonObject();
-            if (Math.abs(rot.x()) > 0) {
-                rotation.addProperty("angle", rot.x());
-                rotation.addProperty("axis", "x");
-            } else if (Math.abs(rot.y()) > 0) {
-                rotation.addProperty("angle", rot.y());
-                rotation.addProperty("axis", "y");
-            } else if (Math.abs(rot.z()) > 0) {
-                rotation.addProperty("angle", rot.z());
-                rotation.addProperty("axis", "z");
-            }
-            rotation.add("origin", origin.toJson());
-            return rotation;
         }
     }
 

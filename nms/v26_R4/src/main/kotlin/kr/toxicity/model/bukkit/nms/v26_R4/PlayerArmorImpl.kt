@@ -11,8 +11,6 @@ import kr.toxicity.model.api.armor.ArmorItem
 import kr.toxicity.model.api.armor.PlayerArmor
 import net.minecraft.core.component.DataComponents
 import net.minecraft.world.entity.EquipmentSlot
-import net.minecraft.world.item.component.DyedItemColor
-import net.minecraft.world.item.equipment.EquipmentAssets
 import org.bukkit.craftbukkit.entity.CraftPlayer
 
 internal data class PlayerArmorImpl(
@@ -38,10 +36,10 @@ internal data class PlayerArmorImpl(
     private fun VanillaItemStack.toArmorItem(): ArmorItem? = get(DataComponents.EQUIPPABLE)?.assetId?.map {
         val trim = get(DataComponents.TRIM)
         ArmorItem(
-            get(DataComponents.DYED_COLOR)?.rgb ?: if (it === EquipmentAssets.LEATHER) DyedItemColor.LEATHER_COLOR else 0xFFFFFF,
-            it.identifier().path,
-            trim?.pattern?.value()?.assetId?.path,
-            trim?.material?.value()?.paletteId?.path?.substringAfterLast('/')
+            get(DataComponents.DYED_COLOR)?.rgb,
+            it.identifier().toString(),
+            trim?.pattern?.value()?.assetId?.toString(),
+            trim?.material?.value()?.paletteId?.let { palette -> "${palette.namespace}:${palette.path.substringAfterLast('/')}" }
         )
     }?.orElse(null)
 }

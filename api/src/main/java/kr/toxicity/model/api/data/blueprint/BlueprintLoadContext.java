@@ -10,6 +10,7 @@ package kr.toxicity.model.api.data.blueprint;
 import io.github.toxicity188.javamesh.MeshImage;
 import io.github.toxicity188.javamesh.MeshTriangleName;
 import kr.toxicity.model.api.BetterModel;
+import kr.toxicity.model.api.config.PackConfig;
 import kr.toxicity.model.api.data.raw.ModelResolution;
 import kr.toxicity.model.api.pack.PackObfuscator;
 import kr.toxicity.model.api.texture.TextureIndexer;
@@ -43,6 +44,7 @@ import static kr.toxicity.model.api.util.CollectionUtil.groupByList;
 public final class BlueprintLoadContext {
 
     private final String name;
+    private final PackConfig pack = BetterModel.config().pack();
     private final ModelResolution resolution;
     private final TextureRef[] textureRefs;
     private final boolean canBeRendered;
@@ -150,9 +152,13 @@ public final class BlueprintLoadContext {
      */
     public @NotNull String groupJsonName(@NotNull String group) {
         return groupJsonNameMap.computeIfAbsent(group, g -> {
-            var pack = name() + "_" + g;
-            return BetterModel.config().pack().useObfuscation() ? encode(pack) : PackUtil.toPackName(pack);
+            var raw = name() + "_" + g;
+            return pack.useObfuscation() ? encode(raw) : PackUtil.toPackName(raw);
         });
+    }
+
+    @NotNull PackConfig pack() {
+        return pack;
     }
 
     /**

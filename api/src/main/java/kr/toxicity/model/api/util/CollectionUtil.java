@@ -12,6 +12,7 @@ import com.google.gson.JsonElement;
 import it.unimi.dsi.fastutil.floats.FloatCollection;
 import it.unimi.dsi.fastutil.objects.Object2ObjectLinkedOpenHashMap;
 import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
+import it.unimi.dsi.fastutil.objects.ObjectOpenHashSet;
 import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Unmodifiable;
@@ -55,6 +56,21 @@ public final class CollectionUtil {
     @NotNull
     public static <K, V> Object2ObjectOpenHashMap<K, V> newAddressingMap() {
         return new Object2ObjectOpenHashMap<>();
+    }
+
+    /**
+     * Creates a mutable hash set with open addressing and no iteration order guarantee.
+     * <pre>{@code
+     * var paths = CollectionUtil.<String>newAddressingSet();
+     * paths.add("assets/example");
+     * }</pre>
+     * @param <E> element type
+     * @return an empty set
+     * @since 3.9.0
+     */
+    @NotNull
+    public static <E> ObjectOpenHashSet<E> newAddressingSet() {
+        return new ObjectOpenHashSet<>();
     }
 
     /**
