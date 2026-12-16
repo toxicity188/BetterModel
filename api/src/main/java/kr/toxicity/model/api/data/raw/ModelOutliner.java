@@ -1,9 +1,10 @@
-/**
+/*
  * This source file is part of BetterModel.
- * Copyright (c) 2024–2026 toxicity188
+ * Copyright (c) 2024 toxicity188
  * Licensed under the MIT License.
  * See LICENSE.md file for full license text.
  */
+
 package kr.toxicity.model.api.data.raw;
 
 import com.google.gson.JsonDeserializer;
@@ -11,7 +12,6 @@ import kr.toxicity.model.api.bone.BoneName;
 import kr.toxicity.model.api.data.blueprint.BlueprintElement;
 import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.NotNull;
-import org.jetbrains.annotations.Unmodifiable;
 
 import java.util.List;
 import java.util.Objects;
@@ -40,7 +40,7 @@ public sealed interface ModelOutliner {
      * </p>
      * @since 1.15.2
      */
-    JsonDeserializer<ModelOutliner> PARSER = (json, typeOfT, context) -> {
+    JsonDeserializer<ModelOutliner> PARSER = (json, _, context) -> {
         if (json.isJsonPrimitive()) return new Reference(json.getAsString());
         else if (json.isJsonObject()) {
             var children = json.getAsJsonObject().getAsJsonArray("children");
@@ -102,12 +102,12 @@ public sealed interface ModelOutliner {
      * Represents a branch node (Group) in the outliner, containing child nodes.
      *
      * @param group the group definition
-     * @param children the list of child outliner nodes
+     * @param children the list of child outliner nodes (retained by reference)
      * @since 1.15.2
      */
     record Tree(
         @NotNull ModelGroup group,
-        @NotNull @Unmodifiable List<ModelOutliner> children
+        @NotNull List<ModelOutliner> children
     ) implements ModelOutliner {
 
         @Override

@@ -1,14 +1,18 @@
-/**
+/*
  * This source file is part of BetterModel.
- * Copyright (c) 2024–2026 toxicity188
+ * Copyright (c) 2024 toxicity188
  * Licensed under the MIT License.
  * See LICENSE.md file for full license text.
  */
+
 package kr.toxicity.model.api.data.raw;
 
 import com.google.gson.annotations.SerializedName;
 import kr.toxicity.model.api.animation.Timed;
-import kr.toxicity.model.api.animation.VectorPoint;
+import kr.toxicity.model.api.animation.keyframe.KeyframeAxis;
+import kr.toxicity.model.api.animation.keyframe.KeyframeCompileContext;
+import kr.toxicity.model.api.animation.keyframe.KeyframePoint;
+import kr.toxicity.model.api.animation.keyframe.KeyframeVector;
 import kr.toxicity.model.api.data.Float3;
 import kr.toxicity.model.api.util.interpolator.VectorInterpolator;
 import org.jetbrains.annotations.ApiStatus;
@@ -34,7 +38,7 @@ import java.util.function.Function;
  * @param bezierRightTime the time offset for the right bezier handle
  * @param bezierRightValue the value offset for the right bezier handle
  * @param interpolation the interpolation type (e.g., linear, catmullrom, bezier)
- * @param time the time of the keyframe in seconds
+ * @param second the keyframe position in seconds
  * @since 1.15.2
  */
 @ApiStatus.Internal
@@ -46,7 +50,7 @@ public record ModelKeyframe(
     @SerializedName("bezier_right_time") @Nullable Float3 bezierRightTime,
     @SerializedName("bezier_right_value") @Nullable Float3 bezierRightValue,
     @Nullable VectorInterpolator interpolation,
-    float time
+    @SerializedName("time") float second
 ) implements Timed {
 
     /**
@@ -71,25 +75,61 @@ public record ModelKeyframe(
     }
 
     /**
-     * Converts this keyframe into a processed {@link VectorPoint}.
+     * Converts the first data point into an animation point using the same axis mapping
+     * for the data point and the Bézier handle value offsets. Position and rotation
+     * channels use this overload.
      *
-     * @param context the model loading context
-     * @param function a transformation function to apply to the vector values (e.g., coordinate conversion)
-     * @return the vector point
-     * @since 1.15.2
+     * <pre>{@code
+     * var point = keyframe.point(context, axis);
+     * }</pre>
+     *
+     * @param context the model loading context and animation blend weight
+     * @param axis the axis mapping applied to the vector and Bézier value offsets
+     * @return the animation point for this keyframe
+     * @throws java.util.NoSuchElementException if this keyframe has no data points
+     * @see #point(ModelAnimation.AnimationContext, KeyframeAxis, Function)
+     * @since 3.7.0
      */
-    public @NotNull VectorPoint point(@NotNull ModelLoadContext context, @NotNull Function<Vector3f, Vector3f> function) {
-        return new VectorPoint(
-            point().toFunction(context).map(function).memoize(),
-            time(),
-            new VectorPoint.BezierConfig(
-                Optional.ofNullable(bezierLeftTime).map(Float3::toVector).orElse(null),
-                Optional.ofNullable(bezierLeftValue).map(Float3::toVector).map(function).orElse(null),
-                Optional.ofNullable(bezierRightTime).map(Float3::toVector).orElse(null),
-                Optional.ofNullable(bezierRightValue).map(Float3::toVector).map(function).orElse(null)
-            ),
-            interpolation()
+    public @NotNull KeyframePoint point(@NotNull ModelAnimation.AnimationContext context, @NotNull KeyframeAxis axis) {
+        return point(context, axis, axis);
+    }
+
+    /**
+     * Converts the first data point into an animation point with a separate mapping
+     * for Bézier handle value offsets. Scale channels apply the scale axis mapping
+     * to the data point and use the identity mapping to preserve the handle value offsets.
+     * <p>
+     * The animation blend weight multiplies only the mapped data point components.
+     * Handle time offsets retain their original values, and missing handle vectors
+     * default to zero.
+     * <pre>{@code
+     * var point = keyframe.point(context, KeyframeAxis.SCALE, value -> value);
+     * }</pre>
+     *
+     * @param context the model loading context and animation blend weight
+     * @param axis the axis mapping applied to the data point
+     * @param bezier the mapping applied to each present Bézier handle value offset
+     * @return an animation point for this keyframe
+     * @throws java.util.NoSuchElementException if this keyframe has no data points
+     * @since 3.9.0
+     */
+    public @NotNull KeyframePoint point(@NotNull ModelAnimation.AnimationContext context, @NotNull KeyframeAxis axis, @NotNull Function<Vector3f, Vector3f> bezier) {
+        var model = context.model();
+        var blendWeight = context.blendWeight();
+        var vec = point().toVector(model);
+        var handles = new KeyframePoint.BezierConfig(
+            Optional.ofNullable(bezierLeftTime).map(Float3::toVector).orElse(new Vector3f()),
+            Optional.ofNullable(bezierLeftValue).map(Float3::toVector).map(bezier).orElse(new Vector3f()),
+            Optional.ofNullable(bezierRightTime).map(Float3::toVector).orElse(new Vector3f()),
+            Optional.ofNullable(bezierRightValue).map(Float3::toVector).map(bezier).orElse(new Vector3f())
         );
+        Function<KeyframeCompileContext, KeyframeVector> compile = ctx -> model.trySupply(
+            () -> vec.compile(ctx).withAxis(axis).weight(blendWeight.compile(ctx)),
+            ex -> new ModelLoadContext.Fallback<>(KeyframeVector.ZERO, "Unable to parse this keyframe: " + vec + ", Reason: " + ex.getMessage())
+        );
+        return vec.isConstant() && blendWeight.isConstant()
+            ? KeyframePoint.fixed(compile.apply(new KeyframeCompileContext(second)), second, handles, interpolation())
+            : KeyframePoint.runtime(compile, second, handles, interpolation());
     }
 
     /**

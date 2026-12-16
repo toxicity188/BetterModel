@@ -1,17 +1,20 @@
-/**
+/*
  * This source file is part of BetterModel.
- * Copyright (c) 2024–2026 toxicity188
+ * Copyright (c) 2024 toxicity188
  * Licensed under the MIT License.
  * See LICENSE.md file for full license text.
  */
+
 package kr.toxicity.model.api.data.blueprint;
 
-import kr.toxicity.model.api.animation.*;
+import kr.toxicity.model.api.animation.AnimationIterator;
+import kr.toxicity.model.api.animation.AnimationModifier;
+import kr.toxicity.model.api.animation.AnimationProgress;
+import kr.toxicity.model.api.animation.TimedStorage;
 import kr.toxicity.model.api.bone.BoneName;
 import kr.toxicity.model.api.script.BlueprintScript;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
-import org.jetbrains.annotations.Unmodifiable;
 
 import java.util.Map;
 
@@ -24,9 +27,9 @@ import java.util.Map;
  *
  * @param name the name of the animation
  * @param loop the default loop mode
- * @param length the length of the animation in seconds
+ * @param second the length of the animation in seconds
  * @param override whether this animation overrides others
- * @param animator a map of animators for each bone
+ * @param animator a map of animators for each bone (retained by reference)
  * @param script the script associated with this animation, if any
  * @param emptyAnimator a list of empty movements, used as a fallback or for initialization
  * @since 1.15.2
@@ -34,12 +37,21 @@ import java.util.Map;
 public record BlueprintAnimation(
     @NotNull String name,
     @NotNull AnimationIterator.Type loop,
-    float length,
+    float second,
     boolean override,
-    @NotNull @Unmodifiable Map<BoneName, BlueprintAnimator> animator,
+    @NotNull Map<BoneName, BlueprintAnimator> animator,
     @Nullable BlueprintScript script,
     @NotNull TimedStorage<AnimationProgress> emptyAnimator
 ) {
+
+    /**
+     * @return the playback duration in seconds
+     * @deprecated Use {@link #second()}.
+     */
+    @Deprecated(since = "3.9.0")
+    public float length() {
+        return second;
+    }
 
     /**
      * Retrieves the script for this animation, considering the provided modifier.

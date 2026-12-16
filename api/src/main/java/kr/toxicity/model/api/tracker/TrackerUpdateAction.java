@@ -1,18 +1,20 @@
-/**
+/*
  * This source file is part of BetterModel.
- * Copyright (c) 2024–2026 toxicity188
+ * Copyright (c) 2025 toxicity188
  * Licensed under the MIT License.
  * See LICENSE.md file for full license text.
  */
+
 package kr.toxicity.model.api.tracker;
 
 import kr.toxicity.model.api.bone.RenderedBone;
 import kr.toxicity.model.api.platform.PlatformBillboard;
+import kr.toxicity.model.api.texture.TextureIdentifier;
+import kr.toxicity.model.api.texture.TextureUpdateCommand;
 import kr.toxicity.model.api.util.TransformedItemStack;
 import kr.toxicity.model.api.util.function.BonePredicate;
 import lombok.RequiredArgsConstructor;
 import org.jetbrains.annotations.NotNull;
-import org.jetbrains.annotations.Unmodifiable;
 
 import java.util.Arrays;
 import java.util.List;
@@ -168,11 +170,12 @@ public sealed interface TrackerUpdateAction extends BiPredicate<RenderedBone, Bo
     /**
      * Combines multiple actions into a single composite action.
      *
-     * @param actions the actions to combine
+     * @param actions the actions to combine (retained by reference)
      * @return the composite action
      * @since 1.15.2
      */
     static @NotNull TrackerUpdateAction composite(@NotNull TrackerUpdateAction... actions) {
+        Objects.requireNonNull(actions, "actions must not be null");
         return switch (actions.length) {
             case 0 -> none();
             case 1 -> actions[0];
@@ -188,7 +191,36 @@ public sealed interface TrackerUpdateAction extends BiPredicate<RenderedBone, Bo
      * @since 1.15.2
      */
     static @NotNull PerBone perBone(@NotNull Function<RenderedBone, TrackerUpdateAction> builder) {
+        Objects.requireNonNull(builder, "builder must not be null");
         return new PerBone(builder);
+    }
+
+    /**
+     * Creates an update selecting one path in its texture group.
+     * For example, use {@code TrackerUpdateAction.texture(TextureIdentifier.of("eyes:blue"))}.
+     *
+     * @param identifier texture group and path
+     * @return action applying the texture selection
+     * @throws NullPointerException if the identifier is null
+     * @since 3.9.0
+     */
+    static @NotNull Texture texture(@NotNull TextureIdentifier identifier) {
+        Objects.requireNonNull(identifier, "identifier must not be null");
+        return new Texture(identifier);
+    }
+
+    /**
+     * Creates an action that runs a texture command on each matching bone.
+     * For example, {@code TrackerUpdateAction.updateTexture(TextureUpdateCommand.SHUFFLE)}
+     * randomizes the texture selections.
+     *
+     * @param command operation on each bone's texture groups
+     * @return action applying the command
+     * @throws NullPointerException if the command is null
+     * @since 3.9.0
+     */
+    static @NotNull UpdateTexture updateTexture(@NotNull TextureUpdateCommand command) {
+        return new UpdateTexture(Objects.requireNonNull(command, "command must not be null"));
     }
 
     /**
@@ -433,7 +465,7 @@ public sealed interface TrackerUpdateAction extends BiPredicate<RenderedBone, Bo
      * @param actions the list of actions
      * @since 1.15.2
      */
-    record Composite(@NotNull @Unmodifiable List<TrackerUpdateAction> actions) implements TrackerUpdateAction {
+    record Composite(@NotNull List<TrackerUpdateAction> actions) implements TrackerUpdateAction {
         @Override
         public boolean test(@NotNull RenderedBone bone, @NotNull BonePredicate predicate) {
             var result = false;
@@ -458,6 +490,32 @@ public sealed interface TrackerUpdateAction extends BiPredicate<RenderedBone, Bo
         @Override
         public boolean test(@NotNull RenderedBone bone, @NotNull BonePredicate predicate) {
             return builder.apply(bone).test(bone, predicate);
+        }
+    }
+
+    /**
+     * Updates a bone's texture selection through {@link RenderedBone#setTexture}.
+     *
+     * @param identifier group and texture path to select
+     * @since 3.9.0
+     */
+    record Texture(@NotNull TextureIdentifier identifier) implements TrackerUpdateAction {
+        @Override
+        public boolean test(@NotNull RenderedBone bone, @NotNull BonePredicate predicate) {
+            return bone.setTexture(predicate, identifier);
+        }
+    }
+
+    /**
+     * Applies a texture command through {@link RenderedBone#updateTexture}.
+     *
+     * @param command operation to apply, for example {@link TextureUpdateCommand#INIT}
+     * @since 3.9.0
+     */
+    record UpdateTexture(@NotNull TextureUpdateCommand command) implements TrackerUpdateAction {
+        @Override
+        public boolean test(@NotNull RenderedBone bone, @NotNull BonePredicate predicate) {
+            return bone.updateTexture(predicate, command);
         }
     }
 

@@ -1,9 +1,10 @@
-/**
+/*
  * This source file is part of BetterModel.
- * Copyright (c) 2024–2026 toxicity188
+ * Copyright (c) 2025 toxicity188
  * Licensed under the MIT License.
  * See LICENSE.md file for full license text.
  */
+
 package kr.toxicity.model.api.script;
 
 import kr.toxicity.model.api.animation.AnimationIterator;
@@ -19,11 +20,16 @@ import java.util.List;
  * A script data of blueprint.
  * @param name script name
  * @param type type
- * @param length playtime
+ * @param second original duration in seconds
  * @param scripts scripts
  */
 @ApiStatus.Internal
-public record BlueprintScript(@NotNull String name, @NotNull AnimationIterator.Type type, float length, @NotNull List<TimeScript> scripts) {
+public record BlueprintScript(
+    @NotNull String name,
+    @NotNull AnimationIterator.Type type,
+    float second,
+    @NotNull List<TimeScript> scripts
+) {
 
     /**
      * Creates empty script
@@ -34,8 +40,8 @@ public record BlueprintScript(@NotNull String name, @NotNull AnimationIterator.T
         return new BlueprintScript(
             animation.name(),
             animation.loop(),
-            animation.length(),
-            List.of(TimeScript.EMPTY, AnimationScript.EMPTY.time(animation.length()))
+            animation.second(),
+            List.of(TimeScript.EMPTY, TimeScript.afterSeconds(animation.second(), AnimationScript.EMPTY))
         );
     }
 

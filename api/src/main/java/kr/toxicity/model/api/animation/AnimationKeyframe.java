@@ -1,195 +1,274 @@
-/**
+/*
  * This source file is part of BetterModel.
- * Copyright (c) 2024–2026 toxicity188
+ * Copyright (c) 2026 toxicity188
  * Licensed under the MIT License.
  * See LICENSE.md file for full license text.
  */
+
 package kr.toxicity.model.api.animation;
 
+import it.unimi.dsi.fastutil.floats.FloatSortedSet;
+import kr.toxicity.model.api.animation.keyframe.KeyframeOperator;
+import kr.toxicity.model.api.animation.keyframe.KeyframePoint;
+import kr.toxicity.model.api.animation.keyframe.KeyframeRuntimeContext;
+import kr.toxicity.model.api.animation.keyframe.KeyframeTimeline;
 import kr.toxicity.model.api.bone.BoneMovement;
 import kr.toxicity.model.api.util.MathUtil;
 import org.jetbrains.annotations.NotNull;
-import org.joml.Vector3f;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.Arrays;
+import java.util.List;
+import java.util.stream.IntStream;
 
-import static kr.toxicity.model.api.util.MathUtil.isNotZero;
+import static kr.toxicity.model.api.util.InterpolationUtil.*;
 
 /**
- * Represents a collection of animation keyframes, optimized for efficient storage and access.
- * <p>
- * This record stores an array of {@link AnimationProgress} objects, which define the state of a bone
- * at specific time intervals. It implements {@link TimedStorage} for indexed access.
- * </p>
+ * Stores the ordered animation progresses for a keyframe timeline.
  *
- * @param progresses the array of animation progresses
- * @since 2.0.0
+ * <pre>{@code
+ * AnimationKeyframe keyframe = new AnimationKeyframe(new AnimationProgress[0]);
+ * int count = keyframe.size();
+ * }</pre>
+ *
+ * @param progresses the ordered animation progresses
+ * @since 3.7.0
  */
 public record AnimationKeyframe(
     @NotNull AnimationProgress[] progresses
 ) implements TimedStorage<AnimationProgress> {
 
     /**
-     * Creates a new builder for constructing an AnimationKeyframe.
+     * Builds a timeline by sampling the transform channels at the supplied points.
+     * Each frame stores the time elapsed since the previous sample, starting at zero seconds.
+     * A discontinuity reported by any channel marks the frame to skip display interpolation.
+     * <pre>{@code
+     * var timeline = AnimationKeyframe.buildSeconds(position, rotation, scale, rotationGlobal, sampleSeconds);
+     * }</pre>
      *
-     * @param size the number of keyframes
-     * @param rotateGlobal whether rotation should be applied globally
-     * @return a new builder instance
-     * @since 2.0.0
+     * @param position position keyframe points
+     * @param rotation rotation keyframe points
+     * @param scale scale keyframe points
+     * @param rotationGlobal whether rotation is global
+     * @param sampleSeconds sorted sample times in seconds
+     * @return the sampled animation keyframe
+     * @since 3.9.0
      */
-    public static @NotNull Builder builder(int size, boolean rotateGlobal) {
-        return new Builder(size, rotateGlobal);
-    }
-
-    private record AnimationArray(
-        boolean rotateGlobal,
-        boolean[] skipInterpolation,
-        float[] times,
-        float[] position,
-        float[] scale,
-        float[] rotation
+    @NotNull
+    public static AnimationKeyframe buildSeconds(
+        @NotNull List<KeyframePoint> position,
+        @NotNull List<KeyframePoint> rotation,
+        @NotNull List<KeyframePoint> scale,
+        boolean rotationGlobal,
+        @NotNull FloatSortedSet sampleSeconds
     ) {
-        AnimationArray(int size, boolean rotateGlobal) {
-            this(
-                rotateGlobal,
-                new boolean[size],
-                new float[size],
-                new float[size * 3],
-                new float[size * 3],
-                new float[size * 3]
-            );
+        var builder = new Builder(sampleSeconds.size(), position, rotation, scale);
+        var delaySeconds = new float[sampleSeconds.size()];
+        var previousSecond = 0F;
+        var iterator = sampleSeconds.iterator();
+        for (int i = 0; i < delaySeconds.length; i++) {
+            var second = iterator.nextFloat();
+            delaySeconds[i] = second - previousSecond;
+            builder.write(second, secondsToTicks(delaySeconds[i]));
+            previousSecond = second;
         }
+        return builder.build(rotationGlobal, delaySeconds);
     }
 
     /**
-     * Builder for {@link AnimationKeyframe}.
-     * <p>
-     * This builder allows for efficient population of keyframe data using primitive arrays.
-     * </p>
+     * Samples the transform channels at absolute Minecraft ticks and stores relative delays in ticks.
+     * <pre>{@code
+     * var timeline = AnimationKeyframe.buildTicks(position, rotation, scale, false, new int[]{0, 5, 10});
+     * }</pre>
      *
-     * @since 2.0.0
+     * @param position position keyframe points
+     * @param rotation rotation keyframe points
+     * @param scale scale keyframe points
+     * @param rotationGlobal whether rotation is global
+     * @param ticks ordered absolute sample ticks
+     * @return the sampled animation keyframe
+     * @since 3.9.0
      */
-    public static final class Builder {
-        private final AnimationArray set;
-        private final AnimationProgress[] progresses;
-
-        private int index = 0;
-
-        private Builder(int size, boolean rotateGlobal) {
-            set = new AnimationArray(size, rotateGlobal);
-            progresses = new AnimationProgress[size];
+    public static @NotNull AnimationKeyframe buildTicks(
+        @NotNull List<KeyframePoint> position,
+        @NotNull List<KeyframePoint> rotation,
+        @NotNull List<KeyframePoint> scale,
+        boolean rotationGlobal,
+        int @NotNull [] ticks
+    ) {
+        var builder = new Builder(ticks.length, position, rotation, scale);
+        var previousTick = 0;
+        for (int tick : ticks) {
+            builder.write(ticksToSeconds(tick), tick - previousTick);
+            previousTick = tick;
         }
+        return builder.build(rotationGlobal, null);
+    }
 
-        /**
-         * Writes a keyframe data point.
-         *
-         * @param time the time of the keyframe
-         * @param position the position vector
-         * @param scale the scale vector
-         * @param rotation the rotation vector
-         * @param skipInterpolation whether to skip interpolation for this keyframe
-         * @since 2.0.0
-         */
-        public void write(
-            float time,
-            @NotNull Vector3f position,
-            @NotNull Vector3f scale,
-            @NotNull Vector3f rotation,
-            boolean skipInterpolation
+    private static final class Builder {
+        final boolean[] skipInterpolation;
+        final int[] delayTicks;
+        final VectorPointBuilder positionSampler;
+        final VectorPointBuilder rotationSampler;
+        final VectorPointBuilder scaleSampler;
+        final KeyframeTimeline.Builder position;
+        final KeyframeTimeline.Builder rotation;
+        final KeyframeTimeline.Builder scale;
+
+        int index;
+
+        Builder(
+            int size,
+            @NotNull List<KeyframePoint> positions,
+            @NotNull List<KeyframePoint> rotations,
+            @NotNull List<KeyframePoint> scales
         ) {
-            var i = index++;
-
-            var x = i * 3;
-            var y = x + 1;
-            var z = x + 2;
-
-            set.times[i] = time;
-            set.position[x] = position.x;
-            set.position[y] = position.y;
-            set.position[z] = position.z;
-            set.scale[x] = scale.x + 1;
-            set.scale[y] = scale.y + 1;
-            set.scale[z] = scale.z + 1;
-            set.rotation[x] = rotation.x;
-            set.rotation[y] = rotation.y;
-            set.rotation[z] = rotation.z;
-            set.skipInterpolation[i] = skipInterpolation;
-
-            this.progresses[i] = isNotZero(position) || isNotZero(scale) || isNotZero(rotation) ? new ArrayProgress(set, i) : AnimationProgress.empty(time);
+            delayTicks = new int[size];
+            skipInterpolation = new boolean[size];
+            positionSampler = interpolatorFor(positions);
+            rotationSampler = interpolatorFor(rotations);
+            scaleSampler = interpolatorFor(scales);
+            position = channel(size, positions);
+            rotation = channel(size, rotations);
+            scale = channel(size, scales);
         }
 
-        /**
-         * Builds the {@link AnimationKeyframe}.
-         *
-         * @return the created keyframe collection
-         * @since 2.0.0
-         */
-        public @NotNull AnimationKeyframe build() {
-            return new AnimationKeyframe(progresses);
+        private static @NotNull KeyframeTimeline.Builder channel(int size, @NotNull List<KeyframePoint> points) {
+            return points.stream().allMatch(KeyframePoint::isConstant)
+                ? KeyframeTimeline.constantBuilder(size)
+                : KeyframeTimeline.runtimeBuilder(size);
+        }
+
+        void write(float second, int intervalTicks) {
+            var pos = positionSampler.build(second);
+            var rot = rotationSampler.build(second);
+            var scl = scaleSampler.build(second);
+            position.append(pos.vector());
+            rotation.append(rot.vector());
+            scale.append(scl.vector());
+            delayTicks[index] = intervalTicks;
+            skipInterpolation[index] = pos.skipInterpolation() || rot.skipInterpolation() || scl.skipInterpolation();
+            index++;
+        }
+
+        @NotNull AnimationKeyframe build(boolean rotateGlobal, float @Nullable [] delaySeconds) {
+            var data = new ProgressData(
+                position.build(),
+                rotation.build(),
+                scale.build(),
+                delayTicks,
+                delaySeconds,
+                skipInterpolation,
+                rotateGlobal
+            );
+            return new AnimationKeyframe(IntStream.range(0, delayTicks.length)
+                .mapToObj(i -> data.isZero(i) ? data.empty(i) : new ArrayProgress(data, i))
+                .toArray(AnimationProgress[]::new));
         }
     }
 
-    private record ArrayProgress(@NotNull AnimationArray array, int index) implements AnimationProgress {
+    private record ProgressData(
+        @NotNull KeyframeTimeline position,
+        @NotNull KeyframeTimeline rotation,
+        @NotNull KeyframeTimeline scale,
+        int @NotNull [] delayTicks,
+        float @Nullable [] delaySeconds,
+        boolean[] skipInterpolation,
+        boolean rotateGlobal
+    ) {
+        @NotNull AnimationProgress empty(int index) {
+            return delaySeconds == null
+                ? AnimationProgress.emptyTicks(delayTicks[index], skipInterpolation[index], rotateGlobal)
+                : AnimationProgress.emptySeconds(delaySeconds[index], skipInterpolation[index], rotateGlobal);
+        }
+
+        boolean isZero(int index) {
+            return position.isZero(index) && rotation.isZero(index) && scale.isZero(index);
+        }
+    }
+
+    private record ArrayProgress(@NotNull ProgressData data, int index) implements AnimationProgress {
 
         @Override
-        public @NotNull BoneMovement animate(@NotNull BoneMovement movement, @NotNull BoneMovement dest) {
+        public @NotNull BoneMovement animate(@NotNull KeyframeRuntimeContext context, @NotNull BoneMovement movement, @NotNull BoneMovement dest) {
 
             var destPos = movement.position().get(dest.position());
             var destScl = movement.scale().get(dest.scale());
             var destRot = movement.rotation().get(dest.rotation());
             var destRawRot = movement.rawRotation().get(dest.rawRotation());
 
-            var position = array.position;
-            var scale = array.scale;
-            var rotation = array.rotation;
-
-            var x = index * 3;
-            var y = x + 1;
-            var z = x + 2;
-
-            destPos.add(position[x], position[y], position[z]);
-            destScl.mul(scale[x], scale[y], scale[z]);
-            MathUtil.toQuaternion(destRawRot.add(rotation[x], rotation[y], rotation[z]), destRot);
+            data.position.apply(index, context, destPos, KeyframeOperator.ADD);
+            data.scale.apply(index, context, destScl, KeyframeOperator.SCALE_MUL);
+            MathUtil.toQuaternion(data.rotation.apply(index, context, destRawRot, KeyframeOperator.ADD), destRot);
 
             return dest;
         }
 
         @Override
+        public @NotNull AnimationProgress toEmpty() {
+            if (data.delaySeconds != null) return AnimationProgress.super.toEmpty();
+            return tick() <= 0 ? EMPTY : data.empty(index);
+        }
+
+        @Override
+        public float second() {
+            return data.delaySeconds == null ? ticksToSeconds(tick()) : data.delaySeconds[index];
+        }
+
+        @Override
+        public int tick() {
+            return data.delayTicks[index];
+        }
+
+        @Override
         public boolean skipInterpolation() {
-            return array.skipInterpolation[index];
+            return data.skipInterpolation[index];
         }
 
         @Override
         public boolean globalRotation() {
-            return array.rotateGlobal;
-        }
-
-        @Override
-        public float time() {
-            return array.times[index];
+            return data.rotateGlobal;
         }
     }
 
+    /**
+     * Returns the progress at the specified index.
+     *
+     * @param i the progress index
+     * @return the progress at the index
+     * @throws IndexOutOfBoundsException if the index is outside the timeline
+     */
     @Override
     public @NotNull AnimationProgress get(int i) {
         return progresses[i];
     }
 
+    /**
+     * Returns the last progress.
+     *
+     * @return the last progress
+     * @throws IndexOutOfBoundsException if the timeline is empty
+     */
     @Override
     public @NotNull AnimationProgress getLast() {
         return get(progresses.length - 1);
     }
 
+    /**
+     * Returns the number of progresses.
+     *
+     * @return the number of progresses
+     */
     @Override
     public int size() {
         return progresses.length;
     }
 
     /**
-     * Converts this keyframe collection to a storage of empty progresses.
+     * Returns a timeline containing an empty equivalent of each progress.
      *
-     * @return a new timed storage with empty progresses
-     * @since 2.0.0
+     * @return the empty progress timeline
+     * @since 3.7.0
      */
     public @NotNull TimedStorage<AnimationProgress> toEmpty() {
         return TimedStorage.listOf(Arrays.stream(progresses)

@@ -1,16 +1,17 @@
-/**
+/*
  * This source file is part of BetterModel.
- * Copyright (c) 2024–2026 toxicity188
+ * Copyright (c) 2025 toxicity188
  * Licensed under the MIT License.
  * See LICENSE.md file for full license text.
  */
+
 package kr.toxicity.model.api.util.interpolator;
 
 import com.google.gson.annotations.SerializedName;
-import kr.toxicity.model.api.animation.VectorPoint;
+import kr.toxicity.model.api.animation.keyframe.KeyframePoint;
+import kr.toxicity.model.api.animation.keyframe.KeyframeVector;
 import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.NotNull;
-import org.joml.Vector3f;
 
 import java.util.List;
 
@@ -28,16 +29,17 @@ public enum VectorInterpolator {
     LINEAR {
         @NotNull
         @Override
-        public Vector3f interpolate(@NotNull List<VectorPoint> points, int p2Index, float time) {
+        public KeyframeVector interpolate(@NotNull List<KeyframePoint> points, int p2Index, float second) {
             var p1 = p2Index > 0 ? points.get(p2Index - 1) : points.getFirst();
             var p2 = points.get(p2Index);
-            var t1 = p1.time();
-            var t2 = p2.time();
-            var a = alpha(t1, t2, time);
-            return lerp(
-                p1.vector(lerp(t1, t2, a)),
+            var startSecond = p1.second();
+            var endSecond = p2.second();
+            var a = alpha(startSecond, endSecond, second);
+
+            return KeyframeVector.operate(
+                p1.vector(lerp(startSecond, endSecond, a)),
                 p2.vector(),
-                a
+                (a1, a2) -> lerp(a1, a2, a)
             );
         }
     },
@@ -46,7 +48,7 @@ public enum VectorInterpolator {
      */
     @SerializedName("catmullrom")
     CATMULLROM {
-        private static @NotNull VectorPoint indexOf(@NotNull List<VectorPoint> list, int index, int relative) {
+        private static @NotNull KeyframePoint indexOf(@NotNull List<KeyframePoint> list, int index, int relative) {
             var i = index + relative;
             while (i < 0) i += list.size();
             return list.get(i % list.size());
@@ -54,22 +56,22 @@ public enum VectorInterpolator {
 
         @NotNull
         @Override
-        public Vector3f interpolate(@NotNull List<VectorPoint> points, int p2Index, float time) {
+        public KeyframeVector interpolate(@NotNull List<KeyframePoint> points, int p2Index, float second) {
             var p0 = indexOf(points, p2Index, -2);
             var p1 = indexOf(points, p2Index, -1);
             var p2 = points.get(p2Index);
             var p3 = indexOf(points, p2Index, 1);
 
-            var t1 = p1.time();
-            var t2 = p2.time();
-            var a = alpha(t1, t2, time);
+            var startSecond = p1.second();
+            var endSecond = p2.second();
+            var a = alpha(startSecond, endSecond, second);
 
-            return catmull_rom(
+            return KeyframeVector.operate(
                 p0.vector(),
-                p1.vector(lerp(t1, t2, a)),
+                p1.vector(lerp(startSecond, endSecond, a)),
                 p2.vector(),
                 p3.vector(),
-                a
+                (a0, a1, a2, a3) -> catmull_rom(a0, a1, a2, a3, a)
             );
         }
     },
@@ -80,22 +82,27 @@ public enum VectorInterpolator {
     BEZIER {
         @NotNull
         @Override
-        public Vector3f interpolate(@NotNull List<VectorPoint> points, int p2Index, float time) {
+        public KeyframeVector interpolate(@NotNull List<KeyframePoint> points, int p2Index, float second) {
             var p1 = p2Index > 0 ? points.get(p2Index - 1) : points.getFirst();
             var p2 = points.get(p2Index);
 
-            var t1 = p1.time();
-            var t2 = p2.time();
-            var a = alpha(t1, t2, time);
+            var startSecond = p1.second();
+            var endSecond = p2.second();
+            var a = alpha(startSecond, endSecond, second);
 
-            return bezier(
-                a,
-                p1.vector(lerp(t1, t2, a)),
+            var p1b = p1.bezier();
+            var p2b = p2.bezier();
+
+            float xrt = p1b.x().rightTime(), xrv = p1b.x().rightValue(), xlt = p2b.x().leftTime(), xlv = p2b.x().leftValue();
+            float yrt = p1b.y().rightTime(), yrv = p1b.y().rightValue(), ylt = p2b.y().leftTime(), ylv = p2b.y().leftValue();
+            float zrt = p1b.z().rightTime(), zrv = p1b.z().rightValue(), zlt = p2b.z().leftTime(), zlv = p2b.z().leftValue();
+
+            return KeyframeVector.operate(
+                p1.vector(lerp(startSecond, endSecond, a)),
                 p2.vector(),
-                p1.bezier().rightTime(),
-                p1.bezier().rightValue(),
-                p2.bezier().leftTime(),
-                p2.bezier().leftValue()
+                (x1, x2) -> bezier(a, x1, x2, xrt, xrv, xlt, xlv),
+                (y1, y2) -> bezier(a, y1, y2, yrt, yrv, ylt, ylv),
+                (z1, z2) -> bezier(a, z1, z2, zrt, zrv, zlt, zlv)
             );
         }
     },
@@ -106,8 +113,8 @@ public enum VectorInterpolator {
     STEP {
         @NotNull
         @Override
-        public Vector3f interpolate(@NotNull List<VectorPoint> points, int p2Index, float time) {
-            return (p2Index > 0 ? points.get(p2Index - 1) : points.getFirst()).vector(time);
+        public KeyframeVector interpolate(@NotNull List<KeyframePoint> points, int p2Index, float second) {
+            return (p2Index > 0 ? points.get(p2Index - 1) : points.getFirst()).vector(second);
         }
 
         @Override
@@ -121,11 +128,11 @@ public enum VectorInterpolator {
      * Interpolates vector
      * @param points points
      * @param p2Index p2 index
-     * @param time destination time
+     * @param second the sample time in seconds
      * @return interpolated vector
      */
     @NotNull
-    public abstract Vector3f interpolate(@NotNull List<VectorPoint> points, int p2Index, float time);
+    public abstract KeyframeVector interpolate(@NotNull List<KeyframePoint> points, int p2Index, float second);
 
     /**
      * Checks this interpolator is continuous

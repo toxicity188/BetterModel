@@ -1,9 +1,10 @@
-/**
+/*
  * This source file is part of BetterModel.
- * Copyright (c) 2024–2026 toxicity188
+ * Copyright (c) 2025 toxicity188
  * Licensed under the MIT License.
  * See LICENSE.md file for full license text.
  */
+
 package kr.toxicity.model.manager
 
 import kr.toxicity.model.api.event.AnimationSignalEvent
@@ -11,6 +12,7 @@ import kr.toxicity.model.api.manager.ScriptManager
 import kr.toxicity.model.api.pack.PackZipper
 import kr.toxicity.model.api.script.AnimationScript
 import kr.toxicity.model.api.script.ScriptBuilder
+import kr.toxicity.model.api.texture.TextureIdentifier
 import kr.toxicity.model.script.*
 import kr.toxicity.model.util.boneName
 import kr.toxicity.model.util.bonePredicate
@@ -72,6 +74,16 @@ object ScriptManagerImpl : ScriptManager, GlobalManager {
                 it.metadata.asString("map")
             )
         }
+        addBuilder("texture") {
+            TextureScript(
+                it.metadata.bonePredicate,
+                TextureIdentifier.of(it.metadata.asString("texture") ?: return@addBuilder AnimationScript.EMPTY)
+            )
+        }
+        addBuilder("updatetexture") {
+            val command = UpdateTextureScript.parseCommand(it.metadata.asString("command")) ?: return@addBuilder AnimationScript.EMPTY
+            UpdateTextureScript(it.metadata.bonePredicate, command)
+        }
     }
 
     override fun build(script: String): AnimationScript? = script.toScript()
@@ -91,7 +103,7 @@ object ScriptManagerImpl : ScriptManager, GlobalManager {
                 ScriptMetaDataImpl(it.group("metadata")
                     ?.split(';')
                     ?.associate { pair ->
-                        pair.split('=', limit = 2).let { arr -> arr[0] to arr[1] }
+                        pair.split('=', limit = 2).let { arr -> arr[0] to if (arr.size == 2) arr[1] else "" }
                     }
                     ?: emptyMap()
                 )

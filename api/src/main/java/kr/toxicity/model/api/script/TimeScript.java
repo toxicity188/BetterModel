@@ -1,23 +1,73 @@
-/**
+/*
  * This source file is part of BetterModel.
- * Copyright (c) 2024–2026 toxicity188
+ * Copyright (c) 2025 toxicity188
  * Licensed under the MIT License.
  * See LICENSE.md file for full license text.
  */
+
 package kr.toxicity.model.api.script;
 
 import kr.toxicity.model.api.animation.Timed;
 import kr.toxicity.model.api.tracker.Tracker;
+import kr.toxicity.model.api.util.InterpolationUtil;
+import lombok.Value;
+import lombok.experimental.Accessors;
 import org.jetbrains.annotations.NotNull;
 
 /**
- * Script with time
- * @param time time
- * @param script source script
+ * A script with a relative playback delay.
+ * <pre>{@code
+ * var timed = TimeScript.afterTicks(2, script);
+ * }</pre>
  */
-public record TimeScript(float time, @NotNull AnimationScript script) implements AnimationScript, Timed {
+@Value
+@Accessors(fluent = true)
+public class TimeScript implements AnimationScript, Timed {
 
-    public static final TimeScript EMPTY = AnimationScript.EMPTY.time(0);
+    /**
+     * An empty script with no delay.
+     */
+    public static final TimeScript EMPTY = afterTicks(0, AnimationScript.EMPTY);
+
+    float second;
+    int tick;
+    @NotNull AnimationScript script;
+
+    private TimeScript(float second, int tick, @NotNull AnimationScript script) {
+        this.second = second;
+        this.tick = tick;
+        this.script = script;
+    }
+
+    /**
+     * Preserves the supplied seconds and rounds the playback delay to the nearest tick.
+     * <pre>{@code
+     * var timed = TimeScript.afterSeconds(0.08F, script);
+     * }</pre>
+     *
+     * @param seconds the delay in seconds
+     * @param script the source script
+     * @return the timed script
+     * @since 3.9.0
+     */
+    public static @NotNull TimeScript afterSeconds(float seconds, @NotNull AnimationScript script) {
+        return new TimeScript(seconds, InterpolationUtil.secondsToTicks(seconds), script);
+    }
+
+    /**
+     * Schedules a script after a whole number of Minecraft ticks.
+     * <pre>{@code
+     * var timed = TimeScript.afterTicks(2, script);
+     * }</pre>
+     *
+     * @param ticks the delay in ticks
+     * @param script the source script
+     * @return the timed script
+     * @since 3.9.0
+     */
+    public static @NotNull TimeScript afterTicks(int ticks, @NotNull AnimationScript script) {
+        return new TimeScript(InterpolationUtil.ticksToSeconds(ticks), ticks, script);
+    }
 
     @Override
     public boolean isSync() {
@@ -27,10 +77,5 @@ public record TimeScript(float time, @NotNull AnimationScript script) implements
     @Override
     public void accept(@NotNull Tracker tracker) {
         script.accept(tracker);
-    }
-
-    public @NotNull TimeScript time(float newTime) {
-        if (time == newTime) return this;
-        return new TimeScript(newTime, script);
     }
 }
