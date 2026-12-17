@@ -7,21 +7,21 @@
 
 package kr.toxicity.model.api.animation;
 
-import it.unimi.dsi.fastutil.floats.FloatSortedSet;
 import kr.toxicity.model.api.animation.keyframe.KeyframeOperator;
 import kr.toxicity.model.api.animation.keyframe.KeyframePoint;
 import kr.toxicity.model.api.animation.keyframe.KeyframeRuntimeContext;
 import kr.toxicity.model.api.animation.keyframe.KeyframeTimeline;
 import kr.toxicity.model.api.bone.BoneMovement;
 import kr.toxicity.model.api.util.MathUtil;
+import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.Contract;
-import org.jetbrains.annotations.Nullable;
 
 import java.util.Arrays;
 import java.util.List;
 import java.util.stream.IntStream;
 
-import static kr.toxicity.model.api.util.InterpolationUtil.*;
+import static kr.toxicity.model.api.util.InterpolationUtil.interpolatorFor;
+import static kr.toxicity.model.api.util.InterpolationUtil.ticksToSeconds;
 
 /**
  * Stores the ordered animation progresses for a keyframe timeline.
@@ -39,43 +39,8 @@ public record AnimationKeyframe(
 ) implements TimedStorage<AnimationProgress> {
 
     /**
-     * Builds a timeline by sampling the transform channels at the supplied points.
-     * Each frame stores the time elapsed since the previous sample, starting at zero seconds.
-     * A discontinuity reported by any channel marks the frame to skip display interpolation.
-     * <pre>{@code
-     * var timeline = AnimationKeyframe.buildSeconds(position, rotation, scale, rotationGlobal, sampleSeconds);
-     * }</pre>
-     *
-     * @param position position keyframe points
-     * @param rotation rotation keyframe points
-     * @param scale scale keyframe points
-     * @param rotationGlobal whether rotation is global
-     * @param sampleSeconds sorted sample times in seconds
-     * @return the sampled animation keyframe
-     * @since 3.9.0
-     */
-    public static AnimationKeyframe buildSeconds(
-        List<KeyframePoint> position,
-        List<KeyframePoint> rotation,
-        List<KeyframePoint> scale,
-        boolean rotationGlobal,
-        FloatSortedSet sampleSeconds
-    ) {
-        var builder = new Builder(sampleSeconds.size(), position, rotation, scale);
-        var delaySeconds = new float[sampleSeconds.size()];
-        var previousSecond = 0F;
-        var iterator = sampleSeconds.iterator();
-        for (int i = 0; i < delaySeconds.length; i++) {
-            var second = iterator.nextFloat();
-            delaySeconds[i] = second - previousSecond;
-            builder.write(second, secondsToTicks(delaySeconds[i]));
-            previousSecond = second;
-        }
-        return builder.build(rotationGlobal, delaySeconds);
-    }
-
-    /**
      * Samples the transform channels at absolute Minecraft ticks and stores relative delays in ticks.
+     * A discontinuity reported by any channel marks the frame to skip display interpolation.
      * <pre>{@code
      * var timeline = AnimationKeyframe.buildTicks(position, rotation, scale, false, new int[]{0, 5, 10});
      * }</pre>
@@ -88,6 +53,7 @@ public record AnimationKeyframe(
      * @return the sampled animation keyframe
      * @since 3.9.0
      */
+    @ApiStatus.Internal
     public static AnimationKeyframe buildTicks(
         List<KeyframePoint> position,
         List<KeyframePoint> rotation,
@@ -95,75 +61,48 @@ public record AnimationKeyframe(
         boolean rotationGlobal,
         int[] ticks
     ) {
-        var builder = new Builder(ticks.length, position, rotation, scale);
+        var size = ticks.length;
+        var delayTicks = new int[size];
+        var skipInterpolation = new boolean[size];
+        var positionSampler = interpolatorFor(position);
+        var rotationSampler = interpolatorFor(rotation);
+        var scaleSampler = interpolatorFor(scale);
+        var positions = channel(size, position);
+        var rotations = channel(size, rotation);
+        var scales = channel(size, scale);
+
         var previousTick = 0;
-        for (int tick : ticks) {
-            builder.write(ticksToSeconds(tick), tick - previousTick);
-            previousTick = tick;
-        }
-        return builder.build(rotationGlobal, null);
-    }
-
-    private static final class Builder {
-        final boolean[] skipInterpolation;
-        final int[] delayTicks;
-        final VectorPointBuilder positionSampler;
-        final VectorPointBuilder rotationSampler;
-        final VectorPointBuilder scaleSampler;
-        final KeyframeTimeline.Builder position;
-        final KeyframeTimeline.Builder rotation;
-        final KeyframeTimeline.Builder scale;
-
-        int index;
-
-        Builder(
-            int size,
-            List<KeyframePoint> positions,
-            List<KeyframePoint> rotations,
-            List<KeyframePoint> scales
-        ) {
-            delayTicks = new int[size];
-            skipInterpolation = new boolean[size];
-            positionSampler = interpolatorFor(positions);
-            rotationSampler = interpolatorFor(rotations);
-            scaleSampler = interpolatorFor(scales);
-            position = channel(size, positions);
-            rotation = channel(size, rotations);
-            scale = channel(size, scales);
-        }
-
-        private static KeyframeTimeline.Builder channel(int size, List<KeyframePoint> points) {
-            return points.stream().allMatch(KeyframePoint::isConstant)
-                ? KeyframeTimeline.constantBuilder(size)
-                : KeyframeTimeline.runtimeBuilder(size);
-        }
-
-        void write(float second, int intervalTicks) {
+        for (int i = 0; i < size; i++) {
+            var tick = ticks[i];
+            var second = ticksToSeconds(tick);
             var pos = positionSampler.build(second);
             var rot = rotationSampler.build(second);
             var scl = scaleSampler.build(second);
-            position.append(pos.vector());
-            rotation.append(rot.vector());
-            scale.append(scl.vector());
-            delayTicks[index] = intervalTicks;
-            skipInterpolation[index] = pos.skipInterpolation() || rot.skipInterpolation() || scl.skipInterpolation();
-            index++;
+            positions.append(pos.vector());
+            rotations.append(rot.vector());
+            scales.append(scl.vector());
+            delayTicks[i] = tick - previousTick;
+            skipInterpolation[i] = pos.skipInterpolation() || rot.skipInterpolation() || scl.skipInterpolation();
+            previousTick = tick;
         }
 
-        AnimationKeyframe build(boolean rotateGlobal, float @Nullable [] delaySeconds) {
-            var data = new ProgressData(
-                position.build(),
-                rotation.build(),
-                scale.build(),
-                delayTicks,
-                delaySeconds,
-                skipInterpolation,
-                rotateGlobal
-            );
-            return new AnimationKeyframe(IntStream.range(0, delayTicks.length)
-                .mapToObj(i -> data.isZero(i) ? data.empty(i) : new ArrayProgress(data, i))
-                .toArray(AnimationProgress[]::new));
-        }
+        var data = new ProgressData(
+            positions.build(),
+            rotations.build(),
+            scales.build(),
+            delayTicks,
+            skipInterpolation,
+            rotationGlobal
+        );
+        return new AnimationKeyframe(IntStream.range(0, size)
+            .mapToObj(i -> data.isZero(i) ? data.empty(i) : new ArrayProgress(data, i))
+            .toArray(AnimationProgress[]::new));
+    }
+
+    private static KeyframeTimeline.Builder channel(int size, List<KeyframePoint> points) {
+        return points.stream().allMatch(KeyframePoint::isConstant)
+            ? KeyframeTimeline.constantBuilder(size)
+            : KeyframeTimeline.runtimeBuilder(size);
     }
 
     private record ProgressData(
@@ -171,14 +110,11 @@ public record AnimationKeyframe(
         KeyframeTimeline rotation,
         KeyframeTimeline scale,
         int[] delayTicks,
-        float @Nullable [] delaySeconds,
         boolean[] skipInterpolation,
         boolean rotateGlobal
     ) {
         AnimationProgress empty(int index) {
-            return delaySeconds == null
-                ? AnimationProgress.emptyTicks(delayTicks[index], skipInterpolation[index], rotateGlobal)
-                : AnimationProgress.emptySeconds(delaySeconds[index], skipInterpolation[index], rotateGlobal);
+            return AnimationProgress.emptyTicks(delayTicks[index], skipInterpolation[index], rotateGlobal);
         }
 
         boolean isZero(int index) {
@@ -206,13 +142,12 @@ public record AnimationKeyframe(
 
         @Override
         public AnimationProgress toEmpty() {
-            if (data.delaySeconds != null) return AnimationProgress.super.toEmpty();
             return tick() <= 0 ? EMPTY : data.empty(index);
         }
 
         @Override
         public float second() {
-            return data.delaySeconds == null ? ticksToSeconds(tick()) : data.delaySeconds[index];
+            return ticksToSeconds(tick());
         }
 
         @Override

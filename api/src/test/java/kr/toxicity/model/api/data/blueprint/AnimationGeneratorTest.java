@@ -60,17 +60,6 @@ class AnimationGeneratorTest {
     }
 
     @Test
-    void keepsOffGridSecondsForExplicitSampleTimes() {
-        var samples = new FloatAVLTreeSet(new float[]{0.02F, 0.04F});
-        var frames = AnimationKeyframe.buildSeconds(List.of(), axis(0.1F, 90), List.of(), false, samples);
-        assertEquals(2, frames.size());
-        assertEquals(0.02F, frames.getLast().second());
-        assertEquals(0F, frames.getLast().tickTime());
-        assertEquals(0, frames.getLast().tick());
-        assertEquals(0.02F, frames.toEmpty().getLast().second());
-    }
-
-    @Test
     void separatesNearestTicksFromFlooredStepBoundaries() {
         assertEquals(0, InterpolationUtil.secondsToTicks(Math.nextDown(0.025F)));
         assertEquals(1, InterpolationUtil.secondsToTicks(0.025F));
