@@ -7,8 +7,6 @@
 
 package kr.toxicity.model.api.util.function;
 
-import org.jetbrains.annotations.Contract;
-
 import java.util.function.Function;
 
 /**
@@ -25,11 +23,5 @@ public record FloatConstantFunction<T>(T value) implements FloatFunction<T> {
     @Override
     public <R> FloatFunction<R> map(Function<T, R> mapper) {
         return FloatFunction.of(mapper.apply(value));
-    }
-
-    @Override
-    @Contract("-> this")
-    public FloatFunction<T> memoize() {
-        return this;
     }
 }

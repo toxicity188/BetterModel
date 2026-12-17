@@ -7,8 +7,6 @@
 
 package kr.toxicity.model.api.util.function;
 
-import it.unimi.dsi.fastutil.ints.Int2ReferenceOpenHashMap;
-import kr.toxicity.model.api.util.MathUtil;
 import org.jetbrains.annotations.Contract;
 
 import java.util.Objects;
@@ -47,14 +45,5 @@ public interface FloatFunction<T> {
      */
     default <R> FloatFunction<R> map(Function<T, R> mapper) {
         return f -> mapper.apply(apply(f));
-    }
-
-    /**
-     * Memoize this function
-     * @return memoized function
-     */
-    default FloatFunction<T> memoize() {
-        var map = new Int2ReferenceOpenHashMap<T>();
-        return f -> map.computeIfAbsent(MathUtil.similarHashCode(f), _ -> apply(f));
     }
 }
