@@ -31,7 +31,7 @@ public final class MathUtil {
      * No initializer
      */
     private MathUtil() {
-        throw new RuntimeException();
+        throw new IllegalStateException("Utility class");
     }
 
     /**

@@ -8,6 +8,7 @@
 package kr.toxicity.model.api.data.raw;
 
 import com.google.gson.JsonDeserializer;
+import com.google.gson.JsonParseException;
 import kr.toxicity.model.api.bone.BoneName;
 import kr.toxicity.model.api.data.blueprint.BlueprintElement;
 import org.jetbrains.annotations.ApiStatus;
@@ -51,7 +52,7 @@ public sealed interface ModelOutliner {
                     .toList()
             );
         }
-        else throw new RuntimeException();
+        else throw new JsonParseException("Expected an element reference or a group in the model outliner.");
     };
 
     /**

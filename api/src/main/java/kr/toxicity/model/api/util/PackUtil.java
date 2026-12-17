@@ -20,7 +20,7 @@ public final class PackUtil {
      * No initializer
      */
     private PackUtil() {
-        throw new RuntimeException();
+        throw new IllegalStateException("Utility class");
     }
 
     private static final Pattern REPLACE_SOURCE = Pattern.compile("[^a-z0-9_.]");

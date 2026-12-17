@@ -34,6 +34,7 @@ public interface ScriptManager extends Manager {
      *
      * @param name the name of the parser/builder
      * @param script the script builder instance
+     * @throws IllegalArgumentException if the name does not match {@code [a-z]+}
      * @since 1.15.2
      */
     void addBuilder(String name, ScriptBuilder script);

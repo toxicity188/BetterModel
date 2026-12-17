@@ -33,7 +33,7 @@ public final class EntityUtil {
      * Private initializer to prevent instantiation.
      */
     private EntityUtil() {
-        throw new RuntimeException();
+        throw new IllegalStateException("Utility class");
     }
 
 

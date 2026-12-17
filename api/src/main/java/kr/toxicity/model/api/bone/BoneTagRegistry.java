@@ -8,6 +8,7 @@
 package kr.toxicity.model.api.bone;
 
 import it.unimi.dsi.fastutil.objects.*;
+import kr.toxicity.model.api.exception.DuplicateBoneTagException;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
@@ -34,11 +35,14 @@ public final class BoneTagRegistry {
     /**
      * Adds some tag to this registry
      * @param tag tag
+     * @throws DuplicateBoneTagException if an alias is already registered
      */
     public void addTag(BoneTag tag) {
         BoneTag checkDuplicate;
         for (String s : tag.tags()) {
-            if ((checkDuplicate = byName.put(s, tag)) != null) throw new RuntimeException("Duplicated tags: " + tag.name() + " between " + checkDuplicate.name());
+            if ((checkDuplicate = byName.put(s, tag)) != null) {
+                throw new DuplicateBoneTagException("Duplicated tags: " + tag.name() + " between " + checkDuplicate.name());
+            }
         }
     }
 

@@ -89,7 +89,7 @@ object ScriptManagerImpl : ScriptManager, GlobalManager {
     override fun build(script: String): AnimationScript? = script.toScript()
 
     override fun addBuilder(name: String, script: ScriptBuilder) {
-        if (!validatePattern.matcher(name).find()) throw RuntimeException("name must be in [a-z]")
+        require(validatePattern.matcher(name).find()) { "name must be in [a-z]" }
         scriptMap[name] = script
     }
 

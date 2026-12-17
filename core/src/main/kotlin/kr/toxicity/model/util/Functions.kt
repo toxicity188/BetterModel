@@ -15,7 +15,7 @@ val BYTE_UNIT = BigDecimal("1024.000")
 val COMMA_FORMAT = DecimalFormat("#,###")
 val COMMA_DECIMAL_FORMAT = DecimalFormat("#,###.000")
 
-inline fun <T> T?.ifNull(lazyMessage: () -> String): T & Any = this ?: throw RuntimeException(lazyMessage())
+inline fun <T> T?.ifNull(lazyMessage: () -> String): T & Any = checkNotNull(this, lazyMessage)
 
 fun Number.withComma(): String = COMMA_FORMAT.format(this)
 val String.boneName get() = BoneName.of(this)

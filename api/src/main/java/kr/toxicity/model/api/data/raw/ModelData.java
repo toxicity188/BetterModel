@@ -17,6 +17,7 @@ import kr.toxicity.model.api.data.Float3;
 import kr.toxicity.model.api.data.Float4;
 import kr.toxicity.model.api.data.blueprint.BlueprintAnimation;
 import kr.toxicity.model.api.data.blueprint.ModelBlueprint;
+import kr.toxicity.model.api.exception.UnsupportedModelElementException;
 import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.Nullable;
 
@@ -118,7 +119,7 @@ public record ModelData(
     /**
      * Asserts that the model does not contain any unsupported element types.
      *
-     * @throws RuntimeException if an unsupported element is found
+     * @throws UnsupportedModelElementException if an unsupported element is found
      * @since 1.15.2
      */
     public void assertSupported() {
@@ -126,7 +127,7 @@ public record ModelData(
             .filter(e -> !e.isSupported())
             .findFirst()
             .ifPresent(e -> {
-                throw new RuntimeException("This model file has unsupported element type: " + e.type());
+                throw new UnsupportedModelElementException("This model file has unsupported element type: " + e.type());
             });
     }
 

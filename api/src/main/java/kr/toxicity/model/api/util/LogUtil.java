@@ -30,7 +30,7 @@ public final class LogUtil {
      * No initializer
      */
     private LogUtil() {
-        throw new RuntimeException();
+        throw new IllegalStateException("Utility class");
     }
 
     /**

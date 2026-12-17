@@ -27,7 +27,7 @@ public final class FunctionUtil {
      * No initializer
      */
     private FunctionUtil() {
-        throw new RuntimeException();
+        throw new IllegalStateException("Utility class");
     }
 
     /**

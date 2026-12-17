@@ -12,6 +12,7 @@ import io.github.toxicity188.javamesh.MeshTriangleName;
 import kr.toxicity.model.api.BetterModel;
 import kr.toxicity.model.api.config.PackConfig;
 import kr.toxicity.model.api.data.raw.ModelResolution;
+import kr.toxicity.model.api.exception.PackGenerationException;
 import kr.toxicity.model.api.pack.PackObfuscator;
 import kr.toxicity.model.api.texture.TextureIndexer;
 import kr.toxicity.model.api.util.CollectionUtil;
@@ -148,6 +149,7 @@ public final class BlueprintLoadContext {
      *
      * @param group the group name
      * @return the sanitized or obfuscated pack name according to the current pack configuration
+     * @throws PackGenerationException if the group name cannot be obfuscated
      */
     public String groupJsonName(String group) {
         return groupJsonNameMap.computeIfAbsent(group, g -> {
@@ -176,7 +178,7 @@ public final class BlueprintLoadContext {
         try {
             return new BigInteger(1, MessageDigest.getInstance("MD5").digest(raw.getBytes(StandardCharsets.UTF_8))).toString(36);
         } catch (Exception e) {
-            throw new RuntimeException(e);
+            throw new PackGenerationException("Unable to obfuscate group name: " + raw, e);
         }
     }
 
@@ -262,7 +264,7 @@ public final class BlueprintLoadContext {
                 try (var input = new ByteArrayInputStream(texture.image())) {
                     return image = MeshImage.from(ImageIO.read(input));
                 } catch (IOException e) {
-                    throw new RuntimeException(e);
+                    throw new PackGenerationException("Unable to read texture " + texture.identifier() + " for model " + name, e);
                 }
             }
         }

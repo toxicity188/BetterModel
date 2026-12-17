@@ -7,6 +7,7 @@
 
 package kr.toxicity.model.api.data;
 
+import com.google.gson.JsonParseException;
 import kr.toxicity.model.api.BetterModel;
 import kr.toxicity.model.api.BetterModelConfig;
 import kr.toxicity.model.api.BetterModelEvaluator;
@@ -20,6 +21,9 @@ import kr.toxicity.model.api.data.raw.ModelAnimation;
 import kr.toxicity.model.api.data.raw.ModelData;
 import kr.toxicity.model.api.data.raw.ModelKeyframe;
 import kr.toxicity.model.api.data.raw.ModelLoadResult;
+import kr.toxicity.model.api.exception.ModelParseException;
+import kr.toxicity.model.api.exception.ModelReadException;
+import kr.toxicity.model.api.exception.UnsupportedModelElementException;
 import kr.toxicity.model.api.manager.ModelManager;
 import kr.toxicity.model.api.manager.ScriptManager;
 import kr.toxicity.model.api.platform.PlatformAdapter;
@@ -268,9 +272,48 @@ class ModelAssetTest {
                 super.close();
             }
         });
-        var exception = assertThrows(RuntimeException.class, asset::toResult);
+        var exception = assertThrows(ModelParseException.class, asset::toResult);
+        assertInstanceOf(JsonParseException.class, exception.getCause());
         assertEquals("Unable to parse this json asset: model", exception.getMessage());
         assertTrue(closed.get());
+    }
+
+    @Test
+    void preservesReadFailureWhenOpeningAsset() {
+        var failure = new IOException("Cannot open model");
+        var asset = ModelAsset.of("model", () -> {
+            throw failure;
+        });
+        var exception = assertThrows(ModelReadException.class, asset::toResult);
+        assertSame(failure, exception.getCause());
+        assertTrue(exception.getMessage().contains(asset.name()));
+    }
+
+    @Test
+    void reportsMissingFileAsReadFailure(@TempDir Path directory) {
+        var path = directory.resolve("missing.bbmodel");
+        var exception = assertThrows(ModelReadException.class, () -> ModelAsset.of(path));
+        assertInstanceOf(IOException.class, exception.getCause());
+        assertTrue(exception.getMessage().contains(path.toString()));
+    }
+
+    @Test
+    void reportsMalformedOutlinerAsParseFailure() {
+        var asset = ModelAsset.of("model", """
+            {"outliner":[[]]}
+            """.getBytes(StandardCharsets.UTF_8));
+        var exception = assertThrows(ModelParseException.class, asset::toResult);
+        assertInstanceOf(JsonParseException.class, exception.getCause());
+        assertTrue(exception.getCause().getMessage().contains("outliner"));
+    }
+
+    @Test
+    void distinguishesUnsupportedElementsFromParseFailures() {
+        var asset = ModelAsset.of("model", """
+            {"elements":[{"type":"unknown_element"}]}
+            """.getBytes(StandardCharsets.UTF_8));
+        var exception = assertThrows(UnsupportedModelElementException.class, asset::toResult);
+        assertTrue(exception.getMessage().contains("unknown_element"));
     }
 
     @Test

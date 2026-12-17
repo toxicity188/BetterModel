@@ -9,6 +9,7 @@ package kr.toxicity.model.api;
 
 import kr.toxicity.model.api.data.renderer.ModelRenderer;
 import kr.toxicity.model.api.entity.BaseEntity;
+import kr.toxicity.model.api.exception.BetterModelInitializationException;
 import kr.toxicity.model.api.manager.ModelManager;
 import kr.toxicity.model.api.manager.PlayerManager;
 import kr.toxicity.model.api.nms.NMS;
@@ -48,7 +49,7 @@ public final class BetterModel {
      * Private initializer to prevent instantiation.
      */
     private BetterModel() {
-        throw new RuntimeException();
+        throw new IllegalStateException("Utility class");
     }
 
     /**
@@ -268,13 +269,13 @@ public final class BetterModel {
      * </p>
      *
      * @param instance the platform instance
-     * @throws RuntimeException if an instance is already registered
+     * @throws BetterModelInitializationException if the same instance is already registered
      * @since 1.15.2
      */
     @ApiStatus.Internal
     public static void register(BetterModelPlatform instance) {
         Objects.requireNonNull(instance, "instance cannot be null.");
-        if (BetterModel.instance == instance) throw new RuntimeException("Duplicated instance.");
+        if (BetterModel.instance == instance) throw new BetterModelInitializationException("Duplicated instance.");
         BetterModel.instance = instance;
     }
 }

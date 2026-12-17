@@ -12,6 +12,7 @@ import kr.toxicity.model.api.BetterModel;
 import kr.toxicity.model.api.data.Float3;
 import kr.toxicity.model.api.data.Float4;
 import kr.toxicity.model.api.data.blueprint.BlueprintElement;
+import kr.toxicity.model.api.exception.PackGenerationException;
 import kr.toxicity.model.api.util.json.JsonObjectBuilder;
 
 import javax.imageio.ImageIO;
@@ -40,7 +41,7 @@ record PackBuiltInAssets(
             ImageIO.write(image, "png", output);
             MESH_PIXEL_IMAGE = output.toByteArray();
         } catch (IOException ex) {
-            throw new RuntimeException(ex);
+            throw new PackGenerationException("Unable to encode the built-in mesh texture.", ex);
         }
     }
 

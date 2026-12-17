@@ -375,12 +375,12 @@ public sealed abstract class Tracker implements AutoCloseable permits EntityTrac
      * @param period the positive period in Minecraft ticks
      * @param handler the packet handler
      * @throws NullPointerException if the handler is null
-     * @throws RuntimeException if the period is zero or negative
+     * @throws IllegalArgumentException if the period is zero or negative
      * @since 1.15.2
      */
     public void schedule(long period, Consumer<TrackerBundlerSet> handler) {
         Objects.requireNonNull(handler);
-        if (period <= 0) throw new RuntimeException("period cannot be <= 0");
+        if (period <= 0) throw new IllegalArgumentException("period cannot be <= 0");
         frame(period == 1 ? handler : set -> {
             if (frame % period == 0) handler.accept(set);
         });

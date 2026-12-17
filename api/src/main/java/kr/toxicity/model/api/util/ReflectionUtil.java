@@ -18,7 +18,7 @@ public final class ReflectionUtil {
      * No initializer
      */
     private ReflectionUtil() {
-        throw new RuntimeException();
+        throw new IllegalStateException("Utility class");
     }
 
     /**

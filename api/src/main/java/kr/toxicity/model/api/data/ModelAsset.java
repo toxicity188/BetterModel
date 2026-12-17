@@ -9,6 +9,9 @@ package kr.toxicity.model.api.data;
 
 import kr.toxicity.model.api.BetterModel;
 import kr.toxicity.model.api.data.raw.ModelLoadResult;
+import kr.toxicity.model.api.exception.ModelParseException;
+import kr.toxicity.model.api.exception.ModelReadException;
+import kr.toxicity.model.api.exception.UnsupportedModelElementException;
 import kr.toxicity.model.api.manager.ModelManager;
 import kr.toxicity.model.api.util.PackUtil;
 import org.jetbrains.annotations.ApiStatus;
@@ -177,7 +180,7 @@ public record ModelAsset(
      *
      * @param path the source path
      * @return the created asset
-     * @throws RuntimeException if an I/O error occurs
+     * @throws ModelReadException if the file size cannot be read
      * @since 2.0.0
      */
     @Contract("_ -> new")
@@ -185,7 +188,7 @@ public record ModelAsset(
         try {
             return new ModelAsset(path.toString(), nameWithoutExtension(path.getFileName().toString()), extension(path.getFileName().toString()), Files.size(path), () -> Files.newInputStream(path));
         } catch (IOException e) {
-            throw new RuntimeException(e);
+            throw new ModelReadException("Unable to read the size of model asset: " + path, e);
         }
     }
 
@@ -201,10 +204,13 @@ public record ModelAsset(
 
     /**
      * Loads this asset using its registered extension importer, or the built-in bbmodel importer if none is registered.
+     * Exceptions from a registered importer propagate unchanged.
      * <p>Example: {@code ModelAsset.of(path).toResult()}.</p>
      *
      * @return the result of the load operation
-     * @throws RuntimeException if an I/O or parsing error occurs
+     * @throws ModelReadException if the built-in importer cannot read the asset
+     * @throws ModelParseException if the built-in importer cannot parse the JSON
+     * @throws UnsupportedModelElementException if the built-in importer finds an unsupported element
      * @since 2.0.0
      */
     public ModelLoadResult toResult() {

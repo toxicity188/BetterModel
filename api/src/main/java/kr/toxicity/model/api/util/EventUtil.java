@@ -29,7 +29,7 @@ public final class EventUtil {
      * Private initializer to prevent instantiation.
      */
     private EventUtil() {
-        throw new RuntimeException();
+        throw new IllegalStateException("Utility class");
     }
 
     /**

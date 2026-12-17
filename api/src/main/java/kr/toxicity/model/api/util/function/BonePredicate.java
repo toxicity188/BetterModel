@@ -62,10 +62,10 @@ public interface BonePredicate extends Predicate<RenderedBone> {
      * Matches a bone carrying any of the supplied tags.
      * @param tags one or more tags to test
      * @return a builder that retains the tag array
-     * @throws RuntimeException if no tags are supplied
+     * @throws IllegalArgumentException if no tags are supplied
      */
     static Builder tag(BoneTag... tags) {
-        if (tags.length == 0) throw new RuntimeException("tags cannot be empty.");
+        if (tags.length == 0) throw new IllegalArgumentException("tags cannot be empty.");
         return b -> b.name().tagged(tags);
     }
 

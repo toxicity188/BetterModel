@@ -27,7 +27,7 @@ public final class InterpolationUtil {
      * No initializer
      */
     private InterpolationUtil() {
-        throw new RuntimeException();
+        throw new IllegalStateException("Utility class");
     }
 
     /**

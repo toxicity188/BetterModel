@@ -35,7 +35,7 @@ public final class CollectionUtil {
      * No initializer
      */
     private CollectionUtil() {
-        throw new RuntimeException();
+        throw new IllegalStateException("Utility class");
     }
 
     private static final Collector<JsonElement, JsonArray, JsonArray> JSON_ARRAY_COLLECTOR = Collector.of(
