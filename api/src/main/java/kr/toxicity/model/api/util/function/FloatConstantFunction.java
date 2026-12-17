@@ -7,7 +7,7 @@
 
 package kr.toxicity.model.api.util.function;
 
-import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Contract;
 
 import java.util.function.Function;
 
@@ -16,19 +16,20 @@ import java.util.function.Function;
  * @param value value
  * @param <T> type
  */
-public record FloatConstantFunction<T>(@NotNull T value) implements FloatFunction<T> {
+public record FloatConstantFunction<T>(T value) implements FloatFunction<T> {
     @Override
-    public @NotNull T apply(float value) {
+    public T apply(float value) {
         return this.value;
     }
 
     @Override
-    public @NotNull <R> FloatFunction<R> map(@NotNull Function<T, R> mapper) {
+    public <R> FloatFunction<R> map(Function<T, R> mapper) {
         return FloatFunction.of(mapper.apply(value));
     }
 
     @Override
-    public @NotNull FloatFunction<T> memoize() {
+    @Contract("-> this")
+    public FloatFunction<T> memoize() {
         return this;
     }
 }

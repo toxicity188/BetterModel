@@ -14,7 +14,7 @@ import kr.toxicity.model.api.animation.keyframe.KeyframeRuntimeContext;
 import kr.toxicity.model.api.animation.keyframe.KeyframeTimeline;
 import kr.toxicity.model.api.bone.BoneMovement;
 import kr.toxicity.model.api.util.MathUtil;
-import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Contract;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.Arrays;
@@ -35,7 +35,7 @@ import static kr.toxicity.model.api.util.InterpolationUtil.*;
  * @since 3.7.0
  */
 public record AnimationKeyframe(
-    @NotNull AnimationProgress[] progresses
+    AnimationProgress[] progresses
 ) implements TimedStorage<AnimationProgress> {
 
     /**
@@ -54,13 +54,12 @@ public record AnimationKeyframe(
      * @return the sampled animation keyframe
      * @since 3.9.0
      */
-    @NotNull
     public static AnimationKeyframe buildSeconds(
-        @NotNull List<KeyframePoint> position,
-        @NotNull List<KeyframePoint> rotation,
-        @NotNull List<KeyframePoint> scale,
+        List<KeyframePoint> position,
+        List<KeyframePoint> rotation,
+        List<KeyframePoint> scale,
         boolean rotationGlobal,
-        @NotNull FloatSortedSet sampleSeconds
+        FloatSortedSet sampleSeconds
     ) {
         var builder = new Builder(sampleSeconds.size(), position, rotation, scale);
         var delaySeconds = new float[sampleSeconds.size()];
@@ -89,12 +88,12 @@ public record AnimationKeyframe(
      * @return the sampled animation keyframe
      * @since 3.9.0
      */
-    public static @NotNull AnimationKeyframe buildTicks(
-        @NotNull List<KeyframePoint> position,
-        @NotNull List<KeyframePoint> rotation,
-        @NotNull List<KeyframePoint> scale,
+    public static AnimationKeyframe buildTicks(
+        List<KeyframePoint> position,
+        List<KeyframePoint> rotation,
+        List<KeyframePoint> scale,
         boolean rotationGlobal,
-        int @NotNull [] ticks
+        int[] ticks
     ) {
         var builder = new Builder(ticks.length, position, rotation, scale);
         var previousTick = 0;
@@ -119,9 +118,9 @@ public record AnimationKeyframe(
 
         Builder(
             int size,
-            @NotNull List<KeyframePoint> positions,
-            @NotNull List<KeyframePoint> rotations,
-            @NotNull List<KeyframePoint> scales
+            List<KeyframePoint> positions,
+            List<KeyframePoint> rotations,
+            List<KeyframePoint> scales
         ) {
             delayTicks = new int[size];
             skipInterpolation = new boolean[size];
@@ -133,7 +132,7 @@ public record AnimationKeyframe(
             scale = channel(size, scales);
         }
 
-        private static @NotNull KeyframeTimeline.Builder channel(int size, @NotNull List<KeyframePoint> points) {
+        private static KeyframeTimeline.Builder channel(int size, List<KeyframePoint> points) {
             return points.stream().allMatch(KeyframePoint::isConstant)
                 ? KeyframeTimeline.constantBuilder(size)
                 : KeyframeTimeline.runtimeBuilder(size);
@@ -151,7 +150,7 @@ public record AnimationKeyframe(
             index++;
         }
 
-        @NotNull AnimationKeyframe build(boolean rotateGlobal, float @Nullable [] delaySeconds) {
+        AnimationKeyframe build(boolean rotateGlobal, float @Nullable [] delaySeconds) {
             var data = new ProgressData(
                 position.build(),
                 rotation.build(),
@@ -168,15 +167,15 @@ public record AnimationKeyframe(
     }
 
     private record ProgressData(
-        @NotNull KeyframeTimeline position,
-        @NotNull KeyframeTimeline rotation,
-        @NotNull KeyframeTimeline scale,
-        int @NotNull [] delayTicks,
+        KeyframeTimeline position,
+        KeyframeTimeline rotation,
+        KeyframeTimeline scale,
+        int[] delayTicks,
         float @Nullable [] delaySeconds,
         boolean[] skipInterpolation,
         boolean rotateGlobal
     ) {
-        @NotNull AnimationProgress empty(int index) {
+        AnimationProgress empty(int index) {
             return delaySeconds == null
                 ? AnimationProgress.emptyTicks(delayTicks[index], skipInterpolation[index], rotateGlobal)
                 : AnimationProgress.emptySeconds(delaySeconds[index], skipInterpolation[index], rotateGlobal);
@@ -187,10 +186,11 @@ public record AnimationKeyframe(
         }
     }
 
-    private record ArrayProgress(@NotNull ProgressData data, int index) implements AnimationProgress {
+    private record ArrayProgress(ProgressData data, int index) implements AnimationProgress {
 
         @Override
-        public @NotNull BoneMovement animate(@NotNull KeyframeRuntimeContext context, @NotNull BoneMovement movement, @NotNull BoneMovement dest) {
+        @Contract("_, _, _ -> param3")
+        public BoneMovement animate(KeyframeRuntimeContext context, BoneMovement movement, BoneMovement dest) {
 
             var destPos = movement.position().get(dest.position());
             var destScl = movement.scale().get(dest.scale());
@@ -205,7 +205,7 @@ public record AnimationKeyframe(
         }
 
         @Override
-        public @NotNull AnimationProgress toEmpty() {
+        public AnimationProgress toEmpty() {
             if (data.delaySeconds != null) return AnimationProgress.super.toEmpty();
             return tick() <= 0 ? EMPTY : data.empty(index);
         }
@@ -239,7 +239,7 @@ public record AnimationKeyframe(
      * @throws IndexOutOfBoundsException if the index is outside the timeline
      */
     @Override
-    public @NotNull AnimationProgress get(int i) {
+    public AnimationProgress get(int i) {
         return progresses[i];
     }
 
@@ -250,7 +250,7 @@ public record AnimationKeyframe(
      * @throws IndexOutOfBoundsException if the timeline is empty
      */
     @Override
-    public @NotNull AnimationProgress getLast() {
+    public AnimationProgress getLast() {
         return get(progresses.length - 1);
     }
 
@@ -270,7 +270,7 @@ public record AnimationKeyframe(
      * @return the empty progress timeline
      * @since 3.7.0
      */
-    public @NotNull TimedStorage<AnimationProgress> toEmpty() {
+    public TimedStorage<AnimationProgress> toEmpty() {
         return TimedStorage.listOf(Arrays.stream(progresses)
             .map(AnimationProgress::toEmpty)
             .toList());

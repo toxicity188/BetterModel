@@ -9,7 +9,6 @@ package kr.toxicity.model.api.animation.keyframe;
 
 import kr.toxicity.model.api.util.MathUtil;
 import kr.toxicity.model.api.util.function.Float2FloatFunction;
-import org.jetbrains.annotations.NotNull;
 
 /**
  * A compiled scalar keyframe value that can be evaluated with a runtime context.
@@ -45,7 +44,7 @@ public interface Keyframe {
      * @throws RuntimeException if runtime evaluation fails
      * @since 3.7.0
      */
-    float eval(@NotNull KeyframeRuntimeContext context);
+    float eval(KeyframeRuntimeContext context);
 
     /**
      * Reports whether evaluation is independent of the runtime context.
@@ -84,7 +83,7 @@ public interface Keyframe {
      * @throws RuntimeException if mapping a constant and the transformation throws
      * @since 3.7.0
      */
-    default @NotNull Keyframe map(@NotNull Float2FloatFunction function) {
+    default Keyframe map(Float2FloatFunction function) {
         return function == Float2FloatFunction.NONE ? this : ctx -> function.applyAsFloat(eval(ctx));
     }
 
@@ -99,7 +98,7 @@ public interface Keyframe {
      * @return this keyframe for the shared {@link #ONE}, or the weighted keyframe
      * @since 3.7.0
      */
-    default @NotNull Keyframe weight(@NotNull Keyframe keyframe) {
+    default Keyframe weight(Keyframe keyframe) {
         return keyframe == ONE ? this : ctx -> eval(ctx) * keyframe.eval(ctx);
     }
 
@@ -113,7 +112,7 @@ public interface Keyframe {
      * @return the shared zero or one if the value is approximately zero or one, respectively; otherwise a constant keyframe
      * @since 3.7.0
      */
-    static @NotNull Keyframe of(float value) {
+    static Keyframe of(float value) {
         if (MathUtil.isSimilar(value, 0F)) return ZERO;
         if (MathUtil.isSimilar(value, 1F)) return ONE;
         return new Constant(value);
@@ -133,7 +132,7 @@ public interface Keyframe {
      * @throws RuntimeException if all operands are constants and the operator throws
      * @since 3.7.0
      */
-    static @NotNull Keyframe operate(@NotNull Keyframe p0, @NotNull Keyframe p1, @NotNull Keyframe.Operator2 operator) {
+    static Keyframe operate(Keyframe p0, Keyframe p1, Keyframe.Operator2 operator) {
         return p0 instanceof Constant(float c0)
             && p1 instanceof Constant(float c1)
             ? of(operator.operate(c0, c1))
@@ -156,7 +155,7 @@ public interface Keyframe {
      * @throws RuntimeException if all operands are constants and the operator throws
      * @since 3.7.0
      */
-    static @NotNull Keyframe operate(@NotNull Keyframe p0, @NotNull Keyframe p1, @NotNull Keyframe p2, @NotNull Keyframe p3, @NotNull Keyframe.Operator4 operator) {
+    static Keyframe operate(Keyframe p0, Keyframe p1, Keyframe p2, Keyframe p3, Keyframe.Operator4 operator) {
         return p0 instanceof Constant(float c0)
             && p1 instanceof Constant(float c1)
             && p2 instanceof Constant(float c2)
@@ -176,7 +175,7 @@ public interface Keyframe {
      */
     record Constant(float value) implements Keyframe {
         @Override
-        public float eval(@NotNull KeyframeRuntimeContext context) {
+        public float eval(KeyframeRuntimeContext context) {
             return value;
         }
 
@@ -186,12 +185,12 @@ public interface Keyframe {
         }
 
         @Override
-        public @NotNull Keyframe map(@NotNull Float2FloatFunction function) {
+        public Keyframe map(Float2FloatFunction function) {
             return function == Float2FloatFunction.NONE ? this : of(function.applyAsFloat(value));
         }
 
         @Override
-        public @NotNull Keyframe weight(@NotNull Keyframe keyframe) {
+        public Keyframe weight(Keyframe keyframe) {
             if (keyframe == ONE) return this;
             if (keyframe instanceof Constant(float weightValue)) return of(value * weightValue);
             return ctx -> value * keyframe.eval(ctx);

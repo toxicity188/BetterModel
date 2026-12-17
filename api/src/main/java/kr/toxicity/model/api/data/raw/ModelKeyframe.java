@@ -16,7 +16,6 @@ import kr.toxicity.model.api.animation.keyframe.KeyframeVector;
 import kr.toxicity.model.api.data.Float3;
 import kr.toxicity.model.api.util.interpolator.VectorInterpolator;
 import org.jetbrains.annotations.ApiStatus;
-import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Vector3f;
 
@@ -44,7 +43,7 @@ import java.util.function.Function;
 @ApiStatus.Internal
 public record ModelKeyframe(
     @Nullable KeyframeChannel channel,
-    @SerializedName("data_points") @NotNull List<ModelDatapoint> dataPoints,
+    @SerializedName("data_points") List<ModelDatapoint> dataPoints,
     @SerializedName("bezier_left_time") @Nullable Float3 bezierLeftTime,
     @SerializedName("bezier_left_value") @Nullable Float3 bezierLeftValue,
     @SerializedName("bezier_right_time") @Nullable Float3 bezierRightTime,
@@ -70,7 +69,7 @@ public record ModelKeyframe(
      * @throws java.util.NoSuchElementException if the list is empty
      * @since 1.15.2
      */
-    public @NotNull ModelDatapoint point() {
+    public ModelDatapoint point() {
         return dataPoints.getFirst();
     }
 
@@ -90,7 +89,7 @@ public record ModelKeyframe(
      * @see #point(ModelAnimation.AnimationContext, KeyframeAxis, Function)
      * @since 3.7.0
      */
-    public @NotNull KeyframePoint point(@NotNull ModelAnimation.AnimationContext context, @NotNull KeyframeAxis axis) {
+    public KeyframePoint point(ModelAnimation.AnimationContext context, KeyframeAxis axis) {
         return point(context, axis, axis);
     }
 
@@ -113,7 +112,7 @@ public record ModelKeyframe(
      * @throws java.util.NoSuchElementException if this keyframe has no data points
      * @since 3.9.0
      */
-    public @NotNull KeyframePoint point(@NotNull ModelAnimation.AnimationContext context, @NotNull KeyframeAxis axis, @NotNull Function<Vector3f, Vector3f> bezier) {
+    public KeyframePoint point(ModelAnimation.AnimationContext context, KeyframeAxis axis, Function<Vector3f, Vector3f> bezier) {
         var model = context.model();
         var blendWeight = context.blendWeight();
         var vec = point().toVector(model);
@@ -139,7 +138,7 @@ public record ModelKeyframe(
      * @since 1.15.2
      */
     @Override
-    public @NotNull VectorInterpolator interpolation() {
+    public VectorInterpolator interpolation() {
         return interpolation != null ? interpolation : VectorInterpolator.LINEAR;
     }
 
@@ -150,7 +149,7 @@ public record ModelKeyframe(
      * @since 1.15.2
      */
     @Override
-    public @NotNull KeyframeChannel channel() {
+    public KeyframeChannel channel() {
         return channel != null ? channel : KeyframeChannel.NOT_FOUND;
     }
 }

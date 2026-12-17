@@ -8,7 +8,6 @@
 package kr.toxicity.model.api.config;
 
 import lombok.RequiredArgsConstructor;
-import org.jetbrains.annotations.NotNull;
 
 import java.util.Arrays;
 import java.util.Collections;
@@ -21,7 +20,7 @@ import java.util.stream.Collectors;
  * Indicator config
  * @param options options (retained by reference)
  */
-public record IndicatorConfig(@NotNull Set<IndicatorOption> options) {
+public record IndicatorConfig(Set<IndicatorOption> options) {
     /**
      * Indicator option
      */
@@ -45,7 +44,7 @@ public record IndicatorConfig(@NotNull Set<IndicatorOption> options) {
      * @param predicate predicate
      * @return config
      */
-    public static @NotNull IndicatorConfig from(@NotNull Predicate<String> predicate) {
+    public static IndicatorConfig from(Predicate<String> predicate) {
         return new IndicatorConfig(Collections.unmodifiableSet(Arrays.stream(IndicatorOption.values())
             .filter(o -> predicate.test(o.config))
             .collect(Collectors.toCollection(() -> EnumSet.noneOf(IndicatorOption.class)))));

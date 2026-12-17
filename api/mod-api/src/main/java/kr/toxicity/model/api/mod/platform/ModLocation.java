@@ -17,7 +17,6 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.Contract;
-import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -51,7 +50,8 @@ public record ModLocation(@Nullable Level level, double x, double y, double z, f
      * @return the instance
      * @since 2.0.0
      */
-    public static @NotNull ModLocation of(@Nullable Level level, double x, double y, double z, float pitch, float yaw) {
+    @Contract(value = "_, _, _, _, _, _ -> new", pure = true)
+    public static ModLocation of(@Nullable Level level, double x, double y, double z, float pitch, float yaw) {
         return new ModLocation(
             level,
             x,
@@ -72,7 +72,8 @@ public record ModLocation(@Nullable Level level, double x, double y, double z, f
      * @return the instance
      * @since 2.0.0
      */
-    public static @NotNull ModLocation of(@Nullable Level level, double x, double y, double z) {
+    @Contract(value = "_, _, _, _ -> new", pure = true)
+    public static ModLocation of(@Nullable Level level, double x, double y, double z) {
         return new ModLocation(
             level,
             x,
@@ -93,7 +94,8 @@ public record ModLocation(@Nullable Level level, double x, double y, double z, f
      * @return the instance
      * @since 2.0.0
      */
-    public static @NotNull ModLocation of(@Nullable Level level, @NotNull Vec3 position, float pitch, float yaw) {
+    @Contract(value = "_, _, _, _ -> new", pure = true)
+    public static ModLocation of(@Nullable Level level, Vec3 position, float pitch, float yaw) {
         return new ModLocation(
             level,
             position.x,
@@ -112,7 +114,8 @@ public record ModLocation(@Nullable Level level, double x, double y, double z, f
      * @return the instance
      * @since 2.0.0
      */
-    public static @NotNull ModLocation of(@Nullable Level level, @NotNull Vec3 position) {
+    @Contract(value = "_, _ -> new", pure = true)
+    public static ModLocation of(@Nullable Level level, Vec3 position) {
         return new ModLocation(
             level,
             position.x,
@@ -130,7 +133,8 @@ public record ModLocation(@Nullable Level level, double x, double y, double z, f
      * @return the location
      * @since 2.0.0
      */
-    public static @NotNull ModLocation of(@NotNull Entity entity) {
+    @Contract("_ -> new")
+    public static ModLocation of(Entity entity) {
         return new ModLocation(
             entity.level(),
             entity.getX(),
@@ -148,7 +152,8 @@ public record ModLocation(@Nullable Level level, double x, double y, double z, f
      * @return the eye location
      * @since 2.0.0
      */
-    public static @NotNull ModLocation ofEye(@NotNull Entity entity) {
+    @Contract("_ -> new")
+    public static ModLocation ofEye(Entity entity) {
         return new ModLocation(
             entity.level(),
             entity.getX(),
@@ -165,7 +170,7 @@ public record ModLocation(@Nullable Level level, double x, double y, double z, f
      * @throws IllegalStateException if this location has no level
      */
     @Override
-    public @NotNull PlatformWorld world() {
+    public PlatformWorld world() {
         if (level == null) {
             throw new IllegalStateException("level is not set");
         }
@@ -175,7 +180,7 @@ public record ModLocation(@Nullable Level level, double x, double y, double z, f
 
     @Override
     @Contract(value = "_, _, _ -> new", pure = true)
-    public @NotNull PlatformLocation add(double x, double y, double z) {
+    public PlatformLocation add(double x, double y, double z) {
         return new ModLocation(
             this.level,
             this.x + x,
@@ -187,16 +192,16 @@ public record ModLocation(@Nullable Level level, double x, double y, double z, f
     }
 
     @Override
-    public @Nullable ModelTask task(@NotNull Runnable runnable) {
+    public @Nullable ModelTask task(Runnable runnable) {
         return scheduler().task(runnable);
     }
 
     @Override
-    public @Nullable ModelTask taskLater(long delay, @NotNull Runnable runnable) {
+    public @Nullable ModelTask taskLater(long delay, Runnable runnable) {
         return scheduler().taskLater(delay, runnable);
     }
 
-    private @NotNull ModModelScheduler scheduler() {
+    private ModModelScheduler scheduler() {
         return BetterModelMod.platform().scheduler();
     }
 }

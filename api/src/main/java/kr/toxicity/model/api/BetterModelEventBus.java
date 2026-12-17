@@ -11,7 +11,6 @@ import kr.toxicity.model.api.event.ModelEvent;
 import kr.toxicity.model.api.event.ModelEventApplication;
 import kr.toxicity.model.api.event.ModelEventListener;
 import lombok.RequiredArgsConstructor;
-import org.jetbrains.annotations.NotNull;
 
 import java.util.function.Consumer;
 import java.util.function.Supplier;
@@ -46,8 +45,7 @@ public interface BetterModelEventBus {
      * if the application is disabled
      * @since 2.0.0
      */
-    @NotNull
-    <T extends ModelEvent> ModelEventListener subscribe(@NotNull ModelEventApplication application, @NotNull Class<T> eventClass, @NotNull Consumer<T> consumer);
+    <T extends ModelEvent> ModelEventListener subscribe(ModelEventApplication application, Class<T> eventClass, Consumer<T> consumer);
 
     /**
      * Publishes an event to all registered subscribers.
@@ -62,7 +60,7 @@ public interface BetterModelEventBus {
      * @return the result of the event call
      * @since 2.0.0
      */
-    <T extends ModelEvent> @NotNull Result call(@NotNull Class<? extends T> eventClass, @NotNull Supplier<T> eventSupplier);
+    <T extends ModelEvent> Result call(Class<? extends T> eventClass, Supplier<T> eventSupplier);
 
     /**
      * Publishes an event to all registered subscribers.
@@ -71,7 +69,7 @@ public interface BetterModelEventBus {
      * @return the result of the event call
      * @since 2.0.0
      */
-    default @NotNull Result call(@NotNull ModelEvent event) {
+    default Result call(ModelEvent event) {
         return call(event.getClass(), () -> event);
     }
 

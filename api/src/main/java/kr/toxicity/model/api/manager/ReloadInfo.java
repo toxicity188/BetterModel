@@ -9,7 +9,7 @@ package kr.toxicity.model.api.manager;
 
 import lombok.Builder;
 import net.kyori.adventure.audience.Audience;
-import org.jetbrains.annotations.NotNull;
+import org.jspecify.annotations.NonNull;
 
 /**
  * Represents the context for a platform reload operation.
@@ -18,11 +18,11 @@ import org.jetbrains.annotations.NotNull;
  * </p>
  *
  * @param skipConfig whether to skip reloading the main configuration file
- * @param sender the command sender who initiated the reload
+ * @param sender the command sender who initiated the reload, or {@link Audience#empty()} for a silent reload
  * @since 1.15.2
  */
 @Builder
-public record ReloadInfo(boolean skipConfig, @NotNull Audience sender) {
+public record ReloadInfo(boolean skipConfig, @NonNull Audience sender) {
     /**
      * The default reload info, representing a standard reload initiated from the console.
      * @since 1.15.2

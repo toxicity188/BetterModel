@@ -9,7 +9,6 @@ package kr.toxicity.model.api.event.hitbox;
 
 import kr.toxicity.model.api.event.ModelEvent;
 import kr.toxicity.model.api.nms.HitBox;
-import org.jetbrains.annotations.NotNull;
 
 /**
  * Base contract for events associated with a {@link HitBox}.
@@ -24,6 +23,6 @@ public interface HitBoxEvent extends ModelEvent {
      * @return target hitbox
      * @since 2.1.0
      */
-    @NotNull HitBox getHitBox();
+    HitBox getHitBox();
 }
 

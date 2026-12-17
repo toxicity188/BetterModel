@@ -7,8 +7,6 @@
 
 package kr.toxicity.model.api.util.collection;
 
-import org.jetbrains.annotations.ApiStatus;
-import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Unmodifiable;
 
 import java.util.*;
@@ -22,7 +20,6 @@ import java.util.stream.Stream;
  * @param <E> the element type
  */
 @Unmodifiable
-@ApiStatus.Internal
 public final class SingletonSequencedSet<E> extends AbstractSet<E> implements SequencedSet<E> {
 
     private final E element;
@@ -35,11 +32,11 @@ public final class SingletonSequencedSet<E> extends AbstractSet<E> implements Se
      * @param <E> the element type
      * @return the singleton set
      */
-    public static <E> @NotNull SingletonSequencedSet<E> of(@NotNull E element) {
+    public static <E> SingletonSequencedSet<E> of(E element) {
         return new SingletonSequencedSet<>(element);
     }
 
-    private SingletonSequencedSet(@NotNull E element) {
+    private SingletonSequencedSet(E element) {
         this.element = element;
         this.delegate = Collections.singleton(element);
     }
@@ -52,7 +49,6 @@ public final class SingletonSequencedSet<E> extends AbstractSet<E> implements Se
         return element.equals(o);
     }
 
-    @NotNull
     public Iterator<E> iterator() {
         return delegate.iterator();
     }
@@ -60,7 +56,6 @@ public final class SingletonSequencedSet<E> extends AbstractSet<E> implements Se
 
     // Override default methods for Collection
     @Override
-    @NotNull
     public Spliterator<E> spliterator() {
         return delegate.spliterator();
     }
@@ -71,17 +66,17 @@ public final class SingletonSequencedSet<E> extends AbstractSet<E> implements Se
     }
 
     @Override
-    public boolean removeIf(@NotNull Predicate<? super E> filter) {
+    public boolean removeIf(Predicate<? super E> filter) {
         throw new UnsupportedOperationException();
     }
 
     @Override
-    public @NotNull Stream<E> stream() {
+    public Stream<E> stream() {
         return Stream.of(element);
     }
 
     @Override
-    public @NotNull Stream<E> parallelStream() {
+    public Stream<E> parallelStream() {
         return stream();
     }
 
@@ -107,7 +102,6 @@ public final class SingletonSequencedSet<E> extends AbstractSet<E> implements Se
     }
 
     @Override
-    @NotNull
     @Unmodifiable
     public SequencedSet<E> reversed() {
         return this;

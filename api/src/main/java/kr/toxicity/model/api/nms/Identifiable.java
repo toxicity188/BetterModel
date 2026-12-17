@@ -7,8 +7,6 @@
 
 package kr.toxicity.model.api.nms;
 
-import org.jetbrains.annotations.NotNull;
-
 import java.util.UUID;
 
 /**
@@ -35,5 +33,5 @@ public interface Identifiable {
      * @return the UUID
      * @since 1.15.2
      */
-    @NotNull UUID uuid();
+    UUID uuid();
 }

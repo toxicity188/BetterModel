@@ -12,7 +12,6 @@ import kr.toxicity.model.api.animation.AnimationModifier;
 import kr.toxicity.model.api.animation.TimedStorage;
 import kr.toxicity.model.api.data.raw.ModelAnimation;
 import org.jetbrains.annotations.ApiStatus;
-import org.jetbrains.annotations.NotNull;
 
 import java.util.List;
 
@@ -25,10 +24,10 @@ import java.util.List;
  */
 @ApiStatus.Internal
 public record BlueprintScript(
-    @NotNull String name,
-    @NotNull AnimationIterator.Type type,
+    String name,
+    AnimationIterator.Type type,
     float second,
-    @NotNull List<TimeScript> scripts
+    List<TimeScript> scripts
 ) {
 
     /**
@@ -36,7 +35,7 @@ public record BlueprintScript(
      * @param animation animation
      * @return empty script
      */
-    public static @NotNull BlueprintScript fromEmpty(@NotNull ModelAnimation animation) {
+    public static BlueprintScript fromEmpty(ModelAnimation animation) {
         return new BlueprintScript(
             animation.name(),
             animation.loop(),
@@ -50,7 +49,7 @@ public record BlueprintScript(
      * @param modifier modifier
      * @return animation iterator
      */
-    public @NotNull AnimationIterator<TimeScript> iterator(@NotNull AnimationModifier modifier) {
+    public AnimationIterator<TimeScript> iterator(AnimationModifier modifier) {
         return modifier.type(type).create(TimedStorage.listOf(scripts));
     }
 }

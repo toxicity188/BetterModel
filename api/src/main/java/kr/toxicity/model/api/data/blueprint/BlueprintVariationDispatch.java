@@ -15,7 +15,7 @@ import it.unimi.dsi.fastutil.ints.IntList;
 import kr.toxicity.model.api.BetterModel;
 import kr.toxicity.model.api.pack.PackObfuscator;
 import kr.toxicity.model.api.util.json.JsonObjectBuilder;
-import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.ApiStatus;
 
 import java.util.ArrayList;
 import java.util.Collection;
@@ -30,6 +30,7 @@ import java.util.stream.Stream;
  *
  * @since 3.9.0
  */
+@ApiStatus.Internal
 public sealed interface BlueprintVariationDispatch {
 
     /**
@@ -42,7 +43,7 @@ public sealed interface BlueprintVariationDispatch {
      * @throws IllegalArgumentException if size is negative or a key has a different length
      * @since 3.9.0
      */
-    static @NotNull BlueprintVariationDispatch parse(int size, @NotNull Map<IntList, Collection<VarianceJson>> map) {
+    static BlueprintVariationDispatch parse(int size, Map<IntList, Collection<VarianceJson>> map) {
         if (size < 0 || map.keySet().stream().anyMatch(key -> key.size() != size)) {
             throw new IllegalArgumentException("Each key must have the specified non-negative size");
         }
@@ -61,7 +62,7 @@ public sealed interface BlueprintVariationDispatch {
      * @throws NegativeArraySizeException if the selection vector is empty
      * @since 3.9.0
      */
-    static @NotNull VarianceJson json(@NotNull PackObfuscator obfuscator, @NotNull String modelName, @NotNull IntList modelData, @NotNull Iterable<Map.Entry<String, String>> overrideTextures) {
+    static VarianceJson json(PackObfuscator obfuscator, String modelName, IntList modelData, Iterable<Map.Entry<String, String>> overrideTextures) {
         var obf = obfuscator.obfuscate(modelName);
         return new VarianceJson(
             obf,
@@ -73,7 +74,7 @@ public sealed interface BlueprintVariationDispatch {
         );
     }
 
-    private static @NotNull String toModelName(@NotNull IntList list) {
+    private static String toModelName(IntList list) {
         var builder = new StringBuilder(list.size() * 2 - 1);
         var i = 0;
         var iterator = list.iterator();
@@ -107,7 +108,7 @@ public sealed interface BlueprintVariationDispatch {
      * @return range, model or composite definition
      * @since 3.9.0
      */
-    @NotNull JsonObject toJson(@NotNull String namespace);
+    JsonObject toJson(String namespace);
 
     /**
      * Enumerates the child model files referenced below this node.
@@ -115,13 +116,13 @@ public sealed interface BlueprintVariationDispatch {
      * @return stream of variation descriptors
      * @since 3.9.0
      */
-    @NotNull Stream<VarianceJson> jsons();
+    Stream<VarianceJson> jsons();
 
-    private static @NotNull BlueprintVariationDispatch group(
+    private static BlueprintVariationDispatch group(
         int size,
         int index,
         int threshold,
-        @NotNull Collection<Map.Entry<IntList, Collection<VarianceJson>>> entries
+        Collection<Map.Entry<IntList, Collection<VarianceJson>>> entries
     ) {
         if (index == size) return new Value(threshold, entries.stream().flatMap(entry -> entry.getValue().stream()).toList());
 
@@ -147,10 +148,10 @@ public sealed interface BlueprintVariationDispatch {
     record Range(
         int index,
         int threshold,
-        @NotNull Collection<BlueprintVariationDispatch> entries
+        Collection<BlueprintVariationDispatch> entries
     ) implements BlueprintVariationDispatch {
         @Override
-        public @NotNull JsonObject toJson(@NotNull String namespace) {
+        public JsonObject toJson(String namespace) {
             return JsonObjectBuilder.builder()
                 .property("type", "range_dispatch")
                 .property("property", "custom_model_data")
@@ -173,7 +174,7 @@ public sealed interface BlueprintVariationDispatch {
         }
 
         @Override
-        public @NotNull Stream<VarianceJson> jsons() {
+        public Stream<VarianceJson> jsons() {
             return entries.stream().flatMap(BlueprintVariationDispatch::jsons);
         }
     }
@@ -187,11 +188,11 @@ public sealed interface BlueprintVariationDispatch {
      */
     record Value(
         int threshold,
-        @NotNull List<VarianceJson> models
+        List<VarianceJson> models
     ) implements BlueprintVariationDispatch {
 
         @Override
-        public @NotNull JsonObject toJson(@NotNull String namespace) {
+        public JsonObject toJson(String namespace) {
             return BlueprintJson.composite(namespace, jsons().map(VarianceJson::toBlueprint).toList());
         }
 
@@ -201,7 +202,7 @@ public sealed interface BlueprintVariationDispatch {
         }
 
         @Override
-        public @NotNull Stream<VarianceJson> jsons() {
+        public Stream<VarianceJson> jsons() {
             return models.stream();
         }
     }
@@ -215,12 +216,12 @@ public sealed interface BlueprintVariationDispatch {
      * @since 3.9.0
      */
     record VarianceJson(
-        @NotNull String parent,
-        @NotNull String name,
-        @NotNull Function<String, JsonElement> function
+        String parent,
+        String name,
+        Function<String, JsonElement> function
     ) {
 
-        @NotNull BlueprintJson toBlueprint() {
+        BlueprintJson toBlueprint() {
             return new BlueprintJson(name, function);
         }
     }

@@ -9,7 +9,6 @@ package kr.toxicity.model.api.event;
 
 import kr.toxicity.model.api.platform.PlatformPlayer;
 import kr.toxicity.model.api.tracker.Tracker;
-import org.jetbrains.annotations.NotNull;
 
 /**
  * Triggered when a per-player animation sequence ends.
@@ -22,7 +21,7 @@ import org.jetbrains.annotations.NotNull;
  * @since 2.0.0
  */
 public record PlayerPerAnimationEndEvent(
-    @NotNull Tracker tracker,
-    @NotNull PlatformPlayer player
+    Tracker tracker,
+    PlatformPlayer player
 ) implements ModelEvent {
 }

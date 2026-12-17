@@ -14,7 +14,6 @@ import kr.toxicity.model.api.data.blueprint.BlueprintElement.Cube;
 import kr.toxicity.model.api.platform.PlatformItemTransform;
 import kr.toxicity.model.api.version.MinecraftVersion;
 import org.jetbrains.annotations.ApiStatus;
-import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Unmodifiable;
 import org.joml.Quaternionf;
 
@@ -56,7 +55,7 @@ public sealed interface BlueprintRotationMode {
      * @throws IllegalArgumentException if the name is unknown
      * @since 3.9.0
      */
-    static @NotNull BlueprintRotationMode valueOf(@NotNull String name) {
+    static BlueprintRotationMode valueOf(String name) {
         return switch (name) {
             case "AUTO" -> AUTO;
             case "LEGACY" -> LEGACY;
@@ -74,38 +73,40 @@ public sealed interface BlueprintRotationMode {
      * @param legacy the fallback for versions before Minecraft 1.21.11
      * @since 3.9.0
      */
-    record Auto(@NotNull Legacy legacy) implements BlueprintRotationMode {
+    record Auto(Legacy legacy) implements BlueprintRotationMode {
         /**
          * Creates an automatic mode with the given legacy transforms.
          *
          * @param displayContext the contexts to copy for older clients
          * @since 3.9.0
          */
-        public Auto(@NotNull Set<PlatformItemTransform> displayContext) {
+        public Auto(Set<PlatformItemTransform> displayContext) {
             this(new Legacy(displayContext));
         }
 
         @Override
-        public @NotNull BlueprintRotationMode resolve(@NotNull MinecraftVersion version) {
+        public BlueprintRotationMode resolve(MinecraftVersion version) {
             return version.compareTo(MinecraftVersion.V1_21_11) >= 0 ? Free.INSTANCE : legacy;
         }
 
-        private @NotNull BlueprintRotationMode current() {
+        private BlueprintRotationMode current() {
             return resolve(BetterModel.platform().version());
         }
 
         @Override
-        public @NotNull List<Model> group(@NotNull List<Cube> cubes) {
+        @ApiStatus.Internal
+        public @Unmodifiable List<Model> group(List<Cube> cubes) {
             return current().group(cubes);
         }
 
         @Override
-        public @NotNull JsonObject parseToRotation(@NotNull Float3 rotation, @NotNull Float3 origin) {
+        @ApiStatus.Internal
+        public JsonObject parseToRotation(Float3 rotation, Float3 origin) {
             return current().parseToRotation(rotation, origin);
         }
 
         @Override
-        public @NotNull @Unmodifiable Set<PlatformItemTransform> displayContext() {
+        public @Unmodifiable Set<PlatformItemTransform> displayContext() {
             return current().displayContext();
         }
     }
@@ -119,7 +120,7 @@ public sealed interface BlueprintRotationMode {
      * @param displayContext the display transforms, copied in declaration order without {@link PlatformItemTransform#NONE}
      * @since 3.9.0
      */
-    record Legacy(@NotNull @Unmodifiable Set<PlatformItemTransform> displayContext) implements BlueprintRotationMode {
+    record Legacy(@Unmodifiable Set<PlatformItemTransform> displayContext) implements BlueprintRotationMode {
         /**
          * Takes an immutable snapshot of the enabled display transforms.
          *
@@ -134,17 +135,19 @@ public sealed interface BlueprintRotationMode {
         }
 
         @Override
-        public @NotNull BlueprintRotationMode resolve(@NotNull MinecraftVersion version) {
+        public BlueprintRotationMode resolve(MinecraftVersion version) {
             return this;
         }
 
         @Override
-        public @NotNull List<Model> group(@NotNull List<Cube> cubes) {
+        @ApiStatus.Internal
+        public @Unmodifiable List<Model> group(List<Cube> cubes) {
             return CubeRotationGroups.group(cubes);
         }
 
         @Override
-        public @NotNull JsonObject parseToRotation(@NotNull Float3 rotation, @NotNull Float3 origin) {
+        @ApiStatus.Internal
+        public JsonObject parseToRotation(Float3 rotation, Float3 origin) {
             var json = new JsonObject();
             if (rotation.x() != 0F) {
                 json.addProperty("angle", rotation.x());
@@ -176,12 +179,13 @@ public sealed interface BlueprintRotationMode {
         INSTANCE;
 
         @Override
-        public @NotNull BlueprintRotationMode resolve(@NotNull MinecraftVersion version) {
+        public BlueprintRotationMode resolve(MinecraftVersion version) {
             return this;
         }
 
         @Override
-        public @NotNull List<Model> group(@NotNull List<Cube> cubes) {
+        @ApiStatus.Internal
+        public @Unmodifiable List<Model> group(List<Cube> cubes) {
             if (cubes.isEmpty()) return List.of();
             return List.of(new Model(
                 new Quaternionf(),
@@ -190,7 +194,8 @@ public sealed interface BlueprintRotationMode {
         }
 
         @Override
-        public @NotNull JsonObject parseToRotation(@NotNull Float3 rotation, @NotNull Float3 origin) {
+        @ApiStatus.Internal
+        public JsonObject parseToRotation(Float3 rotation, Float3 origin) {
             var json = new JsonObject();
             json.addProperty("x", rotation.x());
             json.addProperty("y", rotation.y());
@@ -200,7 +205,7 @@ public sealed interface BlueprintRotationMode {
         }
 
         @Override
-        public @NotNull @Unmodifiable Set<PlatformItemTransform> displayContext() {
+        public @Unmodifiable Set<PlatformItemTransform> displayContext() {
             return Set.of();
         }
     }
@@ -215,7 +220,7 @@ public sealed interface BlueprintRotationMode {
      * @return the concrete rotation mode
      * @since 3.9.0
      */
-    @NotNull BlueprintRotationMode resolve(@NotNull MinecraftVersion version);
+    BlueprintRotationMode resolve(MinecraftVersion version);
 
     /**
      * Returns the effective display transforms for the running version.
@@ -226,7 +231,7 @@ public sealed interface BlueprintRotationMode {
      * @return the immutable contexts, empty for direct XYZ rotations
      * @since 3.9.0
      */
-    @NotNull @Unmodifiable Set<PlatformItemTransform> displayContext();
+    @Unmodifiable Set<PlatformItemTransform> displayContext();
 
     /**
      * A group of elements that share a display rotation.
@@ -240,8 +245,8 @@ public sealed interface BlueprintRotationMode {
      */
     @ApiStatus.Internal
     record Model(
-        @NotNull Quaternionf identifier,
-        @NotNull List<Element> elements
+        Quaternionf identifier,
+        List<Element> elements
     ) {}
 
     /**
@@ -256,17 +261,17 @@ public sealed interface BlueprintRotationMode {
      */
     @ApiStatus.Internal
     record Element(
-        @NotNull Cube cube,
-        @NotNull Float3 rotation
+        Cube cube,
+        Float3 rotation
     ) {}
 
     /**
      * Groups textured cubes for model generation.
      * @param cubes textured cubes in encounter order
-     * @return the model groups
+     * @return an unmodifiable list of model groups in generation order
      */
     @ApiStatus.Internal
-    @NotNull List<Model> group(@NotNull List<Cube> cubes);
+    @Unmodifiable List<Model> group(List<Cube> cubes);
 
     /**
      * Encodes a nonzero element rotation about a model-space pivot.
@@ -275,5 +280,5 @@ public sealed interface BlueprintRotationMode {
      * @return the element rotation object
      */
     @ApiStatus.Internal
-    @NotNull JsonObject parseToRotation(@NotNull Float3 rotation, @NotNull Float3 origin);
+    JsonObject parseToRotation(Float3 rotation, Float3 origin);
 }

@@ -7,8 +7,6 @@
 
 package kr.toxicity.model.api.config;
 
-import org.jetbrains.annotations.NotNull;
-
 import java.util.function.Predicate;
 
 /**
@@ -36,7 +34,7 @@ public record ModuleConfig(
      * @param predicate predicate
      * @return config
      */
-    public static @NotNull ModuleConfig from(@NotNull Predicate<String> predicate) {
+    public static ModuleConfig from(Predicate<String> predicate) {
         return new ModuleConfig(
             predicate.test("model"),
             predicate.test("player-animation"),

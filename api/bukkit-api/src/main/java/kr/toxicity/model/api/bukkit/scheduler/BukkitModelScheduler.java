@@ -10,7 +10,6 @@ package kr.toxicity.model.api.bukkit.scheduler;
 import kr.toxicity.model.api.scheduler.ModelScheduler;
 import kr.toxicity.model.api.scheduler.ModelTask;
 import org.bukkit.Location;
-import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -33,7 +32,7 @@ public interface BukkitModelScheduler extends ModelScheduler {
      * @return the scheduled task, or {@code null} if the BetterModel plugin is disabled
      * @since 2.0.0
      */
-    @Nullable ModelTask task(@NotNull Location location, @NotNull Runnable runnable);
+    @Nullable ModelTask task(Location location, Runnable runnable);
 
     /**
      * Schedules a task after a delay. On Folia, it runs on the region that owns the location.
@@ -45,5 +44,5 @@ public interface BukkitModelScheduler extends ModelScheduler {
      * @return the scheduled task, or {@code null} if the BetterModel plugin is disabled
      * @since 2.0.0
      */
-    @Nullable ModelTask taskLater(@NotNull Location location, long delay, @NotNull Runnable runnable);
+    @Nullable ModelTask taskLater(Location location, long delay, Runnable runnable);
 }

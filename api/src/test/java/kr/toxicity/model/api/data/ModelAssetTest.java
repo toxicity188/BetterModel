@@ -26,7 +26,6 @@ import kr.toxicity.model.api.platform.PlatformAdapter;
 import kr.toxicity.model.api.platform.PlatformItemStack;
 import kr.toxicity.model.api.script.AnimationScript;
 import kr.toxicity.model.api.script.TimeScript;
-import org.jetbrains.annotations.NotNull;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -204,7 +203,7 @@ class ModelAssetTest {
         assertThrows(NumberFormatException.class, () -> model.loadBlueprint("synthetic", true));
     }
 
-    private static @NotNull ModelData animatedModel(@NotNull String animations) {
+    private static ModelData animatedModel(String animations) {
         return ModelData.GSON.fromJson("""
             {"meta":{"format_version":"4.0"},"resolution":{"width":16,"height":16},"elements":[],"textures":[],
              "outliner":[{"name":"root","uuid":"00000000-0000-0000-0000-000000000001","children":[]}],

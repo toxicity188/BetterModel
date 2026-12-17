@@ -13,7 +13,6 @@ import org.bukkit.event.Event;
 import org.bukkit.event.HandlerList;
 import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.Contract;
-import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.function.Consumer;
@@ -33,8 +32,8 @@ public final class BetterModelBukkitEvent extends Event {
     private static final HandlerList HANDLER_LIST = new HandlerList();
 
     private final Class<? extends ModelEvent> eventClass;
-    private final @NotNull Supplier<? extends ModelEvent> supplier;
-    private volatile ModelEvent source;
+    private final Supplier<? extends ModelEvent> supplier;
+    private volatile @Nullable ModelEvent source;
 
     /**
      * Creates a new BetterModelBukkitEvent.
@@ -44,7 +43,7 @@ public final class BetterModelBukkitEvent extends Event {
      * @since 2.0.0
      */
     @ApiStatus.Internal
-    public BetterModelBukkitEvent(@NotNull Class<? extends ModelEvent> eventClass, @NotNull Supplier<? extends ModelEvent> supplier) {
+    public BetterModelBukkitEvent(Class<? extends ModelEvent> eventClass, Supplier<? extends ModelEvent> supplier) {
         super(!Bukkit.isPrimaryThread());
         this.eventClass = eventClass;
         this.supplier = supplier;
@@ -60,7 +59,7 @@ public final class BetterModelBukkitEvent extends Event {
      * @since 2.0.0
      */
     @Contract(pure = true)
-    public <T extends ModelEvent> boolean is(@NotNull Class<T> eventClass) {
+    public <T extends ModelEvent> boolean is(Class<T> eventClass) {
         return eventClass.isAssignableFrom(this.eventClass);
     }
 
@@ -76,7 +75,7 @@ public final class BetterModelBukkitEvent extends Event {
      * @return the cast event, or {@code null} if the declared event class does not match
      * @since 2.0.0
      */
-    public <T extends ModelEvent> @Nullable T as(@NotNull Class<T> eventClass) {
+    public <T extends ModelEvent> @Nullable T as(Class<T> eventClass) {
         if (!is(eventClass)) return null;
         var event = source;
         if (event == null) {
@@ -96,7 +95,7 @@ public final class BetterModelBukkitEvent extends Event {
      * @param <T> the type of the event
      * @since 2.0.0
      */
-    public <T extends ModelEvent> void as(@NotNull Class<T> eventClass, @NotNull Consumer<? super T> consumer) {
+    public <T extends ModelEvent> void as(Class<T> eventClass, Consumer<? super T> consumer) {
         var get = as(eventClass);
         if (get != null) consumer.accept(get);
     }
@@ -114,7 +113,7 @@ public final class BetterModelBukkitEvent extends Event {
     }
 
     @Override
-    public @NotNull HandlerList getHandlers() {
+    public HandlerList getHandlers() {
         return HANDLER_LIST;
     }
 
@@ -124,7 +123,7 @@ public final class BetterModelBukkitEvent extends Event {
      * @return the handler list
      * @since 2.0.0
      */
-    public static @NotNull HandlerList getHandlerList() {
+    public static HandlerList getHandlerList() {
         return HANDLER_LIST;
     }
 }

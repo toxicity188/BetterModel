@@ -12,8 +12,8 @@ import kr.toxicity.model.api.data.blueprint.BlueprintElement.Cube;
 import kr.toxicity.model.api.data.blueprint.BlueprintRotationMode.Element;
 import kr.toxicity.model.api.data.blueprint.BlueprintRotationMode.Model;
 import kr.toxicity.model.api.util.MathUtil;
-import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
+import org.jetbrains.annotations.Unmodifiable;
 import org.joml.Quaterniond;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
@@ -52,7 +52,7 @@ final class CubeRotationGroups {
 
     private CubeRotationGroups() {}
 
-    static @NotNull List<Model> group(@NotNull List<Cube> cubes) {
+    static @Unmodifiable List<Model> group(List<Cube> cubes) {
         if (cubes.isEmpty()) return List.of();
         if (cubes.stream().allMatch(cube -> MathUtil.checkValidDegree(cube.rotation()))) {
             return List.of(new Model(new Quaternionf(), cubes.stream()
@@ -88,15 +88,16 @@ final class CubeRotationGroups {
 
         for (var i = 0; i < order.length; i++) {
             var rotation = order[i];
+            assert rotation.model != null && rotation.element != null;
             rotation.model.elements().add(new Element(cubes.get(i), rotation.element));
         }
         return List.copyOf(models);
     }
 
-    private static @NotNull Quaterniond bestInverse(
-        @NotNull Rotation first,
-        @NotNull Collection<Rotation> remaining,
-        int @NotNull [] counts
+    private static Quaterniond bestInverse(
+        Rotation first,
+        Collection<Rotation> remaining,
+        int[] counts
     ) {
         // Cube = display * element, so inverse display = first element * inverse first cube.
         Arrays.fill(counts, 0);
@@ -127,7 +128,7 @@ final class CubeRotationGroups {
         return ELEMENT_QUATERNIONS[best].mul(inverse, inverse);
     }
 
-    private static boolean canShareDisplay(@NotNull Quaterniond first, @NotNull Quaterniond other) {
+    private static boolean canShareDisplay(Quaterniond first, Quaterniond other) {
         var dot = (float) Math.abs(MathUtil.dot(first, other));
         // The half-angle cosine changes by at most half the angular error in radians.
         for (var allowed : ELEMENT_DOTS) {
@@ -136,14 +137,14 @@ final class CubeRotationGroups {
         return false;
     }
 
-    private static @Nullable Float3 elementRotation(@NotNull Quaterniond relative) {
+    private static @Nullable Float3 elementRotation(Quaterniond relative) {
         for (var i = 0; i < ELEMENT_QUATERNIONS.length; i++) {
             if (MathUtil.isSimilar(relative, ELEMENT_QUATERNIONS[i], DOT_EPSILON)) return ELEMENT_ROTATIONS[i];
         }
         return null;
     }
 
-    private static @NotNull Quaterniond quaternion(@NotNull Float3 angles) {
+    private static Quaterniond quaternion(Float3 angles) {
         return new Quaterniond().rotationZYX(
             Math.toRadians(angles.z()),
             Math.toRadians(angles.y()),
@@ -152,11 +153,11 @@ final class CubeRotationGroups {
     }
 
     private static final class Rotation {
-        private final @NotNull Quaterniond value;
-        private Model model;
-        private Float3 element;
+        private final Quaterniond value;
+        private @Nullable Model model;
+        private @Nullable Float3 element;
 
-        private Rotation(@NotNull Float3 angles) {
+        private Rotation(Float3 angles) {
             value = quaternion(angles);
         }
     }

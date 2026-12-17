@@ -8,10 +8,8 @@
 /**
  * Describes normalized model blueprint data used after raw import.
  * <p>
- * Blueprint types represent model elements, textures, animations, bounding
- * boxes, generated animation points, and load context data in the shape used by
- * renderers. This layer is still an API data contract and does not own runtime
- * rendering or platform resource delivery.
+ * Renderers expose animation metadata and bone definitions from this package.
+ * Conversion helpers marked internal generate model and texture resources.
  * </p>
  *
  * <p>Example:</p>
@@ -22,4 +20,9 @@
  *
  * @since 3.2.0
  */
+@NotNullByDefault
+@NullMarked
 package kr.toxicity.model.api.data.blueprint;
+
+import org.jetbrains.annotations.NotNullByDefault;
+import org.jspecify.annotations.NullMarked;

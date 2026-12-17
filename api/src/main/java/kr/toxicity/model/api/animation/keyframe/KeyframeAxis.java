@@ -9,7 +9,6 @@ package kr.toxicity.model.api.animation.keyframe;
 
 import kr.toxicity.model.api.util.MathUtil;
 import kr.toxicity.model.api.util.function.Float2FloatFunction;
-import org.jetbrains.annotations.NotNull;
 import org.joml.Vector3f;
 
 import java.util.function.Function;
@@ -27,9 +26,9 @@ import java.util.function.Function;
  * @since 3.7.0
  */
 public record KeyframeAxis(
-    @NotNull Float2FloatFunction x,
-    @NotNull Float2FloatFunction y,
-    @NotNull Float2FloatFunction z
+    Float2FloatFunction x,
+    Float2FloatFunction y,
+    Float2FloatFunction z
 ) implements Function<Vector3f, Vector3f> {
 
     /**
@@ -77,7 +76,7 @@ public record KeyframeAxis(
      * @return the axis mapping
      * @since 3.7.0
      */
-    public static @NotNull KeyframeAxis of(@NotNull Float2FloatFunction x, @NotNull Float2FloatFunction y, @NotNull Float2FloatFunction z) {
+    public static KeyframeAxis of(Float2FloatFunction x, Float2FloatFunction y, Float2FloatFunction z) {
         return new KeyframeAxis(x, y, z);
     }
 
@@ -93,8 +92,7 @@ public record KeyframeAxis(
      * @since 3.7.0
      */
     @Override
-    @NotNull
-    public Vector3f apply(@NotNull Vector3f dest) {
+    public Vector3f apply(Vector3f dest) {
         dest.x = x.applyAsFloat(dest.x);
         dest.y = y.applyAsFloat(dest.y);
         dest.z = z.applyAsFloat(dest.z);

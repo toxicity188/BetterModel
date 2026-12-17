@@ -12,7 +12,7 @@ import kr.toxicity.model.api.bone.BoneMovement;
 import kr.toxicity.model.api.util.InterpolationUtil;
 import lombok.Value;
 import lombok.experimental.Accessors;
-import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Contract;
 
 import java.util.List;
 
@@ -57,7 +57,8 @@ public interface AnimationProgress extends Timed {
      * @return the empty frame
      * @since 3.9.0
      */
-    static @NotNull AnimationProgress emptySeconds(float seconds) {
+    @Contract(value = "_ -> new", pure = true)
+    static AnimationProgress emptySeconds(float seconds) {
         return emptySeconds(seconds, false, false);
     }
 
@@ -73,7 +74,8 @@ public interface AnimationProgress extends Timed {
      * @return the empty frame
      * @since 3.9.0
      */
-    static @NotNull AnimationProgress emptySeconds(float seconds, boolean skipInterpolation, boolean globalRotation) {
+    @Contract(value = "_, _, _ -> new", pure = true)
+    static AnimationProgress emptySeconds(float seconds, boolean skipInterpolation, boolean globalRotation) {
         return new EmptyProgress(seconds, InterpolationUtil.secondsToTicks(seconds), skipInterpolation, globalRotation);
     }
 
@@ -87,7 +89,8 @@ public interface AnimationProgress extends Timed {
      * @return the empty frame
      * @since 3.9.0
      */
-    static @NotNull AnimationProgress emptyTicks(int ticks) {
+    @Contract(value = "_ -> new", pure = true)
+    static AnimationProgress emptyTicks(int ticks) {
         return emptyTicks(ticks, false, false);
     }
 
@@ -103,7 +106,8 @@ public interface AnimationProgress extends Timed {
      * @return the empty frame
      * @since 3.9.0
      */
-    static @NotNull AnimationProgress emptyTicks(int ticks, boolean skipInterpolation, boolean globalRotation) {
+    @Contract(value = "_, _, _ -> new", pure = true)
+    static AnimationProgress emptyTicks(int ticks, boolean skipInterpolation, boolean globalRotation) {
         return new EmptyProgress(InterpolationUtil.ticksToSeconds(ticks), ticks, skipInterpolation, globalRotation);
     }
 
@@ -113,7 +117,7 @@ public interface AnimationProgress extends Timed {
      * @return an empty progress
      * @since 2.0.0
      */
-    default @NotNull AnimationProgress toEmpty() {
+    default AnimationProgress toEmpty() {
         var second = second();
         return second <= 0 ? EMPTY : emptySeconds(second, skipInterpolation(), globalRotation());
     }
@@ -128,7 +132,7 @@ public interface AnimationProgress extends Timed {
      * @return the start and end frames
      * @since 3.9.0
      */
-    static @NotNull TimedStorage<AnimationProgress> emptyStorageSeconds(float seconds) {
+    static TimedStorage<AnimationProgress> emptyStorageSeconds(float seconds) {
         return TimedStorage.listOf(List.of(EMPTY, emptySeconds(seconds)));
     }
 
@@ -142,7 +146,7 @@ public interface AnimationProgress extends Timed {
      * @return the start and end frames
      * @since 3.9.0
      */
-    static @NotNull TimedStorage<AnimationProgress> emptyStorageTicks(int ticks) {
+    static TimedStorage<AnimationProgress> emptyStorageTicks(int ticks) {
         return TimedStorage.listOf(List.of(EMPTY, emptyTicks(ticks)));
     }
 
@@ -154,7 +158,7 @@ public interface AnimationProgress extends Timed {
      * @param dest mutable storage for the result
      * @return the destination containing the evaluated movement
      */
-    @NotNull BoneMovement animate(@NotNull KeyframeRuntimeContext context, @NotNull BoneMovement movement, @NotNull BoneMovement dest);
+    BoneMovement animate(KeyframeRuntimeContext context, BoneMovement movement, BoneMovement dest);
 
     /**
      * Copies the base movement without applying a transform.
@@ -175,12 +179,13 @@ public interface AnimationProgress extends Timed {
         }
 
         @Override
-        public @NotNull BoneMovement animate(@NotNull KeyframeRuntimeContext context, @NotNull BoneMovement movement, @NotNull BoneMovement dest) {
+        @Contract("_, _, _ -> param3")
+        public BoneMovement animate(KeyframeRuntimeContext context, BoneMovement movement, BoneMovement dest) {
             return dest.set(movement);
         }
 
         @Override
-        public @NotNull AnimationProgress toEmpty() {
+        public AnimationProgress toEmpty() {
             return this;
         }
     }

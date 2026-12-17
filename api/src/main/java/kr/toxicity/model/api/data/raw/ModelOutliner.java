@@ -11,7 +11,6 @@ import com.google.gson.JsonDeserializer;
 import kr.toxicity.model.api.bone.BoneName;
 import kr.toxicity.model.api.data.blueprint.BlueprintElement;
 import org.jetbrains.annotations.ApiStatus;
-import org.jetbrains.annotations.NotNull;
 
 import java.util.List;
 import java.util.Objects;
@@ -62,7 +61,7 @@ public sealed interface ModelOutliner {
      * @return the blueprint element
      * @since 1.15.2
      */
-    @NotNull BlueprintElement toBlueprint(@NotNull ModelLoadContext context);
+    BlueprintElement toBlueprint(ModelLoadContext context);
 
     /**
      * Flattens the outliner tree into a stream of all nodes.
@@ -70,7 +69,7 @@ public sealed interface ModelOutliner {
      * @return a stream of all outliner nodes
      * @since 1.15.2
      */
-    @NotNull Stream<ModelOutliner> flatten();
+    Stream<ModelOutliner> flatten();
 
     /**
      * Returns the UUID of this outliner node.
@@ -78,7 +77,7 @@ public sealed interface ModelOutliner {
      * @return the UUID string
      * @since 1.15.2
      */
-    @NotNull String uuid();
+    String uuid();
 
     /**
      * Represents a leaf node in the outliner, referencing a specific element by UUID.
@@ -86,14 +85,14 @@ public sealed interface ModelOutliner {
      * @param uuid the UUID of the referenced element
      * @since 1.15.2
      */
-    record Reference(@NotNull String uuid) implements ModelOutliner {
+    record Reference(String uuid) implements ModelOutliner {
         @Override
-        public @NotNull BlueprintElement toBlueprint(@NotNull ModelLoadContext context) {
+        public BlueprintElement toBlueprint(ModelLoadContext context) {
             return Objects.requireNonNull(context.elements.get(uuid())).toBlueprint();
         }
 
         @Override
-        public @NotNull Stream<ModelOutliner> flatten() {
+        public Stream<ModelOutliner> flatten() {
             return Stream.of(this);
         }
     }
@@ -106,12 +105,12 @@ public sealed interface ModelOutliner {
      * @since 1.15.2
      */
     record Tree(
-        @NotNull ModelGroup group,
-        @NotNull List<ModelOutliner> children
+        ModelGroup group,
+        List<ModelOutliner> children
     ) implements ModelOutliner {
 
         @Override
-        public @NotNull BlueprintElement toBlueprint(@NotNull ModelLoadContext context) {
+        public BlueprintElement toBlueprint(ModelLoadContext context) {
             var child = mapToList(children, c -> c.toBlueprint(context));
             var filtered = filterIsInstance(child, BlueprintElement.Cube.class).toList();
             var selectedGroup = context.groups.getOrDefault(uuid(), group);
@@ -126,7 +125,7 @@ public sealed interface ModelOutliner {
         }
 
         @Override
-        public @NotNull Stream<ModelOutliner> flatten() {
+        public Stream<ModelOutliner> flatten() {
             return children.isEmpty() ? Stream.of(this) : Stream.concat(
                 Stream.of(this),
                 children.stream().flatMap(ModelOutliner::flatten)
@@ -134,7 +133,7 @@ public sealed interface ModelOutliner {
         }
 
         @Override
-        public @NotNull String uuid() {
+        public String uuid() {
             return group.uuid();
         }
     }

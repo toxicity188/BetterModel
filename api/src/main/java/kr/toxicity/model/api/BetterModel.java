@@ -16,7 +16,6 @@ import kr.toxicity.model.api.nms.PlayerChannelHandler;
 import kr.toxicity.model.api.platform.PlatformEntity;
 import kr.toxicity.model.api.tracker.EntityTrackerRegistry;
 import org.jetbrains.annotations.ApiStatus;
-import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import org.jetbrains.annotations.UnmodifiableView;
 
@@ -55,7 +54,7 @@ public final class BetterModel {
     /**
      * The singleton platform instance.
      */
-    private static BetterModelPlatform instance;
+    private static @Nullable BetterModelPlatform instance;
 
     /**
      * Returns the platform configuration manager.
@@ -63,18 +62,21 @@ public final class BetterModel {
      * @return the configuration manager
      * @since 1.15.2
      */
-    public static @NotNull BetterModelConfig config() {
+    public static BetterModelConfig config() {
         return platform().config();
     }
 
     /**
-     * Retrieves a model renderer by its name, wrapped in an Optional.
+     * Looks up a loaded model without creating a tracker.
+     * <pre>{@code
+     * BetterModel.model("demon_knight").ifPresent(model -> model.getOrCreate(entity));
+     * }</pre>
      *
      * @param name the name of the model
      * @return an optional containing the renderer if found
      * @since 1.15.2
      */
-    public static @NotNull Optional<ModelRenderer> model(@NotNull String name) {
+    public static Optional<ModelRenderer> model(String name) {
         return Optional.ofNullable(modelOrNull(name));
     }
 
@@ -85,7 +87,7 @@ public final class BetterModel {
      * @return the renderer, or null
      * @since 1.15.2
      */
-    public static @Nullable ModelRenderer modelOrNull(@NotNull String name) {
+    public static @Nullable ModelRenderer modelOrNull(String name) {
         return platform().manager(ModelManager.class).model(name);
     }
 
@@ -96,7 +98,7 @@ public final class BetterModel {
      * @return an optional containing the renderer if found
      * @since 1.15.2
      */
-    public static @NotNull Optional<ModelRenderer> limb(@NotNull String name) {
+    public static Optional<ModelRenderer> limb(String name) {
         return Optional.ofNullable(limbOrNull(name));
     }
 
@@ -107,7 +109,7 @@ public final class BetterModel {
      * @return the renderer, or null
      * @since 1.15.2
      */
-    public static @Nullable ModelRenderer limbOrNull(@NotNull String name) {
+    public static @Nullable ModelRenderer limbOrNull(String name) {
         return platform().manager(ModelManager.class).limb(name);
     }
 
@@ -118,73 +120,73 @@ public final class BetterModel {
      * @return an optional containing the channel handler if found
      * @since 1.15.2
      */
-    public static @NotNull Optional<PlayerChannelHandler> player(@NotNull UUID uuid) {
+    public static Optional<PlayerChannelHandler> player(UUID uuid) {
         return Optional.ofNullable(platform().manager(PlayerManager.class).player(uuid));
     }
 
     /**
-     * Retrieves an entity tracker registry by the entity's UUID.
+     * Looks up an active registry by UUID without loading saved model data.
      *
      * @param uuid the entity's UUID
      * @return an optional containing the registry if found
      * @since 1.15.2
      */
-    public static @NotNull Optional<EntityTrackerRegistry> registry(@NotNull UUID uuid) {
+    public static Optional<EntityTrackerRegistry> registry(UUID uuid) {
         return Optional.ofNullable(registryOrNull(uuid));
     }
 
     /**
-     * Retrieves an entity tracker registry for a Bukkit entity.
+     * Looks up the registry for a platform entity, loading saved model data if needed.
      *
-     * @param entity the Bukkit entity
+     * @param entity the platform entity
      * @return an optional containing the registry if found
      * @since 1.15.2
      */
-    public static @NotNull Optional<EntityTrackerRegistry> registry(@NotNull PlatformEntity entity) {
+    public static Optional<EntityTrackerRegistry> registry(PlatformEntity entity) {
         return Optional.ofNullable(registryOrNull(entity));
     }
 
     /**
-     * Retrieves an entity tracker registry for a base entity.
+     * Looks up the registry for a base entity, loading saved model data if needed.
      *
      * @param entity the base entity
      * @return an optional containing the registry if found
      * @since 1.15.2
      */
-    public static @NotNull Optional<EntityTrackerRegistry> registry(@NotNull BaseEntity entity) {
+    public static Optional<EntityTrackerRegistry> registry(BaseEntity entity) {
         return Optional.ofNullable(registryOrNull(entity));
     }
 
     /**
-     * Retrieves an entity tracker registry by the entity's UUID, or null if not found.
+     * Looks up an active registry by UUID without loading saved model data.
      *
      * @param uuid the entity's UUID
      * @return the registry, or null
      * @since 1.15.2
      */
-    public static @Nullable EntityTrackerRegistry registryOrNull(@NotNull UUID uuid) {
+    public static @Nullable EntityTrackerRegistry registryOrNull(UUID uuid) {
         return EntityTrackerRegistry.registry(uuid);
     }
 
     /**
-     * Retrieves an entity tracker registry for a Bukkit entity, or null if not found.
+     * Looks up the registry for a platform entity, loading saved model data if needed.
      *
-     * @param entity the Bukkit entity
+     * @param entity the platform entity
      * @return the registry, or null
      * @since 1.15.2
      */
-    public static @Nullable EntityTrackerRegistry registryOrNull(@NotNull PlatformEntity entity) {
+    public static @Nullable EntityTrackerRegistry registryOrNull(PlatformEntity entity) {
         return registryOrNull(nms().adapt(entity));
     }
 
     /**
-     * Retrieves an entity tracker registry for a base entity, or null if not found.
+     * Looks up the registry for a base entity, loading saved model data if needed.
      *
      * @param entity the base entity
      * @return the registry, or null
      * @since 1.15.2
      */
-    public static @Nullable EntityTrackerRegistry registryOrNull(@NotNull BaseEntity entity) {
+    public static @Nullable EntityTrackerRegistry registryOrNull(BaseEntity entity) {
         return EntityTrackerRegistry.registry(entity);
     }
 
@@ -194,7 +196,7 @@ public final class BetterModel {
      * @return an unmodifiable view of the loaded models
      * @since 1.15.2
      */
-    public static @NotNull @UnmodifiableView Collection<ModelRenderer> models() {
+    public static @UnmodifiableView Collection<ModelRenderer> models() {
         return platform().manager(ModelManager.class).models();
     }
 
@@ -204,7 +206,7 @@ public final class BetterModel {
      * @return an unmodifiable view of the loaded limb models
      * @since 1.15.2
      */
-    public static @NotNull @UnmodifiableView Collection<ModelRenderer> limbs() {
+    public static @UnmodifiableView Collection<ModelRenderer> limbs() {
         return platform().manager(ModelManager.class).limbs();
     }
 
@@ -214,7 +216,7 @@ public final class BetterModel {
      * @return an unmodifiable view of the loaded model names
      * @since 1.15.2
      */
-    public static @NotNull @UnmodifiableView Set<String> modelKeys() {
+    public static @UnmodifiableView Set<String> modelKeys() {
         return platform().manager(ModelManager.class).modelKeys();
     }
 
@@ -224,7 +226,7 @@ public final class BetterModel {
      * @return an unmodifiable view of the loaded limb model names
      * @since 1.15.2
      */
-    public static @NotNull @UnmodifiableView Set<String> limbKeys() {
+    public static @UnmodifiableView Set<String> limbKeys() {
         return platform().manager(ModelManager.class).limbKeys();
     }
 
@@ -235,7 +237,7 @@ public final class BetterModel {
      * @throws NullPointerException if the platform has not been initialized
      * @since 2.0.0
      */
-    public static @NotNull BetterModelPlatform platform() {
+    public static BetterModelPlatform platform() {
         return Objects.requireNonNull(instance, "BetterModel hasn't been initialized yet!");
     }
 
@@ -245,7 +247,7 @@ public final class BetterModel {
      * @return the NMS handler
      * @since 1.15.2
      */
-    public static @NotNull NMS nms() {
+    public static NMS nms() {
         return platform().nms();
     }
 
@@ -255,7 +257,7 @@ public final class BetterModel {
      * @return the event bus
      * @since 2.0.0
      */
-    public static @NotNull BetterModelEventBus eventBus() {
+    public static BetterModelEventBus eventBus() {
         return platform().eventBus();
     }
 
@@ -270,7 +272,7 @@ public final class BetterModel {
      * @since 1.15.2
      */
     @ApiStatus.Internal
-    public static void register(@NotNull BetterModelPlatform instance) {
+    public static void register(BetterModelPlatform instance) {
         Objects.requireNonNull(instance, "instance cannot be null.");
         if (BetterModel.instance == instance) throw new RuntimeException("Duplicated instance.");
         BetterModel.instance = instance;

@@ -8,7 +8,6 @@
 package kr.toxicity.model.api.event;
 
 import kr.toxicity.model.api.tracker.DummyTracker;
-import org.jetbrains.annotations.NotNull;
 
 /**
  * Triggered when a new {@link DummyTracker} is created.
@@ -20,6 +19,6 @@ import org.jetbrains.annotations.NotNull;
  * @since 2.0.0
  */
 public record CreateDummyTrackerEvent(
-    @NotNull DummyTracker tracker
+    DummyTracker tracker
 ) implements ModelEvent {
 }

@@ -8,7 +8,7 @@
 package kr.toxicity.model.api.data.raw;
 
 import com.google.gson.JsonDeserializer;
-import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.ApiStatus;
 
 import java.util.Arrays;
 import java.util.Collections;
@@ -26,8 +26,9 @@ import static kr.toxicity.model.api.util.CollectionUtil.associate;
  * @param variables a map of placeholder variable names to their string values (retained by reference)
  * @since 1.15.2
  */
+@ApiStatus.Internal
 public record ModelPlaceholder(
-    @NotNull Map<String, String> variables
+    Map<String, String> variables
 ) implements Function<String, String> {
     /**
      * An empty placeholder instance with no variables.
@@ -54,7 +55,7 @@ public record ModelPlaceholder(
      * @return the expression with placeholders substituted
      * @since 1.15.2
      */
-    public @NotNull String parseVariable(@NotNull String expression) {
+    public String parseVariable(String expression) {
         for (var entry : variables.entrySet()) {
             expression = expression.replace(entry.getKey(), entry.getValue());
         }
@@ -72,8 +73,7 @@ public record ModelPlaceholder(
      * @since 3.7.0
      */
     @Override
-    @NotNull
-    public String apply(@NotNull String s) {
+    public String apply(String s) {
         return parseVariable(s);
     }
 }

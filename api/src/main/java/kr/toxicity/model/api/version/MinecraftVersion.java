@@ -7,7 +7,7 @@
 
 package kr.toxicity.model.api.version;
 
-import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Contract;
 import org.semver4j.Semver;
 
 import java.util.Comparator;
@@ -89,7 +89,7 @@ public record MinecraftVersion(int major, int minor, int patch) implements Compa
      * @param version version like "1.21.11"
      * @return parsed version
      */
-    public static @NotNull MinecraftVersion parse(@NotNull String version) {
+    public static MinecraftVersion parse(String version) {
         var split = Objects.requireNonNull(Semver.coerce(version));
         return of(split.getMajor(), split.getMinor(), split.getPatch());
     }
@@ -101,16 +101,17 @@ public record MinecraftVersion(int major, int minor, int patch) implements Compa
      * @param patch patch
      * @return Minecraft version
      */
-    public static @NotNull MinecraftVersion of(int major, int minor, int patch) {
+    @Contract(value = "_, _, _ -> new", pure = true)
+    public static MinecraftVersion of(int major, int minor, int patch) {
         return new MinecraftVersion(major, minor, patch);
     }
 
     @Override
-    public int compareTo(@NotNull MinecraftVersion o) {
+    @Contract(pure = true)
+    public int compareTo(MinecraftVersion o) {
         return COMPARATOR.compare(this, o);
     }
 
-    @NotNull
     @Override
     public String toString() {
         return major + "." + minor + "." + patch;

@@ -12,7 +12,8 @@ import kr.toxicity.model.api.data.raw.ModelLoadResult;
 import kr.toxicity.model.api.manager.ModelManager;
 import kr.toxicity.model.api.util.PackUtil;
 import org.jetbrains.annotations.ApiStatus;
-import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Contract;
+import org.jetbrains.annotations.Nullable;
 
 import java.io.*;
 import java.nio.file.Files;
@@ -36,11 +37,11 @@ import java.util.Locale;
  * @since 2.0.0
  */
 public record ModelAsset(
-    @NotNull String rawName,
-    @NotNull String name,
-    @NotNull String extension,
+    String rawName,
+    String name,
+    String extension,
     long sizeAssume,
-    @NotNull StreamSupplier supplier
+    StreamSupplier supplier
 ) implements Comparable<ModelAsset> {
 
     /**
@@ -62,7 +63,7 @@ public record ModelAsset(
      * @since 3.7.0
      */
     @ApiStatus.Internal
-    public ModelAsset(@NotNull String rawName, @NotNull String name, long sizeAssume, @NotNull StreamSupplier supplier) {
+    public ModelAsset(String rawName, String name, long sizeAssume, StreamSupplier supplier) {
         this(rawName, name, "bbmodel", sizeAssume, supplier);
     }
 
@@ -75,7 +76,8 @@ public record ModelAsset(
      * @throws IllegalArgumentException if the name is not pack-compliant
      * @since 2.0.0
      */
-    public static @NotNull ModelAsset of(@NotNull String name, byte @NotNull [] bytes) {
+    @Contract("_, _ -> new")
+    public static ModelAsset of(String name, byte[] bytes) {
         return of(name, bytes.length, () -> new ByteArrayInputStream(bytes));
     }
 
@@ -88,7 +90,8 @@ public record ModelAsset(
      * @throws IllegalArgumentException if the name is not pack-compliant
      * @since 2.0.0
      */
-    public static @NotNull ModelAsset of(@NotNull String name, @NotNull StreamSupplier supplier) {
+    @Contract("_, _ -> new")
+    public static ModelAsset of(String name, StreamSupplier supplier) {
         return of(name, 0, supplier); // Unknown size
     }
 
@@ -102,7 +105,8 @@ public record ModelAsset(
      * @throws IllegalArgumentException if the name is not pack-compliant
      * @since 2.0.0
      */
-    public static @NotNull ModelAsset of(@NotNull String name, long sizeAssume, @NotNull StreamSupplier supplier) {
+    @Contract("_, _, _ -> new")
+    public static ModelAsset of(String name, long sizeAssume, StreamSupplier supplier) {
         return of(name, "bbmodel", sizeAssume, supplier);
     }
 
@@ -117,7 +121,8 @@ public record ModelAsset(
      * @throws IllegalArgumentException if the name is not pack-compliant
      * @since 3.7.0
      */
-    public static @NotNull ModelAsset of(@NotNull String name, @NotNull String extension, byte @NotNull [] bytes) {
+    @Contract("_, _, _ -> new")
+    public static ModelAsset of(String name, String extension, byte[] bytes) {
         return of(name, extension, bytes.length, () -> new ByteArrayInputStream(bytes));
     }
 
@@ -132,7 +137,8 @@ public record ModelAsset(
      * @throws IllegalArgumentException if the name is not pack-compliant
      * @since 3.7.0
      */
-    public static @NotNull ModelAsset of(@NotNull String name, @NotNull String extension, @NotNull StreamSupplier supplier) {
+    @Contract("_, _, _ -> new")
+    public static ModelAsset of(String name, String extension, StreamSupplier supplier) {
         return of(name, extension, 0, supplier);
     }
 
@@ -148,7 +154,8 @@ public record ModelAsset(
      * @throws IllegalArgumentException if the name is not pack-compliant
      * @since 3.7.0
      */
-    public static @NotNull ModelAsset of(@NotNull String name, @NotNull String extension, long sizeAssume, @NotNull StreamSupplier supplier) {
+    @Contract("_, _, _, _ -> new")
+    public static ModelAsset of(String name, String extension, long sizeAssume, StreamSupplier supplier) {
         PackUtil.assertPackName(name);
         return new ModelAsset(name, name, extension, sizeAssume, supplier);
     }
@@ -160,7 +167,8 @@ public record ModelAsset(
      * @return the created asset
      * @since 2.0.0
      */
-    public static @NotNull ModelAsset of(@NotNull File file) {
+    @Contract("_ -> new")
+    public static ModelAsset of(File file) {
         return new ModelAsset(file.getPath(), nameWithoutExtension(file.getName()), extension(file.getName()), file.length(), () -> new FileInputStream(file));
     }
 
@@ -172,7 +180,8 @@ public record ModelAsset(
      * @throws RuntimeException if an I/O error occurs
      * @since 2.0.0
      */
-    public static @NotNull ModelAsset of(@NotNull Path path) {
+    @Contract("_ -> new")
+    public static ModelAsset of(Path path) {
         try {
             return new ModelAsset(path.toString(), nameWithoutExtension(path.getFileName().toString()), extension(path.getFileName().toString()), Files.size(path), () -> Files.newInputStream(path));
         } catch (IOException e) {
@@ -180,12 +189,12 @@ public record ModelAsset(
         }
     }
 
-    private static @NotNull String nameWithoutExtension(@NotNull String name) {
+    private static String nameWithoutExtension(String name) {
         var index = name.lastIndexOf('.');
         return PackUtil.toPackName(index > 0 ? name.substring(0, index) : name);
     }
 
-    private static @NotNull String extension(@NotNull String name) {
+    private static String extension(String name) {
         var index = name.lastIndexOf('.');
         return index > 0 && index < name.length() - 1 ? name.substring(index + 1) : "bbmodel";
     }
@@ -198,18 +207,18 @@ public record ModelAsset(
      * @throws RuntimeException if an I/O or parsing error occurs
      * @since 2.0.0
      */
-    public @NotNull ModelLoadResult toResult() {
+    public ModelLoadResult toResult() {
         var importer = BetterModel.platform().manager(ModelManager.class).importer(extension);
         return (importer != null ? importer : ModelImporter.BBMODEL).load(this);
     }
 
     @Override
-    public int compareTo(@NotNull ModelAsset o) {
+    public int compareTo(ModelAsset o) {
         return name.compareTo(o.name);
     }
 
     @Override
-    public boolean equals(Object o) {
+    public boolean equals(@Nullable Object o) {
         if (!(o instanceof ModelAsset that)) return false;
         return name.equals(that.name);
     }
@@ -220,7 +229,7 @@ public record ModelAsset(
     }
 
     @Override
-    public @NotNull String toString() {
+    public String toString() {
         return rawName;
     }
 
@@ -237,6 +246,6 @@ public record ModelAsset(
          * @throws IOException if an I/O error occurs
          * @since 2.0.0
          */
-        @NotNull InputStream get() throws IOException;
+        InputStream get() throws IOException;
     }
 }

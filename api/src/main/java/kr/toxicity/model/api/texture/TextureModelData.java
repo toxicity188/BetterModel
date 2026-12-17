@@ -12,7 +12,7 @@ import it.unimi.dsi.fastutil.floats.FloatList;
 import it.unimi.dsi.fastutil.ints.IntList;
 import kr.toxicity.model.api.BetterModel;
 import kr.toxicity.model.api.platform.PlatformItemStack;
-import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Contract;
 
 import java.util.Random;
 import java.util.function.BiPredicate;
@@ -31,8 +31,8 @@ public final class TextureModelData {
     private final Random random = new Random();
 
     TextureModelData(
-        @NotNull IntList maxIndexes,
-        @NotNull BiPredicate<TextureIdentifier, FloatList> modifier
+        IntList maxIndexes,
+        BiPredicate<TextureIdentifier, FloatList> modifier
     ) {
         this(new FloatArrayList(maxIndexes.size()), maxIndexes, modifier);
         for (int i = 0; i < maxIndexes.size(); i++) {
@@ -41,9 +41,9 @@ public final class TextureModelData {
     }
 
     TextureModelData(
-        @NotNull FloatList data,
-        @NotNull IntList maxIndexes,
-        @NotNull BiPredicate<TextureIdentifier, FloatList> modifier
+        FloatList data,
+        IntList maxIndexes,
+        BiPredicate<TextureIdentifier, FloatList> modifier
     ) {
         this.data = data;
         this.maxIndexes = maxIndexes;
@@ -57,7 +57,7 @@ public final class TextureModelData {
      * @return true if recognized, including an already selected path
      * @since 3.9.0
      */
-    public boolean set(@NotNull TextureIdentifier identifier) {
+    public boolean set(TextureIdentifier identifier) {
         return modifier.test(identifier, data);
     }
 
@@ -73,7 +73,7 @@ public final class TextureModelData {
      * @throws NullPointerException if the command is null
      * @since 3.9.0
      */
-    public void update(@NotNull TextureUpdateCommand command) {
+    public void update(TextureUpdateCommand command) {
         command.consumer.accept(this);
     }
 
@@ -99,7 +99,7 @@ public final class TextureModelData {
      * @return item with the selections applied
      * @since 3.9.0
      */
-    public @NotNull PlatformItemStack applyAs(@NotNull PlatformItemStack itemStack) {
+    public PlatformItemStack applyAs(PlatformItemStack itemStack) {
         return BetterModel.nms().rangeDispatch(itemStack, data);
     }
 
@@ -109,7 +109,8 @@ public final class TextureModelData {
      * @return independent selection using the same index
      * @since 3.9.0
      */
-    public @NotNull TextureModelData copy() {
+    @Contract("-> new")
+    public TextureModelData copy() {
         return new TextureModelData(new FloatArrayList(data), maxIndexes, modifier);
     }
 }

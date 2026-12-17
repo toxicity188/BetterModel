@@ -18,7 +18,6 @@ import kr.toxicity.model.api.platform.PlatformPlayer;
 import kr.toxicity.model.api.platform.PlatformWorld;
 import kr.toxicity.model.api.scheduler.ModelTask;
 import kr.toxicity.model.api.tracker.EntityProperty;
-import org.jetbrains.annotations.NotNull;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -138,7 +137,7 @@ class EntityUtilTest {
         assertFalse(EntityProperty.isCustomNameVisible(player, EYE.add(0, 0, -4)));
     }
 
-    private static <T> @NotNull T stub(@NotNull Class<T> type, @NotNull Map<String, ?> values) {
+    private static <T> T stub(Class<T> type, Map<String, ?> values) {
         return type.cast(Proxy.newProxyInstance(type.getClassLoader(), new Class<?>[] {type}, (_, method, _) -> {
             if (!values.containsKey(method.getName())) throw new AssertionError(method);
             return values.get(method.getName());
@@ -151,24 +150,24 @@ class EntityUtilTest {
         double z,
         float yaw,
         float pitch,
-        @NotNull PlatformWorld world
+        PlatformWorld world
     ) implements PlatformLocation {
-        private @NotNull Location rotate(float yaw, float pitch) {
+        private Location rotate(float yaw, float pitch) {
             return new Location(x, y, z, yaw, pitch, world);
         }
 
         @Override
-        public @NotNull Location add(double dx, double dy, double dz) {
+        public Location add(double dx, double dy, double dz) {
             return new Location(x + dx, y + dy, z + dz, yaw, pitch, world);
         }
 
         @Override
-        public @NotNull ModelTask task(@NotNull Runnable runnable) {
+        public ModelTask task(Runnable runnable) {
             throw new AssertionError();
         }
 
         @Override
-        public @NotNull ModelTask taskLater(long delay, @NotNull Runnable runnable) {
+        public ModelTask taskLater(long delay, Runnable runnable) {
             throw new AssertionError();
         }
     }

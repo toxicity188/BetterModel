@@ -8,11 +8,11 @@
 package kr.toxicity.model.api.bone;
 
 import it.unimi.dsi.fastutil.objects.*;
-import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Optional;
 
 import static kr.toxicity.model.api.util.CollectionUtil.newAddressingMap;
@@ -23,7 +23,7 @@ import static kr.toxicity.model.api.util.CollectionUtil.newAddressingMap;
 public final class BoneTagRegistry {
 
     private static final String TAG_SPLITTER = "_";
-    private final Object2ObjectMap<String, BoneTag> byName = newAddressingMap();
+    private final Map<String, BoneTag> byName = newAddressingMap();
 
     BoneTagRegistry() {
         for (BoneTags value : BoneTags.values()) {
@@ -35,7 +35,7 @@ public final class BoneTagRegistry {
      * Adds some tag to this registry
      * @param tag tag
      */
-    public void addTag(@NotNull BoneTag tag) {
+    public void addTag(BoneTag tag) {
         BoneTag checkDuplicate;
         for (String s : tag.tags()) {
             if ((checkDuplicate = byName.put(s, tag)) != null) throw new RuntimeException("Duplicated tags: " + tag.name() + " between " + checkDuplicate.name());
@@ -48,7 +48,7 @@ public final class BoneTagRegistry {
      * @return bone tag
      * @since 1.15.2
      */
-    public @NotNull Optional<BoneTag> byTagName(@NotNull String tag) {
+    public Optional<BoneTag> byTagName(String tag) {
         return Optional.ofNullable(byTagNameOrNull(tag));
     }
 
@@ -58,7 +58,7 @@ public final class BoneTagRegistry {
      * @return bone tag or null
      * @since 2.1.0
      */
-    public @Nullable BoneTag byTagNameOrNull(@NotNull String tag) {
+    public @Nullable BoneTag byTagNameOrNull(String tag) {
         return byName.get(tag);
     }
 
@@ -67,7 +67,7 @@ public final class BoneTagRegistry {
      * @param rawName raw name
      * @return bone name
      */
-    public @NotNull BoneName parse(@NotNull String rawName) {
+    public BoneName parse(String rawName) {
         rawName = rawName.toLowerCase(Locale.ROOT);
         var tagArray = rawName.split(TAG_SPLITTER);
         if (tagArray.length < 2) return new BoneName(ObjectSets.emptySet(), rawName, rawName);

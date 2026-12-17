@@ -9,7 +9,6 @@ package kr.toxicity.model.api.mount;
 
 import kr.toxicity.model.api.platform.PlatformLivingEntity;
 import kr.toxicity.model.api.platform.PlatformPlayer;
-import org.jetbrains.annotations.NotNull;
 import org.joml.Vector3f;
 
 /**
@@ -20,9 +19,8 @@ public enum MountControllers implements MountController {
      * Invalid
      */
     INVALID {
-        @NotNull
         @Override
-        public Vector3f move(@NotNull PlatformPlayer player, @NotNull PlatformLivingEntity entity, @NotNull Vector3f input, @NotNull Vector3f travelVector) {
+        public Vector3f move(PlatformPlayer player, PlatformLivingEntity entity, Vector3f input, Vector3f travelVector) {
             return new Vector3f();
         }
 
@@ -35,9 +33,8 @@ public enum MountControllers implements MountController {
      * None
      */
     NONE {
-        @NotNull
         @Override
-        public Vector3f move(@NotNull PlatformPlayer player, @NotNull PlatformLivingEntity entity, @NotNull Vector3f input, @NotNull Vector3f travelVector) {
+        public Vector3f move(PlatformPlayer player, PlatformLivingEntity entity, Vector3f input, Vector3f travelVector) {
             return new Vector3f();
         }
 
@@ -50,9 +47,8 @@ public enum MountControllers implements MountController {
      * Walk
      */
     WALK {
-        @NotNull
         @Override
-        public Vector3f move(@NotNull PlatformPlayer player, @NotNull PlatformLivingEntity entity, @NotNull Vector3f input, @NotNull Vector3f travelVector) {
+        public Vector3f move(PlatformPlayer player, PlatformLivingEntity entity, Vector3f input, Vector3f travelVector) {
             input.normalize();
             input.y = 0;
             input.x = input.x * 0.5F;
@@ -66,9 +62,8 @@ public enum MountControllers implements MountController {
      * Fly
      */
     FLY {
-        @NotNull
         @Override
-        public Vector3f move(@NotNull PlatformPlayer player, @NotNull PlatformLivingEntity entity, @NotNull Vector3f input, @NotNull Vector3f travelVector) {
+        public Vector3f move(PlatformPlayer player, PlatformLivingEntity entity, Vector3f input, Vector3f travelVector) {
             input.normalize();
             input.x = input.x * 0.5F;
             if (input.z <= 0.0F) {

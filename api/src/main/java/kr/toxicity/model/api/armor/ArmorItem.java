@@ -7,7 +7,6 @@
 
 package kr.toxicity.model.api.armor;
 
-import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -24,7 +23,7 @@ import org.jetbrains.annotations.Nullable;
  */
 public record ArmorItem(
     @Nullable Integer tint,
-    @NotNull String type,
+    String type,
     @Nullable String trim,
     @Nullable String palette,
     @Nullable String texture
@@ -34,7 +33,7 @@ public record ArmorItem(
      *
      * @since 3.9.0
      */
-    public static final @NotNull ArmorItem EMPTY = new ArmorItem(null, "", null, null);
+    public static final ArmorItem EMPTY = new ArmorItem(null, "", null, null);
 
     /**
      * Uses the default texture.
@@ -45,7 +44,7 @@ public record ArmorItem(
      * @param palette optional trim material ID
      * @since 3.9.0
      */
-    public ArmorItem(@Nullable Integer tint, @NotNull String type, @Nullable String trim, @Nullable String palette) {
+    public ArmorItem(@Nullable Integer tint, String type, @Nullable String trim, @Nullable String palette) {
         this(tint, type, trim, palette, null);
     }
 }

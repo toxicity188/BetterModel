@@ -14,7 +14,6 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.Contract;
-import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -24,7 +23,7 @@ import org.jetbrains.annotations.Nullable;
  * @param source the source NMS item stack
  * @since 2.0.0
  */
-public record ModItemStack(@NotNull ItemStack source) implements PlatformItemStack {
+public record ModItemStack(ItemStack source) implements PlatformItemStack {
     /**
      * Wraps the supplied Minecraft stack by reference. Prefer {@link #of} when adapting platform objects.
      */
@@ -40,7 +39,7 @@ public record ModItemStack(@NotNull ItemStack source) implements PlatformItemSta
      * @since 2.0.0
      */
     @Contract(value = "_ -> new", pure = true)
-    public static @NotNull ModItemStack of(@NotNull ItemStack source) {
+    public static ModItemStack of(ItemStack source) {
         return new ModItemStack(source);
     }
 
@@ -50,13 +49,15 @@ public record ModItemStack(@NotNull ItemStack source) implements PlatformItemSta
     }
 
     @Override
-    public @NotNull PlatformItemStack enchant(boolean enchant) {
+    @Contract("_ -> this")
+    public PlatformItemStack enchant(boolean enchant) {
         source.set(DataComponents.ENCHANTMENT_GLINT_OVERRIDE, enchant);
         return this;
     }
 
     @Override
-    public @NotNull PlatformItemStack itemModel(@Nullable PlatformNamespace namespace) {
+    @Contract("_ -> this")
+    public PlatformItemStack itemModel(@Nullable PlatformNamespace namespace) {
         source.set(
             DataComponents.ITEM_MODEL,
             namespace == null ? null : Identifier.fromNamespaceAndPath(namespace.namespace(), namespace.path())
@@ -65,7 +66,8 @@ public record ModItemStack(@NotNull ItemStack source) implements PlatformItemSta
     }
 
     @Override
-    public @NotNull PlatformItemStack clone() {
+    @Contract("-> new")
+    public PlatformItemStack clone() {
         return ModAdapter.adapt(source.copy());
     }
 }

@@ -12,7 +12,6 @@ import kr.toxicity.model.api.bone.BoneRenderContext;
 import kr.toxicity.model.api.nms.Profiled;
 import kr.toxicity.model.api.platform.PlatformItemTransform;
 import kr.toxicity.model.api.util.TransformedItemStack;
-import org.jetbrains.annotations.NotNull;
 
 /**
  * Maps each player bone to one fixed item, for example {@code PlayerLimb.HEAD.apply(context, previous)}.
@@ -46,12 +45,12 @@ public enum PlayerLimb implements BoneItemMapper {
     CAPE;
 
     @Override
-    public @NotNull PlatformItemTransform transform() {
+    public PlatformItemTransform transform() {
         return PlatformItemTransform.FIXED;
     }
 
     @Override
-    public @NotNull TransformedItemStack apply(@NotNull BoneRenderContext context, @NotNull TransformedItemStack previous) {
+    public TransformedItemStack apply(BoneRenderContext context, TransformedItemStack previous) {
         return context.skin().item(this, context.source() instanceof Profiled player ? player : null);
     }
 }

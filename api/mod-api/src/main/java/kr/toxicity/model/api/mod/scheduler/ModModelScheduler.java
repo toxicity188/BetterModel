@@ -9,7 +9,6 @@ package kr.toxicity.model.api.mod.scheduler;
 
 import kr.toxicity.model.api.scheduler.ModelScheduler;
 import kr.toxicity.model.api.scheduler.ModelTask;
-import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -30,7 +29,7 @@ public interface ModModelScheduler extends ModelScheduler {
      * @return the scheduled task, or {@code null} if the scheduler is disabled
      * @since 2.0.0
      */
-    @Nullable ModelTask task(@NotNull Runnable runnable);
+    @Nullable ModelTask task(Runnable runnable);
 
     /**
      * Queues a task on the Minecraft server thread after a delay.
@@ -40,5 +39,5 @@ public interface ModModelScheduler extends ModelScheduler {
      * @return the scheduled task, or {@code null} if the scheduler is disabled
      * @since 2.0.0
      */
-    @Nullable ModelTask taskLater(long delay, @NotNull Runnable runnable);
+    @Nullable ModelTask taskLater(long delay, Runnable runnable);
 }

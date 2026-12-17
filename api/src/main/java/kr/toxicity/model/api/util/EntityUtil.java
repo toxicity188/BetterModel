@@ -10,7 +10,6 @@ package kr.toxicity.model.api.util;
 import kr.toxicity.model.api.BetterModel;
 import kr.toxicity.model.api.platform.PlatformLocation;
 import org.jetbrains.annotations.ApiStatus;
-import org.jetbrains.annotations.NotNull;
 
 import java.util.function.Predicate;
 
@@ -76,7 +75,7 @@ public final class EntityUtil {
      * @return a filter that reads the current sight settings for each target
      * @since 3.9.0
      */
-    public static @NotNull Camera sightFilter(@NotNull PlatformLocation eye) {
+    public static Camera sightFilter(PlatformLocation eye) {
         return new Camera(eye);
     }
 
@@ -99,7 +98,7 @@ public final class EntityUtil {
          * @param eye the viewer's eye location snapshot
          * @since 3.9.0
          */
-        public Camera(@NotNull PlatformLocation eye) {
+        public Camera(PlatformLocation eye) {
             this.eye = eye;
             var yaw = toRadians(eye.yaw());
             var pitch = toRadians(eye.pitch());
@@ -110,7 +109,7 @@ public final class EntityUtil {
         }
 
         @Override
-        public boolean test(@NotNull PlatformLocation target) {
+        public boolean test(PlatformLocation target) {
             var manager = BetterModel.config();
             return !manager.sightTrace() || intersects(target, manager.minSight(), manager.maxSight(), false);
         }
@@ -122,11 +121,11 @@ public final class EntityUtil {
          * @return true when the target is within five blocks and ten degrees of the crosshair on each axis
          * @since 3.9.0
          */
-        public boolean isCustomNameVisible(@NotNull PlatformLocation target) {
+        public boolean isCustomNameVisible(PlatformLocation target) {
             return intersects(target, 0, 5, true);
         }
 
-        private boolean intersects(@NotNull PlatformLocation target, double minSight, double maxSight, boolean inPoint) {
+        private boolean intersects(PlatformLocation target, double minSight, double maxSight, boolean inPoint) {
             if (!eye.world().equals(target.world())) return false;
 
             var dx = target.x() - eye.x();
@@ -163,7 +162,7 @@ public final class EntityUtil {
      * @deprecated Reuse {@link #sightFilter(PlatformLocation)} and call {@link Camera#test(PlatformLocation)}.
      */
     @Deprecated(since = "3.9.0")
-    public static boolean canSee(@NotNull PlatformLocation player, @NotNull PlatformLocation target) {
+    public static boolean canSee(PlatformLocation player, PlatformLocation target) {
         return sightFilter(player).test(target);
     }
 
@@ -177,7 +176,7 @@ public final class EntityUtil {
      * @deprecated Reuse {@link #sightFilter(PlatformLocation)} and call {@link Camera#isCustomNameVisible(PlatformLocation)}.
      */
     @Deprecated(since = "3.9.0")
-    public static boolean isCustomNameVisible(@NotNull PlatformLocation player, @NotNull PlatformLocation target) {
+    public static boolean isCustomNameVisible(PlatformLocation player, PlatformLocation target) {
         return sightFilter(player).isCustomNameVisible(target);
     }
 
@@ -192,11 +191,11 @@ public final class EntityUtil {
      * The camera also checks the world and limits the range to five blocks.
      */
     @Deprecated(since = "3.9.0")
-    public static boolean isInPoint(@NotNull PlatformLocation player, @NotNull PlatformLocation target) {
+    public static boolean isInPoint(PlatformLocation player, PlatformLocation target) {
         return isInDegree(player, target, IN_POINT_THRESHOLD, IN_POINT_THRESHOLD);
     }
 
-    private static boolean isInDegree(@NotNull PlatformLocation player, @NotNull PlatformLocation target, double ty, double tz) {
+    private static boolean isInDegree(PlatformLocation player, PlatformLocation target, double ty, double tz) {
         var playerYaw = toRadians(player.yaw());
         var playerPitch = -toRadians(player.pitch());
 

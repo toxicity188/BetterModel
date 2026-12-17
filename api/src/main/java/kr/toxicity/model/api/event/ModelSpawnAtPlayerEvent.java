@@ -12,7 +12,6 @@ import kr.toxicity.model.api.tracker.Tracker;
 import lombok.Getter;
 import lombok.Setter;
 import org.jetbrains.annotations.ApiStatus;
-import org.jetbrains.annotations.NotNull;
 
 /**
  * Triggered when a model tracker is about to be spawned for a specific player.
@@ -38,7 +37,7 @@ public final class ModelSpawnAtPlayerEvent implements CancellableEvent {
      * @since 2.0.0
      */
     @ApiStatus.Internal
-    public ModelSpawnAtPlayerEvent(@NotNull PlatformPlayer player, @NotNull Tracker tracker) {
+    public ModelSpawnAtPlayerEvent(PlatformPlayer player, Tracker tracker) {
         this.tracker = tracker;
         this.player = player;
     }

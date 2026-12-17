@@ -10,7 +10,6 @@ package kr.toxicity.model.api.nms;
 import kr.toxicity.model.api.armor.PlayerArmor;
 import kr.toxicity.model.api.player.PlayerSkinParts;
 import kr.toxicity.model.api.profile.ModelProfile;
-import org.jetbrains.annotations.NotNull;
 
 /**
  * Represents an entity that has a player profile, armor, and skin customization settings.
@@ -28,7 +27,7 @@ public interface Profiled {
      * @return the model profile
      * @since 1.15.2
      */
-    @NotNull ModelProfile profile();
+    ModelProfile profile();
 
     /**
      * Returns the armor equipment of the entity.
@@ -36,7 +35,7 @@ public interface Profiled {
      * @return the player armor
      * @since 1.15.2
      */
-    @NotNull PlayerArmor armors();
+    PlayerArmor armors();
 
     /**
      * Returns the skin customization parts (e.g., jacket, hat) of the entity.
@@ -44,5 +43,5 @@ public interface Profiled {
      * @return the skin parts
      * @since 1.15.2
      */
-    @NotNull PlayerSkinParts skinParts();
+    PlayerSkinParts skinParts();
 }

@@ -20,7 +20,6 @@ import kr.toxicity.model.api.platform.PlatformPlayer;
 import kr.toxicity.model.api.profile.ModelProfile;
 import kr.toxicity.model.api.tracker.EntityTrackerRegistry;
 import kr.toxicity.model.api.util.TransformedItemStack;
-import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
@@ -45,7 +44,7 @@ public interface NMS {
      * @return the created model display
      * @since 1.15.2
      */
-    default @NotNull ModelDisplay create(@NotNull PlatformLocation location) {
+    default ModelDisplay create(PlatformLocation location) {
         return create(location, 0, _ -> {});
     }
 
@@ -57,7 +56,7 @@ public interface NMS {
      * @return the created model display
      * @since 1.15.2
      */
-    default @NotNull ModelDisplay create(@NotNull PlatformLocation location, @NotNull Consumer<ModelDisplay> initialConsumer) {
+    default ModelDisplay create(PlatformLocation location, Consumer<ModelDisplay> initialConsumer) {
         return create(location, 0, initialConsumer);
     }
 
@@ -70,7 +69,7 @@ public interface NMS {
      * @return the created model display
      * @since 1.15.2
      */
-    @NotNull ModelDisplay create(@NotNull PlatformLocation location, double yOffset, @NotNull Consumer<ModelDisplay> initialConsumer);
+    ModelDisplay create(PlatformLocation location, double yOffset, Consumer<ModelDisplay> initialConsumer);
 
     /**
      * Creates a nametag for a rendered bone.
@@ -79,7 +78,7 @@ public interface NMS {
      * @return the created nametag
      * @since 1.15.2
      */
-    @NotNull ModelNametag createNametag(@NotNull RenderedBone bone);
+    ModelNametag createNametag(RenderedBone bone);
 
     /**
      * Creates a nametag for a rendered bone with configuration.
@@ -89,7 +88,7 @@ public interface NMS {
      * @return the created nametag
      * @since 1.15.2
      */
-    default @NotNull ModelNametag createNametag(@NotNull RenderedBone bone, @NotNull Consumer<ModelNametag> consumer) {
+    default ModelNametag createNametag(RenderedBone bone, Consumer<ModelNametag> consumer) {
         var created = createNametag(bone);
         consumer.accept(created);
         return created;
@@ -102,7 +101,7 @@ public interface NMS {
      * @return the created channel handler
      * @since 1.15.2
      */
-    @NotNull PlayerChannelHandler inject(@NotNull PlatformPlayer player);
+    PlayerChannelHandler inject(PlatformPlayer player);
 
     /**
      * Creates a packet bundler with an initial capacity.
@@ -111,7 +110,7 @@ public interface NMS {
      * @return the packet bundler
      * @since 1.15.2
      */
-    @NotNull PacketBundler createBundler(int initialCapacity);
+    PacketBundler createBundler(int initialCapacity);
 
     /**
      * Creates a mod animation bundler.
@@ -120,7 +119,7 @@ public interface NMS {
      * @return mod animation bundler.
      * @since 2.2.1
      */
-    @NotNull ModAnimationBundler createModAnimationBuilder(int initialCapacity);
+    ModAnimationBundler createModAnimationBuilder(int initialCapacity);
 
     /**
      * Applies a tint color to an item stack.
@@ -130,7 +129,7 @@ public interface NMS {
      * @return the tinted item stack
      * @since 1.15.2
      */
-    @NotNull PlatformItemStack tint(@NotNull PlatformItemStack itemStack, int rgb);
+    PlatformItemStack tint(PlatformItemStack itemStack, int rgb);
 
     /**
      * Replaces the custom model data floats read by item model {@code range_dispatch}
@@ -142,7 +141,7 @@ public interface NMS {
      * @return item with the supplied floats
      * @since 3.9.0
      */
-    @NotNull PlatformItemStack rangeDispatch(@NotNull PlatformItemStack itemStack, List<Float> floats);
+    PlatformItemStack rangeDispatch(PlatformItemStack itemStack, List<Float> floats);
 
     /**
      * Adds a mount packet for an entity tracker to a bundler.
@@ -151,7 +150,7 @@ public interface NMS {
      * @param bundler the packet bundler
      * @since 1.15.2
      */
-    void mount(@NotNull EntityTrackerRegistry registry, @NotNull PacketBundler bundler);
+    void mount(EntityTrackerRegistry registry, PacketBundler bundler);
 
     /**
      * Sends a hide packet for an entity to a player via their channel handler.
@@ -160,7 +159,7 @@ public interface NMS {
      * @param registry the entity tracker registry
      * @since 1.15.2
      */
-    void hide(@NotNull PlayerChannelHandler channel, @NotNull EntityTrackerRegistry registry);
+    void hide(PlayerChannelHandler channel, EntityTrackerRegistry registry);
 
     /**
      * Sends a hide packet for an entity to a player if a condition is met.
@@ -173,7 +172,7 @@ public interface NMS {
      * @param condition the condition to check
      * @since 1.15.2
      */
-    default void hide(@NotNull PlayerChannelHandler channel, @NotNull EntityTrackerRegistry registry, @NotNull BooleanSupplier condition) {
+    default void hide(PlayerChannelHandler channel, EntityTrackerRegistry registry, BooleanSupplier condition) {
         if (registry.entity() instanceof BasePlayer) {
             var plugin = BetterModel.platform();
             plugin.scheduler().asyncTaskLater(plugin.config().playerHideDelay(), () -> {
@@ -193,7 +192,7 @@ public interface NMS {
      * @return the created hitbox, or null if creation failed
      * @since 1.15.2
      */
-    @Nullable HitBox createHitBox(@NotNull BaseEntity entity, @NotNull RenderedBone bone, @NotNull ModelBoundingBox boundingBox, @NotNull MountController controller, @NotNull HitBoxListener listener);
+    @Nullable HitBox createHitBox(BaseEntity entity, RenderedBone bone, ModelBoundingBox boundingBox, MountController controller, HitBoxListener listener);
 
     /**
      * Returns the NMS version of the server.
@@ -201,7 +200,7 @@ public interface NMS {
      * @return the version
      * @since 1.15.2
      */
-    @NotNull NMSVersion version();
+    NMSVersion version();
 
     /**
      * Adapts a Bukkit entity to a {@link BaseEntity}, handling Folia compatibility.
@@ -210,7 +209,7 @@ public interface NMS {
      * @return the adapted entity
      * @since 1.15.2
      */
-    @NotNull BaseEntity adapt(@NotNull PlatformEntity entity);
+    BaseEntity adapt(PlatformEntity entity);
 
     /**
      * Adapts a Bukkit player to a {@link BasePlayer}, handling Folia compatibility.
@@ -219,7 +218,7 @@ public interface NMS {
      * @return the adapted player
      * @since 1.15.2
      */
-    @NotNull BasePlayer adapt(@NotNull PlatformPlayer player);
+    BasePlayer adapt(PlatformPlayer player);
 
     /**
      * Retrieves the model profile (skin) for a player.
@@ -228,7 +227,7 @@ public interface NMS {
      * @return the model profile
      * @since 1.15.2
      */
-    @NotNull ModelProfile profile(@NotNull PlatformPlayer player);
+    ModelProfile profile(PlatformPlayer player);
 
     /**
      * Creates a custom skin item stack.
@@ -241,7 +240,7 @@ public interface NMS {
      * @return the transformed item stack
      * @since 1.15.2
      */
-    @NotNull TransformedItemStack createSkinItem(@NotNull String model, @NotNull List<Float> floats, @NotNull List<Boolean> flags, @NotNull List<String> strings, @NotNull List<Integer> colors);
+    TransformedItemStack createSkinItem(String model, List<Float> floats, List<Boolean> flags, List<String> strings, List<Integer> colors);
 
     /**
      * Checks if the server is in online mode (either natively or via proxy).

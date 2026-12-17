@@ -10,7 +10,6 @@ package kr.toxicity.model.api.data;
 import com.google.gson.JsonParseException;
 import kr.toxicity.model.api.data.raw.ModelData;
 import kr.toxicity.model.api.data.raw.ModelLoadResult;
-import org.jetbrains.annotations.NotNull;
 
 import java.io.IOException;
 import java.io.InputStreamReader;
@@ -56,5 +55,5 @@ public interface ModelImporter {
      * @throws RuntimeException if reading or parsing the asset fails
      * @since 3.7.0
      */
-    @NotNull ModelLoadResult load(@NotNull ModelAsset asset);
+    ModelLoadResult load(ModelAsset asset);
 }

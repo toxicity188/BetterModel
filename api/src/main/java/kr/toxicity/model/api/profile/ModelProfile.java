@@ -12,14 +12,18 @@ import kr.toxicity.model.api.manager.PlayerManager;
 import kr.toxicity.model.api.manager.ProfileManager;
 import kr.toxicity.model.api.platform.PlatformOfflinePlayer;
 import kr.toxicity.model.api.platform.PlatformPlayer;
-import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Contract;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 
 /**
- * Model skin
+ * A player identity and its resolved skin data.
+ * <pre>{@code
+ * var profile = ModelProfile.of(player);
+ * var skin = profile.skin();
+ * }</pre>
  */
 public interface ModelProfile {
 
@@ -29,86 +33,89 @@ public interface ModelProfile {
     ModelProfile UNKNOWN = of(ModelProfileInfo.UNKNOWN);
 
     /**
-     * Creates profile
-     * @param info info
+     * Creates a profile with empty textures without requesting skin data.
+     * @param info the player identity
      * @return profile
      */
-    static @NotNull ModelProfile of(@NotNull ModelProfileInfo info) {
+    @Contract(value = "_ -> new", pure = true)
+    static ModelProfile of(ModelProfileInfo info) {
         return new Simple(info, ModelProfileSkin.EMPTY);
     }
 
     /**
-     * Creates profile
-     * @param info info
-     * @param skin skin
+     * Pairs the supplied identity and textures without a lookup.
+     * @param info the player identity
+     * @param skin the resolved textures and model type
      * @return profile
      */
-    static @NotNull ModelProfile of(@NotNull ModelProfileInfo info, @NotNull ModelProfileSkin skin) {
+    @Contract(value = "_, _ -> new", pure = true)
+    static ModelProfile of(ModelProfileInfo info, ModelProfileSkin skin) {
         return new Simple(info, skin);
     }
 
     /**
-     * Gets skin by player
+     * Reads the connected player's profile, using the platform profile if no channel is registered.
      * @param player player
      * @return model profile
      */
-    static @NotNull ModelProfile of(@NotNull PlatformPlayer player) {
+    static ModelProfile of(PlatformPlayer player) {
         var channel = BetterModel.platform().manager(PlayerManager.class).player(player.uuid());
         return channel != null ? channel.base().profile() : BetterModel.nms().profile(player);
     }
 
     /**
-     * Gets uncompleted profile by offline player
+     * Obtains a profile handle from the configured profile supplier.
      * @param offlinePlayer offline player
-     * @return uncompleted profile
+     * @return a handle whose {@link Uncompleted#complete()} resolves the profile
      */
-    static @NotNull Uncompleted of(@NotNull PlatformOfflinePlayer offlinePlayer) {
+    static Uncompleted of(PlatformOfflinePlayer offlinePlayer) {
         return BetterModel.platform().manager(ProfileManager.class).supplier().supply(offlinePlayer);
     }
 
     /**
-     * Gets uncompleted profile by offline player's uuid
+     * Looks up an offline player by UUID and obtains a profile handle.
      * @param uuid offline player's uuid
-     * @return uncompleted profile
+     * @return a handle whose {@link Uncompleted#complete()} resolves the profile
      */
-    static @NotNull Uncompleted of(@NotNull UUID uuid) {
+    static Uncompleted of(UUID uuid) {
         return of(BetterModel.platform().adapter().offlinePlayer(uuid));
     }
 
     /**
-     * Gets info
-     * @return info
+     * Returns the player identity.
+     * @return the UUID and optional player name
      */
-    @NotNull ModelProfileInfo info();
+    ModelProfileInfo info();
 
     /**
-     * Gets skin
-     * @return skin
+     * Returns the resolved skin and cape data.
+     * @return the textures, which may be {@link ModelProfileSkin#EMPTY}
      */
-    @NotNull ModelProfileSkin skin();
+    ModelProfileSkin skin();
 
 
     /**
-     * Makes this profile as uncompleted
-     * @return uncompleted profile
+     * Wraps this profile so that completion returns an already completed future.
+     * @return a handle whose {@link Uncompleted#complete()} resolves the profile
      */
-    default @NotNull Uncompleted asUncompleted() {
+    @Contract(value = "-> new", pure = true)
+    default Uncompleted asUncompleted() {
         return new Uncompleted() {
             @Override
-            public @NotNull ModelProfileInfo info() {
+            public ModelProfileInfo info() {
                 return ModelProfile.this.info();
             }
 
             @Override
-            public @NotNull CompletableFuture<ModelProfile> complete() {
+            public CompletableFuture<ModelProfile> complete() {
                 return CompletableFuture.completedFuture(ModelProfile.this);
             }
         };
     }
 
     /**
-     * Gets player
-     * @return player
+     * Looks up the online player for this profile by UUID.
+     * @return the player, or {@code null} if offline
      */
     default @Nullable PlatformPlayer player() {
         return BetterModel.platform().adapter().player(info().id());
@@ -116,10 +123,10 @@ public interface ModelProfile {
 
     /**
      * Simple profile
-     * @param info info
-     * @param skin skin
+     * @param info the player identity
+     * @param skin the resolved textures and model type
      */
-    record Simple(@NotNull ModelProfileInfo info, @NotNull ModelProfileSkin skin) implements ModelProfile {
+    record Simple(ModelProfileInfo info, ModelProfileSkin skin) implements ModelProfile {
     }
 
     /**
@@ -128,22 +135,25 @@ public interface ModelProfile {
     interface Uncompleted {
 
         /**
-         * Gets info
-         * @return info
+         * Returns the player identity.
+         * @return the UUID and optional player name
          */
-        @NotNull ModelProfileInfo info();
+        ModelProfileInfo info();
 
         /**
-         * Completes profile
-         * @return completed profile
+         * Resolves the profile and its textures.
+         * <pre>{@code
+         * var skin = profile.complete().thenApply(ModelProfile::skin);
+         * }</pre>
+         * @return a future that supplies the resolved profile or reports a lookup failure
          */
-        @NotNull CompletableFuture<ModelProfile> complete();
+        CompletableFuture<ModelProfile> complete();
 
         /**
-         * Gets fallback profile
+         * Creates a profile with the known identity and empty textures without waiting for completion.
          * @return profile
          */
-        default @NotNull ModelProfile fallback() {
+        default ModelProfile fallback() {
             return of(info());
         }
     }

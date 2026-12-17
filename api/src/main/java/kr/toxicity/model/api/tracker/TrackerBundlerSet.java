@@ -9,7 +9,6 @@ package kr.toxicity.model.api.tracker;
 
 import kr.toxicity.model.api.data.renderer.RenderPipeline;
 import kr.toxicity.model.api.nms.PacketBundler;
-import org.jetbrains.annotations.NotNull;
 
 import java.util.Objects;
 
@@ -44,7 +43,7 @@ public final class TrackerBundlerSet {
      * @param pipeline the render pipeline
      * @since 3.7.0
      */
-    TrackerBundlerSet(@NotNull RenderPipeline pipeline) {
+    TrackerBundlerSet(RenderPipeline pipeline) {
         this.pipeline = Objects.requireNonNull(pipeline);
         this.tickBundler = pipeline.createBundler();
         this.dataBundler = pipeline.createBundler();
@@ -75,7 +74,6 @@ public final class TrackerBundlerSet {
      * @return the data packet bundler
      * @since 3.7.0
      */
-    @NotNull
     public PacketBundler dataBundler() {
         return dataBundler;
     }
@@ -89,7 +87,6 @@ public final class TrackerBundlerSet {
      * @return the tick packet bundler
      * @since 3.7.0
      */
-    @NotNull
     public PacketBundler tickBundler() {
         return tickBundler;
     }

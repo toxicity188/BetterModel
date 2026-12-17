@@ -10,7 +10,6 @@ package kr.toxicity.model.api.bukkit.entity;
 import kr.toxicity.model.api.bukkit.platform.BukkitPlayer;
 import kr.toxicity.model.api.entity.BasePlayer;
 import org.bukkit.entity.Player;
-import org.jetbrains.annotations.NotNull;
 
 /**
  * Represents a Bukkit-specific player adapter.
@@ -29,7 +28,7 @@ public interface BaseBukkitPlayer extends BaseBukkitEntity, BasePlayer {
      * @since 2.0.0
      */
     @Override
-    default @NotNull Player entity() {
+    default Player entity() {
         return ((BukkitPlayer) platform()).source();
     }
 }

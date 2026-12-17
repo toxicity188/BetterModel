@@ -7,8 +7,6 @@
 
 package kr.toxicity.model.api.animation.keyframe;
 
-import org.jetbrains.annotations.NotNull;
-
 /**
  * Provides values for runtime Molang queries during keyframe evaluation.
  * <pre>{@code
@@ -30,7 +28,7 @@ public interface KeyframeRuntimeContext {
      * @return the shared empty context
      * @since 3.7.0
      */
-    static @NotNull KeyframeRuntimeContext empty() {
+    static KeyframeRuntimeContext empty() {
         return Empty.INSTANCE;
     }
 
@@ -45,7 +43,7 @@ public interface KeyframeRuntimeContext {
      * @param value the value to return when the query is read
      * @since 3.7.0
      */
-    default void set(@NotNull String key, float value) {}
+    default void set(String key, float value) {}
 
     /**
      * Binds a Molang query to a function that accepts zero to three numeric arguments.
@@ -59,7 +57,7 @@ public interface KeyframeRuntimeContext {
      * @param function function that computes the query value
      * @since 3.7.0
      */
-    default void set(@NotNull String key, @NotNull FloatFunction function) {
+    default void set(String key, FloatFunction function) {
         switch (function) {
             case FloatFunction0 function0 -> setFunction(key, function0);
             case FloatFunction1 function1 -> setFunction(key, function1);
@@ -81,7 +79,7 @@ public interface KeyframeRuntimeContext {
      * @param function the function that computes the query value
      * @since 3.7.0
      */
-    default void setFunction(@NotNull String key, @NotNull FloatFunction0 function) {}
+    default void setFunction(String key, FloatFunction0 function) {}
 
     /**
      * Binds a Molang query that accepts one numeric argument.
@@ -95,7 +93,7 @@ public interface KeyframeRuntimeContext {
      * @param function the function that computes the query value
      * @since 3.7.0
      */
-    default void setFunction(@NotNull String key, @NotNull FloatFunction1 function) {}
+    default void setFunction(String key, FloatFunction1 function) {}
 
     /**
      * Binds a Molang query that accepts two numeric arguments.
@@ -109,7 +107,7 @@ public interface KeyframeRuntimeContext {
      * @param function the function that computes the query value
      * @since 3.7.0
      */
-    default void setFunction(@NotNull String key, @NotNull FloatFunction2 function) {}
+    default void setFunction(String key, FloatFunction2 function) {}
 
     /**
      * Binds a Molang query that accepts three numeric arguments.
@@ -123,7 +121,7 @@ public interface KeyframeRuntimeContext {
      * @param function the function that computes the query value
      * @since 3.7.0
      */
-    default void setFunction(@NotNull String key, @NotNull FloatFunction3 function) {}
+    default void setFunction(String key, FloatFunction3 function) {}
 
     /**
      * The shared runtime context that ignores query registrations.

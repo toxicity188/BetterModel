@@ -8,7 +8,7 @@
 package kr.toxicity.model.api.tracker;
 
 import kr.toxicity.model.api.util.MathUtil;
-import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * Represents the rotation of a model in degrees.
@@ -33,7 +33,7 @@ public record ModelRotation(float x, float y) {
     public static final ModelRotation INVALID = new ModelRotation(Float.MAX_VALUE, Float.MAX_VALUE);
 
     @Override
-    public boolean equals(Object o) {
+    public boolean equals(@Nullable Object o) {
         if (o == this) return true;
         return o instanceof ModelRotation other && packedX() == other.packedX() && packedY() == other.packedY();
     }
@@ -49,7 +49,7 @@ public record ModelRotation(float x, float y) {
      * @return the pitch-only rotation
      * @since 1.15.2
      */
-    public @NotNull ModelRotation pitch() {
+    public ModelRotation pitch() {
         return new ModelRotation(x, 0);
     }
 
@@ -59,7 +59,7 @@ public record ModelRotation(float x, float y) {
      * @return the yaw-only rotation
      * @since 1.15.2
      */
-    public @NotNull ModelRotation yaw() {
+    public ModelRotation yaw() {
         return new ModelRotation(0, y);
     }
 

@@ -7,8 +7,6 @@
 
 package kr.toxicity.model.api.util.lock;
 
-import org.jetbrains.annotations.ApiStatus;
-import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.function.Supplier;
@@ -16,7 +14,6 @@ import java.util.function.Supplier;
 /**
  * Serializes operations using a Java monitor.
  */
-@ApiStatus.Internal
 public final class SingleLock {
 
     private final Object lock;
@@ -44,7 +41,7 @@ public final class SingleLock {
      * @param <T> the result type
      * @return the result from the supplier
      */
-    public <T> T accessToLock(@NotNull Supplier<T> supplier) {
+    public <T extends @Nullable Object> T accessToLock(Supplier<T> supplier) {
         synchronized (lock) {
             return supplier.get();
         }

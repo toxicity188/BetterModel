@@ -11,7 +11,6 @@ import com.google.gson.*;
 import kr.toxicity.model.api.util.CollectionUtil;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
-import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.*;
@@ -40,7 +39,7 @@ public sealed interface ModelScaler {
      * @return the name
      * @since 1.15.2
      */
-    @NotNull String name();
+    String name();
 
     /**
      * Calculates the scale for a given tracker.
@@ -49,7 +48,7 @@ public sealed interface ModelScaler {
      * @return the calculated scale factor
      * @since 1.15.2
      */
-    float scale(@NotNull Tracker tracker);
+    float scale(Tracker tracker);
 
     /**
      * Returns the configuration data for this scaler as a JSON element.
@@ -66,7 +65,7 @@ public sealed interface ModelScaler {
      * @return the deserialized scaler, or the default scaler if invalid
      * @since 1.15.2
      */
-    static @NotNull ModelScaler deserialize(@NotNull JsonObject element) {
+    static ModelScaler deserialize(JsonObject element) {
         var scaler = DESERIALIZER.buildScaler(element);
         return scaler != null ? scaler : defaultScaler();
     }
@@ -77,7 +76,7 @@ public sealed interface ModelScaler {
      * @return the default scaler
      * @since 1.15.2
      */
-    static @NotNull ModelScaler defaultScaler() {
+    static ModelScaler defaultScaler() {
         return DESERIALIZER.defaultScaler();
     }
 
@@ -87,7 +86,7 @@ public sealed interface ModelScaler {
      * @return the entity scaler
      * @since 1.15.2
      */
-    static @NotNull ModelScaler entity() {
+    static ModelScaler entity() {
         return DESERIALIZER.entity.deserialize();
     }
 
@@ -98,7 +97,7 @@ public sealed interface ModelScaler {
      * @return the value scaler
      * @since 1.15.2
      */
-    static @NotNull ModelScaler value(float value) {
+    static ModelScaler value(float value) {
         return DESERIALIZER.value.deserialize(value);
     }
 
@@ -109,7 +108,7 @@ public sealed interface ModelScaler {
      * @return the composite scaler
      * @since 1.15.2
      */
-    static @NotNull ModelScaler composite(@NotNull ModelScaler... scalers) {
+    static ModelScaler composite(ModelScaler... scalers) {
         return new Composite(new Composite.CompositeGetter(Arrays.asList(scalers)));
     }
 
@@ -120,7 +119,7 @@ public sealed interface ModelScaler {
      * @return the new composite scaler
      * @since 1.15.2
      */
-    default @NotNull ModelScaler multiply(float value) {
+    default ModelScaler multiply(float value) {
         return composite(value(value));
     }
 
@@ -131,7 +130,7 @@ public sealed interface ModelScaler {
      * @return the new composite scaler
      * @since 1.15.2
      */
-    default @NotNull ModelScaler composite(@NotNull ModelScaler scaler) {
+    default ModelScaler composite(ModelScaler scaler) {
         var list = new ArrayList<ModelScaler>();
         if (this instanceof Composite composite) {
             list.addAll(composite.getter.list);
@@ -148,7 +147,7 @@ public sealed interface ModelScaler {
      * @return the JSON object
      * @since 1.15.2
      */
-    default @NotNull JsonObject serialize() {
+    default JsonObject serialize() {
         var json = new JsonObject();
         json.addProperty("name", name());
         var d = data();
@@ -180,7 +179,7 @@ public sealed interface ModelScaler {
          * @return the scale
          * @since 1.15.2
          */
-        float get(@NotNull Tracker tracker);
+        float get(Tracker tracker);
 
         /**
          * Creates a constant value getter.
@@ -189,7 +188,7 @@ public sealed interface ModelScaler {
          * @return the getter
          * @since 1.15.2
          */
-        static @NotNull Getter value(float value) {
+        static Getter value(float value) {
             return _ -> value;
         }
     }
@@ -207,7 +206,7 @@ public sealed interface ModelScaler {
          * @return the getter, or null if invalid
          * @since 1.15.2
          */
-        @Nullable Getter build(@NotNull JsonElement data);
+        @Nullable Getter build(JsonElement data);
     }
 
     /**
@@ -220,9 +219,9 @@ public sealed interface ModelScaler {
 
         private final CompositeGetter getter;
 
-        private record CompositeGetter(@NotNull List<ModelScaler> list) implements Getter {
+        private record CompositeGetter(List<ModelScaler> list) implements Getter {
             @Override
-            public float get(@NotNull Tracker tracker) {
+            public float get(Tracker tracker) {
                 var f = 1F;
                 for (ModelScaler modelScaler : list) {
                     f *= modelScaler.scale(tracker);
@@ -231,18 +230,17 @@ public sealed interface ModelScaler {
             }
         }
 
-        @NotNull
         @Override
         public String name() {
             return "composite";
         }
 
         @Override
-        public float scale(@NotNull Tracker tracker) {
+        public float scale(Tracker tracker) {
             return getter.get(tracker);
         }
 
-        private void add(@NotNull JsonArray array, @NotNull ModelScaler scaler) {
+        private void add(JsonArray array, ModelScaler scaler) {
             if (scaler instanceof Composite composite) {
                 for (ModelScaler childScaler : composite.getter.list) {
                     add(array, childScaler);
@@ -251,7 +249,7 @@ public sealed interface ModelScaler {
         }
 
         @Override
-        public JsonElement data() {
+        public @Nullable JsonElement data() {
             var arr = new JsonArray();
             for (ModelScaler modelScaler : getter.list) {
                 add(arr, modelScaler);
@@ -273,7 +271,7 @@ public sealed interface ModelScaler {
          * @return the scaler
          * @since 1.15.2
          */
-        default @NotNull ModelScaler deserialize(float value) {
+        default ModelScaler deserialize(float value) {
             return apply(new JsonPrimitive(value));
         }
         /**
@@ -282,7 +280,7 @@ public sealed interface ModelScaler {
          * @return the scaler
          * @since 1.15.2
          */
-        default @NotNull ModelScaler deserialize() {
+        default ModelScaler deserialize() {
             return apply(JsonNull.INSTANCE);
         }
     }
@@ -314,7 +312,7 @@ public sealed interface ModelScaler {
             });
         }
 
-        private @NotNull ModelScaler defaultScaler() {
+        private ModelScaler defaultScaler() {
             return def.deserialize();
         }
 
@@ -326,7 +324,7 @@ public sealed interface ModelScaler {
          * @return a built-in deserializer helper
          * @since 1.15.2
          */
-        public @NotNull BuiltInDeserializer addScaler(@NotNull String name, @NotNull Builder builder) {
+        public BuiltInDeserializer addScaler(String name, Builder builder) {
             var put = getterMap.putIfAbsent(name, builder);
             var target = put != null ? put : builder;
             return element -> pack(name, target, element);
@@ -339,7 +337,7 @@ public sealed interface ModelScaler {
          * @return the scaler, or null if invalid
          * @since 1.15.2
          */
-        public @Nullable ModelScaler buildScaler(@NotNull JsonObject rawData) {
+        public @Nullable ModelScaler buildScaler(JsonObject rawData) {
             var n = rawData.getAsJsonPrimitive("name");
             if (n == null) return null;
             var name = n.getAsString();
@@ -349,15 +347,15 @@ public sealed interface ModelScaler {
             return pack(name, get, d);
         }
 
-        private @NotNull ModelScaler pack(@NotNull String name, @NotNull Builder builder, @Nullable JsonElement data) {
+        private ModelScaler pack(String name, Builder builder, @Nullable JsonElement data) {
             var build = Optional.ofNullable(builder.build(data != null ? data : JsonNull.INSTANCE))
                     .orElse(Getter.DEFAULT);
             return build instanceof Composite.CompositeGetter compositeGetter ? new Composite(compositeGetter) : new Pack(name, build, data);
         }
 
-        private record Pack(@NotNull String name, @NotNull Getter getter, @Nullable JsonElement data) implements ModelScaler {
+        private record Pack(String name, Getter getter, @Nullable JsonElement data) implements ModelScaler {
             @Override
-            public float scale(@NotNull Tracker tracker) {
+            public float scale(Tracker tracker) {
                 return getter.get(tracker);
             }
         }

@@ -14,7 +14,8 @@ import it.unimi.dsi.fastutil.objects.Object2ObjectLinkedOpenHashMap;
 import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.objects.ObjectOpenHashSet;
 import org.jetbrains.annotations.ApiStatus;
-import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Contract;
+import org.jetbrains.annotations.Nullable;
 import org.jetbrains.annotations.Unmodifiable;
 
 import java.util.*;
@@ -53,8 +54,8 @@ public final class CollectionUtil {
      * @param <V> value type
      * @since 2.2.1
      */
-    @NotNull
-    public static <K, V> Object2ObjectOpenHashMap<K, V> newAddressingMap() {
+    @Contract(value = "-> new", pure = true)
+    public static <K extends @Nullable Object, V extends @Nullable Object> Object2ObjectOpenHashMap<K, V> newAddressingMap() {
         return new Object2ObjectOpenHashMap<>();
     }
 
@@ -68,8 +69,8 @@ public final class CollectionUtil {
      * @return an empty set
      * @since 3.9.0
      */
-    @NotNull
-    public static <E> ObjectOpenHashSet<E> newAddressingSet() {
+    @Contract(value = "-> new", pure = true)
+    public static <E extends @Nullable Object> ObjectOpenHashSet<E> newAddressingSet() {
         return new ObjectOpenHashSet<>();
     }
 
@@ -80,8 +81,8 @@ public final class CollectionUtil {
      * @param <V> value type
      * @since 2.2.1
      */
-    @NotNull
-    public static <K, V> SequencedMap<K, V> newSequencedChainingMap() {
+    @Contract(value = "-> new", pure = true)
+    public static <K extends @Nullable Object, V extends @Nullable Object> SequencedMap<K, V> newSequencedChainingMap() {
         return new LinkedHashMap<>();
     }
 
@@ -92,8 +93,8 @@ public final class CollectionUtil {
      * @param <V> value type
      * @since 2.2.1
      */
-    @NotNull
-    public static <K, V> Object2ObjectLinkedOpenHashMap<K, V> newSequencedAddressingMap() {
+    @Contract(value = "-> new", pure = true)
+    public static <K extends @Nullable Object, V extends @Nullable Object> Object2ObjectLinkedOpenHashMap<K, V> newSequencedAddressingMap() {
         return new Object2ObjectLinkedOpenHashMap<>();
     }
 
@@ -105,8 +106,8 @@ public final class CollectionUtil {
      * @param capacity the initial capacity
      * @since 2.2.1
      */
-    @NotNull
-    public static <K, V> Map<K, V> newChainingMap(int capacity) {
+    @Contract(value = "_ -> new", pure = true)
+    public static <K extends @Nullable Object, V extends @Nullable Object> Map<K, V> newChainingMap(int capacity) {
         return new HashMap<>(capacity);
     }
 
@@ -118,8 +119,8 @@ public final class CollectionUtil {
      * @param capacity the initial capacity
      * @since 2.2.1
      */
-    @NotNull
-    public static <K, V> Object2ObjectOpenHashMap<K, V> newAddressingMap(int capacity) {
+    @Contract(value = "_ -> new", pure = true)
+    public static <K extends @Nullable Object, V extends @Nullable Object> Object2ObjectOpenHashMap<K, V> newAddressingMap(int capacity) {
         return new Object2ObjectOpenHashMap<>(capacity);
     }
 
@@ -131,8 +132,8 @@ public final class CollectionUtil {
      * @param capacity the initial capacity
      * @since 2.2.1
      */
-    @NotNull
-    public static <K, V> SequencedMap<K, V> newSequencedChainingMap(int capacity) {
+    @Contract(value = "_ -> new", pure = true)
+    public static <K extends @Nullable Object, V extends @Nullable Object> SequencedMap<K, V> newSequencedChainingMap(int capacity) {
         return new LinkedHashMap<>(capacity);
     }
 
@@ -144,8 +145,8 @@ public final class CollectionUtil {
      * @param capacity the initial capacity
      * @since 2.2.1
      */
-    @NotNull
-    public static <K, V> Object2ObjectLinkedOpenHashMap<K, V> newSequencedAddressingMap(int capacity) {
+    @Contract(value = "_ -> new", pure = true)
+    public static <K extends @Nullable Object, V extends @Nullable Object> Object2ObjectLinkedOpenHashMap<K, V> newSequencedAddressingMap(int capacity) {
         return new Object2ObjectLinkedOpenHashMap<>(capacity);
     }
 
@@ -157,8 +158,7 @@ public final class CollectionUtil {
      * @param <E> element
      * @param <R> return value
      */
-    @NotNull
-    public static <E, R> Stream<R> filterIsInstance(@NotNull Collection<E> collection, @NotNull Class<R> rClass) {
+    public static <E, R> Stream<R> filterIsInstance(Collection<E> collection, Class<R> rClass) {
         return collection.isEmpty() ? Stream.empty() : filterIsInstance(collection.stream(), rClass);
     }
 
@@ -170,9 +170,8 @@ public final class CollectionUtil {
      * @param <E> element
      * @param <R> return value
      */
-    @NotNull
     @Unmodifiable
-    public static <E, R> List<R> mapToList(@NotNull Collection<E> collection, @NotNull Function<E, R> mapper) {
+    public static <E, R> List<R> mapToList(Collection<E> collection, Function<E, R> mapper) {
         return collection.isEmpty() ? Collections.emptyList() : mapToList(collection.stream(), mapper);
     }
 
@@ -184,9 +183,8 @@ public final class CollectionUtil {
      * @param <E> element
      * @param <R> return value
      */
-    @NotNull
     @Unmodifiable
-    public static <E, R> List<R> mapToList(@NotNull Stream<E> stream, @NotNull Function<E, R> mapper) {
+    public static <E, R> List<R> mapToList(Stream<E> stream, Function<E, R> mapper) {
         return stream.map(mapper).toList();
     }
 
@@ -198,9 +196,8 @@ public final class CollectionUtil {
      * @param <E> element
      * @param <R> return value
      */
-    @NotNull
     @Unmodifiable
-    public static <E, R> Set<R> mapToSet(@NotNull Collection<E> collection, @NotNull Function<E, R> mapper) {
+    public static <E, R> Set<R> mapToSet(Collection<E> collection, Function<E, R> mapper) {
         return collection.isEmpty() ? Collections.emptySet() : mapToSet(collection.stream(), mapper);
     }
 
@@ -212,9 +209,8 @@ public final class CollectionUtil {
      * @param <E> element
      * @param <R> return value
      */
-    @NotNull
     @Unmodifiable
-    public static <E, R> Set<R> mapToSet(@NotNull Stream<E> stream, @NotNull Function<E, R> mapper) {
+    public static <E, R> Set<R> mapToSet(Stream<E> stream, Function<E, R> mapper) {
         return stream.map(mapper).collect(Collectors.toUnmodifiableSet());
     }
 
@@ -231,7 +227,7 @@ public final class CollectionUtil {
      * @return a collector that gathers elements into a {@link JsonArray}
      * @since 3.7.0
      */
-    public static @NotNull Collector<JsonElement, JsonArray, JsonArray> toJsonArray() {
+    public static Collector<JsonElement, JsonArray, JsonArray> toJsonArray() {
         return JSON_ARRAY_COLLECTOR;
     }
 
@@ -243,8 +239,7 @@ public final class CollectionUtil {
      * @param <E> element
      * @param <R> return value
      */
-    @NotNull
-    public static <E, R> Stream<R> filterIsInstance(@NotNull Stream<E> stream, @NotNull Class<R> rClass) {
+    public static <E, R> Stream<R> filterIsInstance(Stream<E> stream, Class<R> rClass) {
         return stream.filter(rClass::isInstance)
             .map(rClass::cast);
     }
@@ -259,8 +254,7 @@ public final class CollectionUtil {
      * @return mutable map of grouped elements
      * @since 3.9.0
      */
-    @NotNull
-    public static <K, E> Map<K, List<E>> groupByList(@NotNull Stream<E> stream, @NotNull Function<E, K> keyMapper) {
+    public static <K, E> Map<K, List<E>> groupByList(Stream<E> stream, Function<E, K> keyMapper) {
         return groupByList(stream, keyMapper, CollectionUtil::newAddressingMap);
     }
 
@@ -276,8 +270,7 @@ public final class CollectionUtil {
      * @return mutable map of grouped elements
      * @since 3.9.0
      */
-    @NotNull
-    public static <K, E, M extends Map<K, List<E>>> M groupByList(@NotNull Stream<E> stream, @NotNull Function<E, K> keyMapper, @NotNull Supplier<M> mapSupplier) {
+    public static <K, E, M extends Map<K, List<E>>> M groupByList(Stream<E> stream, Function<E, K> keyMapper, Supplier<M> mapSupplier) {
         return stream.collect(Collectors.groupingBy(keyMapper, mapSupplier, Collectors.toUnmodifiableList()));
     }
 
@@ -292,8 +285,7 @@ public final class CollectionUtil {
      * @return mutable map of grouped elements
      * @since 3.9.0
      */
-    @NotNull
-    public static <K, E> Map<K, Set<E>> groupBySet(@NotNull Stream<E> stream, @NotNull Function<E, K> keyMapper) {
+    public static <K, E> Map<K, Set<E>> groupBySet(Stream<E> stream, Function<E, K> keyMapper) {
         return groupBySet(stream, keyMapper, CollectionUtil::newAddressingMap);
     }
 
@@ -309,8 +301,7 @@ public final class CollectionUtil {
      * @return mutable map of grouped elements
      * @since 3.9.0
      */
-    @NotNull
-    public static <K, E, M extends Map<K, Set<E>>> M groupBySet(@NotNull Stream<E> stream, @NotNull Function<E, K> keyMapper, @NotNull Supplier<M> mapSupplier) {
+    public static <K, E, M extends Map<K, Set<E>>> M groupBySet(Stream<E> stream, Function<E, K> keyMapper, Supplier<M> mapSupplier) {
         return stream.collect(Collectors.groupingBy(keyMapper, mapSupplier, Collectors.toUnmodifiableSet()));
     }
 
@@ -324,8 +315,7 @@ public final class CollectionUtil {
      * @param <V> value
      * @param <R> return value
      */
-    @NotNull
-    public static <K, V, R> Stream<R> mapIndexed(@NotNull Map<K, V> map, @NotNull IndexedFunction<Map.Entry<K, V>, R> function) {
+    public static <K, V, R> Stream<R> mapIndexed(Map<K, V> map, IndexedFunction<Map.Entry<K, V>, R> function) {
         return mapIndexed(map.entrySet(), function);
     }
 
@@ -337,8 +327,7 @@ public final class CollectionUtil {
      * @param <E> element
      * @param <R> return value
      */
-    @NotNull
-    public static <E, R> Stream<R> mapIndexed(@NotNull Collection<E> collection, @NotNull IndexedFunction<E, R> function) {
+    public static <E, R> Stream<R> mapIndexed(Collection<E> collection, IndexedFunction<E, R> function) {
         return mapIndexed(collection.stream(), function);
     }
 
@@ -350,8 +339,7 @@ public final class CollectionUtil {
      * @param <E> element
      * @param <R> return value
      */
-    @NotNull
-    public static <E, R> Stream<R> mapIndexed(@NotNull Stream<E> stream, @NotNull IndexedFunction<E, R> function) {
+    public static <E, R> Stream<R> mapIndexed(Stream<E> stream, IndexedFunction<E, R> function) {
         var integer = new AtomicInteger();
         return stream.map(e -> function.apply(integer.getAndIncrement(), e));
     }
@@ -365,8 +353,7 @@ public final class CollectionUtil {
      * @param <E> element
      * @param <T> type
      */
-    @NotNull
-    public static <E, T extends FloatCollection> T mapFloat(@NotNull Stream<E> stream, @NotNull FloatFunction<E> mapper, @NotNull Supplier<T> creator) {
+    public static <E, T extends FloatCollection> T mapFloat(Stream<E> stream, FloatFunction<E> mapper, Supplier<T> creator) {
         var collect = creator.get();
         stream.forEach(e -> collect.add(mapper.apply(e)));
         return collect;
@@ -382,9 +369,8 @@ public final class CollectionUtil {
      * @param <K> key
      * @param <V> value
      */
-    @NotNull
     @Unmodifiable
-    public static <E, K, V> Map<K, V> associate(@NotNull Collection<E> collection, @NotNull Function<E, K> keyMapper, @NotNull Function<E, V> valueMapper) {
+    public static <E, K, V> Map<K, V> associate(Collection<E> collection, Function<E, K> keyMapper, Function<E, V> valueMapper) {
         return collection.isEmpty() ? Collections.emptyMap() : associate(collection.stream(), keyMapper, valueMapper);
     }
 
@@ -396,9 +382,8 @@ public final class CollectionUtil {
      * @param <E> element
      * @param <K> key
      */
-    @NotNull
     @Unmodifiable
-    public static <E, K> Map<K, E> associate(@NotNull Collection<E> collection, @NotNull Function<E, K> keyMapper) {
+    public static <E, K> Map<K, E> associate(Collection<E> collection, Function<E, K> keyMapper) {
         return collection.isEmpty() ? Collections.emptyMap() : associate(collection.stream(), keyMapper);
     }
 
@@ -410,9 +395,8 @@ public final class CollectionUtil {
      * @param <E> element
      * @param <K> key
      */
-    @NotNull
     @Unmodifiable
-    public static <E, K> Map<K, E> associate(@NotNull E[] array, @NotNull Function<E, K> keyMapper) {
+    public static <E, K> Map<K, E> associate(E[] array, Function<E, K> keyMapper) {
         return array.length == 0 ? Collections.emptyMap() : associate(Arrays.stream(array), keyMapper);
     }
 
@@ -424,9 +408,8 @@ public final class CollectionUtil {
      * @param <E> element
      * @param <K> key
      */
-    @NotNull
     @Unmodifiable
-    public static <E, K> Map<K, E> associate(@NotNull Stream<E> stream, @NotNull Function<E, K> keyMapper) {
+    public static <E, K> Map<K, E> associate(Stream<E> stream, Function<E, K> keyMapper) {
         return associate(stream, keyMapper, e -> e);
     }
 
@@ -440,9 +423,8 @@ public final class CollectionUtil {
      * @param <K> key
      * @param <V> value
      */
-    @NotNull
     @Unmodifiable
-    public static <E, K, V> Map<K, V> associate(@NotNull Stream<E> stream, @NotNull Function<E, K> keyMapper, @NotNull Function<E, V> valueMapper) {
+    public static <E, K, V> Map<K, V> associate(Stream<E> stream, Function<E, K> keyMapper, Function<E, V> valueMapper) {
         return stream.collect(Collectors.toUnmodifiableMap(keyMapper, valueMapper));
     }
 
@@ -454,9 +436,8 @@ public final class CollectionUtil {
      * @param <E> element
      * @param <K> key
      */
-    @NotNull
     @Unmodifiable
-    public static <E, K> SequencedMap<K, E> associateSequenced(@NotNull Collection<E> collection, @NotNull Function<E, K> keyMapper) {
+    public static <E, K> SequencedMap<K, E> associateSequenced(Collection<E> collection, Function<E, K> keyMapper) {
         return associateSequenced(collection, keyMapper, v -> v);
     }
 
@@ -470,9 +451,8 @@ public final class CollectionUtil {
      * @param <K> key
      * @param <V> value
      */
-    @NotNull
     @Unmodifiable
-    public static <E, K, V> SequencedMap<K, V> associateSequenced(@NotNull Collection<E> collection, @NotNull Function<E, K> keyMapper, @NotNull Function<E, V> valueMapper) {
+    public static <E, K, V> SequencedMap<K, V> associateSequenced(Collection<E> collection, Function<E, K> keyMapper, Function<E, V> valueMapper) {
         return collection.isEmpty() ? Collections.emptyNavigableMap() : associateSequenced(collection.size(), collection.stream(), keyMapper, valueMapper);
     }
 
@@ -484,9 +464,8 @@ public final class CollectionUtil {
      * @param <E> element
      * @param <K> key
      */
-    @NotNull
     @Unmodifiable
-    public static <E, K> SequencedMap<K, E> associateSequenced(@NotNull E[] array, @NotNull Function<E, K> keyMapper) {
+    public static <E, K> SequencedMap<K, E> associateSequenced(E[] array, Function<E, K> keyMapper) {
         return associateSequenced(array, keyMapper, v -> v);
     }
 
@@ -500,9 +479,8 @@ public final class CollectionUtil {
      * @param <K> key
      * @param <V> value
      */
-    @NotNull
     @Unmodifiable
-    public static <E, K, V> SequencedMap<K, V> associateSequenced(@NotNull E[] array, @NotNull Function<E, K> keyMapper, @NotNull Function<E, V> valueMapper) {
+    public static <E, K, V> SequencedMap<K, V> associateSequenced(E[] array, Function<E, K> keyMapper, Function<E, V> valueMapper) {
         var len = array.length;
         return len == 0 ? Collections.emptyNavigableMap() : associateSequenced(len, Arrays.stream(array), keyMapper, valueMapper);
     }
@@ -516,9 +494,8 @@ public final class CollectionUtil {
      * @param <E> element
      * @param <K> key
      */
-    @NotNull
     @Unmodifiable
-    public static <E, K> SequencedMap<K, E> associateSequenced(int capacity, @NotNull Stream<E> stream, @NotNull Function<E, K> keyMapper) {
+    public static <E, K> SequencedMap<K, E> associateSequenced(int capacity, Stream<E> stream, Function<E, K> keyMapper) {
         return associateSequenced(capacity, stream, keyMapper, e -> e);
     }
 
@@ -533,9 +510,8 @@ public final class CollectionUtil {
      * @param <K> key
      * @param <V> value
      */
-    @NotNull
     @Unmodifiable
-    public static <E, K, V> SequencedMap<K, V> associateSequenced(int capacity, @NotNull Stream<E> stream, @NotNull Function<E, K> keyMapper, @NotNull Function<E, V> valueMapper) {
+    public static <E, K, V> SequencedMap<K, V> associateSequenced(int capacity, Stream<E> stream, Function<E, K> keyMapper, Function<E, V> valueMapper) {
         return stream.collect(Collectors.collectingAndThen(
             Collectors.toMap(
                 keyMapper,

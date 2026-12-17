@@ -9,7 +9,6 @@ package kr.toxicity.model.api.manager;
 
 import kr.toxicity.model.api.script.AnimationScript;
 import kr.toxicity.model.api.script.ScriptBuilder;
-import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -28,7 +27,7 @@ public interface ScriptManager extends Manager {
      * @return the parsed script, or null if parsing failed
      * @since 1.15.2
      */
-    @Nullable AnimationScript build(@NotNull String script);
+    @Nullable AnimationScript build(String script);
 
     /**
      * Registers a new script builder.
@@ -37,5 +36,5 @@ public interface ScriptManager extends Manager {
      * @param script the script builder instance
      * @since 1.15.2
      */
-    void addBuilder(@NotNull String name, @NotNull ScriptBuilder script);
+    void addBuilder(String name, ScriptBuilder script);
 }

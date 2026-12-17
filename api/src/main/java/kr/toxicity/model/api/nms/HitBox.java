@@ -15,7 +15,6 @@ import kr.toxicity.model.api.platform.PlatformEntity;
 import kr.toxicity.model.api.platform.PlatformPlayer;
 import kr.toxicity.model.api.tracker.EntityTrackerRegistry;
 import org.jetbrains.annotations.ApiStatus;
-import org.jetbrains.annotations.NotNull;
 import org.joml.Vector3f;
 
 import java.util.Optional;
@@ -39,7 +38,7 @@ public interface HitBox extends Identifiable {
      * @since 1.15.2
      */
     @ApiStatus.Internal
-    void hide(@NotNull PlatformPlayer player);
+    void hide(PlatformPlayer player);
 
     /**
      * Shows this hitbox to a specific player.
@@ -48,7 +47,7 @@ public interface HitBox extends Identifiable {
      * @since 1.15.2
      */
     @ApiStatus.Internal
-    void show(@NotNull PlatformPlayer player);
+    void show(PlatformPlayer player);
 
     /**
      * Returns the name of the bone group associated with this hitbox.
@@ -56,7 +55,7 @@ public interface HitBox extends Identifiable {
      * @return the group name
      * @since 1.15.2
      */
-    default @NotNull BoneName groupName() {
+    default BoneName groupName() {
         return positionSource().name();
     }
 
@@ -66,7 +65,7 @@ public interface HitBox extends Identifiable {
      * @return the mount controller
      * @since 1.15.2
      */
-    @NotNull MountController mountController();
+    MountController mountController();
 
     /**
      * Sets the mount controller for this hitbox.
@@ -74,7 +73,7 @@ public interface HitBox extends Identifiable {
      * @param controller the new mount controller
      * @since 1.15.2
      */
-    void mountController(@NotNull MountController controller);
+    void mountController(MountController controller);
 
     /**
      * Checks if the passenger of this hitbox is walking.
@@ -90,7 +89,7 @@ public interface HitBox extends Identifiable {
      * @return the source entity
      * @since 1.15.2
      */
-    @NotNull PlatformEntity source();
+    PlatformEntity source();
 
     /**
      * Mounts an entity onto this hitbox.
@@ -98,7 +97,7 @@ public interface HitBox extends Identifiable {
      * @param entity the entity to mount
      * @since 1.15.2
      */
-    void mount(@NotNull PlatformEntity entity);
+    void mount(PlatformEntity entity);
 
     /**
      * Checks if this hitbox has a mount driver.
@@ -124,7 +123,7 @@ public interface HitBox extends Identifiable {
      * @param entity the entity to dismount
      * @since 1.15.2
      */
-    void dismount(@NotNull PlatformEntity entity);
+    void dismount(PlatformEntity entity);
 
     /**
      * Dismounts all passengers from this hitbox.
@@ -147,7 +146,7 @@ public interface HitBox extends Identifiable {
      * @return the relative position
      * @since 1.15.2
      */
-    @NotNull Vector3f relativePosition();
+    Vector3f relativePosition();
 
     /**
      * Removes this hitbox safely.
@@ -162,7 +161,7 @@ public interface HitBox extends Identifiable {
      * @return the listener
      * @since 1.15.2
      */
-    @NotNull HitBoxListener listener();
+    HitBoxListener listener();
 
     /**
      * Sets the listener for this hitbox.
@@ -171,7 +170,7 @@ public interface HitBox extends Identifiable {
      * @since 3.0.2
      */
     @ApiStatus.Internal
-    void listener(@NotNull HitBoxListener listener);
+    void listener(HitBoxListener listener);
 
     /**
      * Updates the listener for this hitbox using a builder function.
@@ -183,7 +182,7 @@ public interface HitBox extends Identifiable {
      * @param function the function to apply to the builder
      * @since 3.0.2
      */
-    default void listener(@NotNull Function<HitBoxListener.Builder, HitBoxListener.Builder> function) {
+    default void listener(Function<HitBoxListener.Builder, HitBoxListener.Builder> function) {
         listener(function.apply(listener().toBuilder()).build());
     }
 
@@ -193,7 +192,7 @@ public interface HitBox extends Identifiable {
      * @return the position source bone
      * @since 1.15.2
      */
-    @NotNull RenderedBone positionSource();
+    RenderedBone positionSource();
 
     /**
      * Returns the entity tracker registry for this hitbox's source entity.
@@ -201,7 +200,7 @@ public interface HitBox extends Identifiable {
      * @return an optional containing the registry, or empty if not found
      * @since 1.15.2
      */
-    default @NotNull Optional<EntityTrackerRegistry> registry() {
+    default Optional<EntityTrackerRegistry> registry() {
         return BetterModel.registry(source().uuid());
     }
 }

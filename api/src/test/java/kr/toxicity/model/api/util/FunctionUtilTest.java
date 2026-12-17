@@ -19,6 +19,18 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class FunctionUtilTest {
     @Test
+    void cachesNullResultsUntilTheNextRefresh() {
+        var first = new AtomicBoolean(true);
+        var supplier = FunctionUtil.throttleTick(60_000, () -> first.getAndSet(false) ? null : "refreshed");
+        var function = FunctionUtil.throttleTick(60_000, (String value) -> value.isEmpty() ? null : value);
+
+        assertNull(supplier.get());
+        assertNull(supplier.get());
+        assertNull(function.apply(""));
+        assertNull(function.apply("refreshed"));
+    }
+
+    @Test
     void cacheHitDoesNotWaitForTheSupplierMonitor() throws Exception {
         var value = FunctionUtil.throttleTick(60_000, Object::new);
         var cached = value.get();

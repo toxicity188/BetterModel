@@ -9,7 +9,6 @@ package kr.toxicity.model.api.bone;
 
 import kr.toxicity.model.api.nms.HitBoxListener;
 import lombok.AllArgsConstructor;
-import org.jetbrains.annotations.NotNull;
 
 import java.util.UUID;
 import java.util.function.BiConsumer;
@@ -38,7 +37,7 @@ public final class BoneEventDispatcher {
      * @throws UnsupportedOperationException if attempting to extend self
      * @since 1.15.2
      */
-    public synchronized void extend(@NotNull BoneEventDispatcher dispatcher) {
+    public synchronized void extend(BoneEventDispatcher dispatcher) {
         if (dispatcher == this) throw new UnsupportedOperationException("cannot extend self");
         applier = EventFunction.concat(dispatcher.applier, builder);
     }
@@ -49,7 +48,7 @@ public final class BoneEventDispatcher {
      * @param function the function to modify the hitbox listener builder
      * @since 1.15.2
      */
-    public synchronized void handleCreateHitBox(@NotNull BiFunction<RenderedBone, HitBoxListener.Builder, HitBoxListener.Builder> function) {
+    public synchronized void handleCreateHitBox(BiFunction<RenderedBone, HitBoxListener.Builder, HitBoxListener.Builder> function) {
         var before = builder.createHitBox;
         builder.createHitBox = (b, l) -> function.apply(b, before.apply(b, l));
     }
@@ -60,7 +59,7 @@ public final class BoneEventDispatcher {
      * @param function the consumer to handle state creation
      * @since 1.15.2
      */
-    public synchronized void handleStateCreate(@NotNull BiConsumer<RenderedBone, UUID> function) {
+    public synchronized void handleStateCreate(BiConsumer<RenderedBone, UUID> function) {
         builder.stateCreate = builder.stateCreate.andThen(function);
     }
 
@@ -70,19 +69,19 @@ public final class BoneEventDispatcher {
      * @param function the consumer to handle state removal
      * @since 1.15.2
      */
-    public synchronized void handleStateRemove(@NotNull BiConsumer<RenderedBone, UUID> function) {
+    public synchronized void handleStateRemove(BiConsumer<RenderedBone, UUID> function) {
         builder.stateRemove = builder.stateRemove.andThen(function);
     }
 
-    @NotNull HitBoxListener.Builder onCreateHitBox(@NotNull RenderedBone bone, @NotNull HitBoxListener.Builder builder) {
+    HitBoxListener.Builder onCreateHitBox(RenderedBone bone, HitBoxListener.Builder builder) {
         return applier.createHitBox.apply(bone, builder);
     }
 
-    void onStateCreated(@NotNull RenderedBone bone, @NotNull UUID uuid) {
+    void onStateCreated(RenderedBone bone, UUID uuid) {
         applier.stateCreate.accept(bone, uuid);
     }
 
-    void onStateRemoved(@NotNull RenderedBone bone, @NotNull UUID uuid) {
+    void onStateRemoved(RenderedBone bone, UUID uuid) {
         applier.stateRemove.accept(bone, uuid);
     }
 
@@ -100,7 +99,7 @@ public final class BoneEventDispatcher {
             );
         }
 
-        static @NotNull EventFunction concat(@NotNull EventFunction first, @NotNull EventFunction second) {
+        static EventFunction concat(EventFunction first, EventFunction second) {
             return new EventFunction(
                 (b, l) -> second.createHitBox.apply(b, first.createHitBox.apply(b, l)),
                 (b, u) -> {

@@ -21,4 +21,11 @@
  *
  * @since 3.2.0
  */
+@ApiStatus.Internal
+@NotNullByDefault
+@NullMarked
 package kr.toxicity.model.api.util.lock;
+
+import org.jetbrains.annotations.ApiStatus;
+import org.jetbrains.annotations.NotNullByDefault;
+import org.jspecify.annotations.NullMarked;

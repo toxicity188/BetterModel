@@ -13,7 +13,6 @@ import kr.toxicity.model.api.data.renderer.ModelRenderer;
 import kr.toxicity.model.api.platform.PlatformPlayer;
 import kr.toxicity.model.api.tracker.EntityTracker;
 import kr.toxicity.model.api.tracker.TrackerModifier;
-import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import org.jetbrains.annotations.UnmodifiableView;
 
@@ -41,7 +40,7 @@ public interface ModelManager extends Manager {
      * @param importer the importer
      * @since 3.7.0
      */
-    void addImporter(@NotNull String extension, @NotNull ModelImporter importer);
+    void addImporter(String extension, ModelImporter importer);
 
     /**
      * Retrieves the importer registered for an extension.
@@ -52,7 +51,7 @@ public interface ModelManager extends Manager {
      * @return the registered importer, or null if none is registered
      * @since 3.7.0
      */
-    @Nullable ModelImporter importer(@NotNull String extension);
+    @Nullable ModelImporter importer(String extension);
 
     /**
      * Retrieves a model renderer by its name.
@@ -61,7 +60,7 @@ public interface ModelManager extends Manager {
      * @return the model renderer, or null if not found
      * @since 1.15.2
      */
-    @Nullable ModelRenderer model(@NotNull String name);
+    @Nullable ModelRenderer model(String name);
 
 
     /**
@@ -72,7 +71,7 @@ public interface ModelManager extends Manager {
      */
     @Deprecated
     @Nullable
-    default ModelRenderer renderer(@NotNull String name) {
+    default ModelRenderer renderer(String name) {
         return model(name);
     }
 
@@ -82,7 +81,7 @@ public interface ModelManager extends Manager {
      * @return an unmodifiable view of the loaded models
      * @since 1.15.2
      */
-    @NotNull @UnmodifiableView
+    @UnmodifiableView
     Collection<ModelRenderer> models();
 
     /**
@@ -91,7 +90,7 @@ public interface ModelManager extends Manager {
      * @return an unmodifiable view of the loaded model names
      * @since 1.15.2
      */
-    @NotNull @UnmodifiableView
+    @UnmodifiableView
     Set<String> modelKeys();
 
     /**
@@ -100,7 +99,7 @@ public interface ModelManager extends Manager {
      * @return an unmodifiable view of the loaded limb models
      * @since 1.15.2
      */
-    @NotNull @UnmodifiableView
+    @UnmodifiableView
     Collection<ModelRenderer> limbs();
 
     /**
@@ -110,7 +109,7 @@ public interface ModelManager extends Manager {
      * @return the limb renderer, or null if not found
      * @since 1.15.2
      */
-    @Nullable ModelRenderer limb(@NotNull String name);
+    @Nullable ModelRenderer limb(String name);
 
     /**
      * Returns a set of all loaded player limb model names.
@@ -118,7 +117,7 @@ public interface ModelManager extends Manager {
      * @return an unmodifiable view of the loaded limb model names
      * @since 1.15.2
      */
-    @NotNull @UnmodifiableView
+    @UnmodifiableView
     Set<String> limbKeys();
 
 
@@ -131,7 +130,7 @@ public interface ModelManager extends Manager {
      * @return true if the animation started successfully
      * @since 1.15.2
      */
-    default boolean animate(@NotNull PlatformPlayer player, @NotNull String model, @NotNull String animation) {
+    default boolean animate(PlatformPlayer player, String model, String animation) {
         return animate(player, model, animation, AnimationModifier.DEFAULT_WITH_PLAY_ONCE);
     }
 
@@ -145,7 +144,7 @@ public interface ModelManager extends Manager {
      * @return true if the animation started successfully
      * @since 1.15.2
      */
-    default boolean animate(@NotNull PlatformPlayer player, @NotNull String model, @NotNull String animation, @NotNull AnimationModifier modifier) {
+    default boolean animate(PlatformPlayer player, String model, String animation, AnimationModifier modifier) {
         return animate(player, model, animation, modifier, _ -> {});
     }
 
@@ -160,7 +159,7 @@ public interface ModelManager extends Manager {
      * @return true if the animation started successfully
      * @since 1.15.2
      */
-    default boolean animate(@NotNull PlatformPlayer player, @NotNull String model, @NotNull String animation, @NotNull AnimationModifier modifier, @NotNull Consumer<EntityTracker> consumer) {
+    default boolean animate(PlatformPlayer player, String model, String animation, AnimationModifier modifier, Consumer<EntityTracker> consumer) {
         var get = limb(model);
         if (get == null) return false;
         var create = get.getOrCreate(player, TrackerModifier.DEFAULT, consumer);

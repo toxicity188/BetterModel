@@ -13,7 +13,6 @@ import kr.toxicity.model.api.event.CreateDummyTrackerEvent;
 import kr.toxicity.model.api.platform.PlatformLocation;
 import kr.toxicity.model.api.platform.PlatformPlayer;
 import kr.toxicity.model.api.util.EventUtil;
-import org.jetbrains.annotations.NotNull;
 
 import java.util.Objects;
 import java.util.function.Consumer;
@@ -46,7 +45,7 @@ public final class DummyTracker extends Tracker {
      * @throws NullPointerException if the BetterModel platform has not been initialized
      * @since 1.15.2
      */
-    public DummyTracker(@NotNull PlatformLocation location, @NotNull RenderPipeline pipeline, @NotNull TrackerModifier modifier, @NotNull Consumer<DummyTracker> preUpdateConsumer) {
+    public DummyTracker(PlatformLocation location, RenderPipeline pipeline, TrackerModifier modifier, Consumer<DummyTracker> preUpdateConsumer) {
         super(pipeline, modifier, BetterModel.platform().evaluator().newContext());
         this.location = location;
         pipeline.scale(() -> scaler().scale(this));
@@ -61,7 +60,7 @@ public final class DummyTracker extends Tracker {
      * @param location the new location
      * @since 1.15.2
      */
-    public void location(@NotNull PlatformLocation location) {
+    public void location(PlatformLocation location) {
         Objects.requireNonNull(location, "location");
         if (this.location.equals(location)) return;
         synchronized (this) {
@@ -79,7 +78,7 @@ public final class DummyTracker extends Tracker {
      * @since 1.15.2
      */
     @Override
-    public @NotNull PlatformLocation location() {
+    public PlatformLocation location() {
         return location;
     }
 
@@ -89,7 +88,7 @@ public final class DummyTracker extends Tracker {
      * @param player the target player
      * @since 1.15.2
      */
-    public void spawn(@NotNull PlatformPlayer player) {
+    public void spawn(PlatformPlayer player) {
         var bundler = pipeline.createBundler();
         spawn(player, bundler);
         bundler.send(player);

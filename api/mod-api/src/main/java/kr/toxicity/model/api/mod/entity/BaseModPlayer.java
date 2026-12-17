@@ -9,7 +9,6 @@ package kr.toxicity.model.api.mod.entity;
 
 import kr.toxicity.model.api.entity.BasePlayer;
 import net.minecraft.server.level.ServerPlayer;
-import org.jetbrains.annotations.NotNull;
 
 /**
  * Represents a Mod-specific player adapter.
@@ -29,7 +28,7 @@ public interface BaseModPlayer extends BaseModEntity, BasePlayer {
      * @since 2.0.0
      */
     @Override
-    default @NotNull ServerPlayer entity() {
+    default ServerPlayer entity() {
         return (ServerPlayer) handle();
     }
 }

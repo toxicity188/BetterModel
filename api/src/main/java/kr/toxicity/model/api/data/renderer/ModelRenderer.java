@@ -20,7 +20,7 @@ import kr.toxicity.model.api.tracker.EntityTracker;
 import kr.toxicity.model.api.tracker.TrackerModifier;
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
-import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Contract;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.*;
@@ -28,32 +28,37 @@ import java.util.function.Consumer;
 import java.util.stream.Stream;
 
 /**
- * A blueprint renderer.
+ * Creates independent render pipelines and trackers from a loaded model.
+ * Use {@code create} to replace a tracker and {@code getOrCreate} to reuse one.
+ * <pre>{@code
+ * var tracker = renderer.getOrCreate(entity);
+ * tracker.animate("idle");
+ * }</pre>
  *
- * @param name name
- * @param type type
+ * @param name the model ID used as the tracker key
+ * @param type the renderer category
  * @param textures texture identifiers declared by the model, including unqualified textures
  * @param rendererGroups group map (retained by reference)
  * @param animations animations (retained by reference)
  */
 public record ModelRenderer(
-    @NotNull String name,
-    @NotNull Type type,
-    @NotNull Set<TextureIdentifier> textures,
-    @NotNull SequencedMap<BoneName, RendererGroup> rendererGroups,
-    @NotNull Map<String, BlueprintAnimation> animations
+    String name,
+    Type type,
+    Set<TextureIdentifier> textures,
+    SequencedMap<BoneName, RendererGroup> rendererGroups,
+    Map<String, BlueprintAnimation> animations
 ) {
     /**
-     * Gets a renderer group by tree
+     * Searches each group map before descending into its children in encounter order.
      *
-     * @param name part name
-     * @return group or null
+     * @param name the bone name to find
+     * @return the first matching group, or {@code null} if absent
      */
-    public @Nullable RendererGroup groupByTree(@NotNull BoneName name) {
+    public @Nullable RendererGroup groupByTree(BoneName name) {
         return groupByTree0(rendererGroups, name);
     }
 
-    private static @Nullable RendererGroup groupByTree0(@NotNull Map<BoneName, RendererGroup> map, @NotNull BoneName name) {
+    private static @Nullable RendererGroup groupByTree0(Map<BoneName, RendererGroup> map, BoneName name) {
         if (map.isEmpty()) return null;
         var get = map.get(name);
         if (get != null) return get;
@@ -66,56 +71,63 @@ public record ModelRenderer(
     }
 
     /**
-     * Gets flatten groups.
-     * @return flatten groups
+     * Visits every root and its descendants in depth-first order.
+     *
+     * @return a stream in renderer group order
      */
-    public @NotNull Stream<RendererGroup> flatten() {
+    public Stream<RendererGroup> flatten() {
         return rendererGroups.values().stream().flatMap(RendererGroup::flatten);
     }
 
     /**
-     * Gets blueprint animation by name
+     * Looks up animation metadata without creating a tracker or starting playback.
+     * <pre>{@code
+     * float seconds = renderer.animation("attack").map(BlueprintAnimation::second).orElse(0F);
+     * }</pre>
      *
-     * @param name name
-     * @return optional animation
+     * @param name the animation name as stored in the model
+     * @return the animation, or an empty optional if the name is unknown
      */
-    public @NotNull Optional<BlueprintAnimation> animation(@NotNull String name) {
+    public Optional<BlueprintAnimation> animation(String name) {
         return Optional.ofNullable(animations().get(name));
     }
 
     //----- Dummy -----
 
     /**
-     * Creates tracker by location
+     * Creates a dummy tracker at the given location without attaching it to an entity.
      *
-     * @param location location
-     * @return empty tracker
+     * @param location the initial model location
+     * @return the new dummy tracker
      */
-    public @NotNull DummyTracker create(@NotNull PlatformLocation location) {
+    @Contract("_ -> new")
+    public DummyTracker create(PlatformLocation location) {
         return create(location, TrackerModifier.DEFAULT);
     }
 
     /**
-     * Creates tracker by location
+     * Creates a dummy tracker at the given location without attaching it to an entity.
      *
-     * @param location location
-     * @param modifier modifier
-     * @return empty tracker
+     * @param location the initial model location
+     * @param modifier settings for the new tracker
+     * @return the new dummy tracker
      */
-    public @NotNull DummyTracker create(@NotNull PlatformLocation location, @NotNull TrackerModifier modifier) {
+    @Contract("_, _ -> new")
+    public DummyTracker create(PlatformLocation location, TrackerModifier modifier) {
         return create(location, modifier, _ -> {
         });
     }
 
     /**
-     * Creates tracker by location
+     * Creates a dummy tracker at the given location without attaching it to an entity.
      *
-     * @param location          location
-     * @param modifier          modifier
-     * @param preUpdateConsumer task on pre-update
-     * @return empty tracker
+     * @param location the initial model location
+     * @param modifier settings for the new tracker
+     * @param preUpdateConsumer initializer called before the new tracker's first update
+     * @return the new dummy tracker
      */
-    public @NotNull DummyTracker create(@NotNull PlatformLocation location, @NotNull TrackerModifier modifier, @NotNull Consumer<DummyTracker> preUpdateConsumer) {
+    @Contract("_, _, _ -> new")
+    public DummyTracker create(PlatformLocation location, TrackerModifier modifier, Consumer<DummyTracker> preUpdateConsumer) {
         var source = RenderSource.of(location);
         return source.create(
             pipeline(source),
@@ -125,75 +137,81 @@ public record ModelRenderer(
     }
 
     /**
-     * Creates tracker by location and completed profile
+     * Creates a dummy tracker at the given location without attaching it to an entity.
      *
-     * @param location location
-     * @param profile  profile
-     * @return empty tracker
+     * @param location the initial model location
+     * @param profile the profile to use for the new tracker's skin
+     * @return the new dummy tracker
      */
-    public @NotNull DummyTracker create(@NotNull PlatformLocation location, @NotNull ModelProfile profile) {
+    @Contract("_, _ -> new")
+    public DummyTracker create(PlatformLocation location, ModelProfile profile) {
         return create(location, profile.asUncompleted());
     }
 
     /**
-     * Creates tracker by location and completed profile
+     * Creates a dummy tracker at the given location without attaching it to an entity.
      *
-     * @param location location
-     * @param profile  profile
-     * @param modifier modifier
-     * @return empty tracker
+     * @param location the initial model location
+     * @param profile the profile to use for the new tracker's skin
+     * @param modifier settings for the new tracker
+     * @return the new dummy tracker
      */
-    public @NotNull DummyTracker create(@NotNull PlatformLocation location, ModelProfile profile, @NotNull TrackerModifier modifier) {
+    @Contract("_, _, _ -> new")
+    public DummyTracker create(PlatformLocation location, ModelProfile profile, TrackerModifier modifier) {
         return create(location, profile.asUncompleted(), modifier);
     }
 
     /**
-     * Creates tracker by location and completed profile
+     * Creates a dummy tracker at the given location without attaching it to an entity.
      *
-     * @param location          location
-     * @param profile           profile
-     * @param modifier          modifier
-     * @param preUpdateConsumer task on pre-update
-     * @return empty tracker
+     * @param location the initial model location
+     * @param profile the profile to use for the new tracker's skin
+     * @param modifier settings for the new tracker
+     * @param preUpdateConsumer initializer called before the new tracker's first update
+     * @return the new dummy tracker
      */
-    public @NotNull DummyTracker create(@NotNull PlatformLocation location, @NotNull ModelProfile profile, @NotNull TrackerModifier modifier, @NotNull Consumer<DummyTracker> preUpdateConsumer) {
+    @Contract("_, _, _, _ -> new")
+    public DummyTracker create(PlatformLocation location, ModelProfile profile, TrackerModifier modifier, Consumer<DummyTracker> preUpdateConsumer) {
         return create(location, profile.asUncompleted(), modifier, preUpdateConsumer);
     }
 
     /**
-     * Creates tracker by location and uncompleted profile
+     * Creates a dummy tracker at the given location without attaching it to an entity.
      *
-     * @param location location
-     * @param profile  profile
-     * @return empty tracker
+     * @param location the initial model location
+     * @param profile the profile to use for the new tracker's skin
+     * @return the new dummy tracker
      */
-    public @NotNull DummyTracker create(@NotNull PlatformLocation location, @NotNull ModelProfile.Uncompleted profile) {
+    @Contract("_, _ -> new")
+    public DummyTracker create(PlatformLocation location, ModelProfile.Uncompleted profile) {
         return create(location, profile, TrackerModifier.DEFAULT);
     }
 
     /**
-     * Creates tracker by location and uncompleted profile
+     * Creates a dummy tracker at the given location without attaching it to an entity.
      *
-     * @param location location
-     * @param profile  profile
-     * @param modifier modifier
-     * @return empty tracker
+     * @param location the initial model location
+     * @param profile the profile to use for the new tracker's skin
+     * @param modifier settings for the new tracker
+     * @return the new dummy tracker
      */
-    public @NotNull DummyTracker create(@NotNull PlatformLocation location, ModelProfile.Uncompleted profile, @NotNull TrackerModifier modifier) {
+    @Contract("_, _, _ -> new")
+    public DummyTracker create(PlatformLocation location, ModelProfile.Uncompleted profile, TrackerModifier modifier) {
         return create(location, profile, modifier, _ -> {
         });
     }
 
     /**
-     * Creates tracker by location and uncompleted profile
+     * Creates a dummy tracker at the given location without attaching it to an entity.
      *
-     * @param location          location
-     * @param profile           profile
-     * @param modifier          modifier
-     * @param preUpdateConsumer task on pre-update
-     * @return empty tracker
+     * @param location the initial model location
+     * @param profile the profile to use for the new tracker's skin
+     * @param modifier settings for the new tracker
+     * @param preUpdateConsumer initializer called before the new tracker's first update
+     * @return the new dummy tracker
      */
-    public @NotNull DummyTracker create(@NotNull PlatformLocation location, @NotNull ModelProfile.Uncompleted profile, @NotNull TrackerModifier modifier, @NotNull Consumer<DummyTracker> preUpdateConsumer) {
+    @Contract("_, _, _, _ -> new")
+    public DummyTracker create(PlatformLocation location, ModelProfile.Uncompleted profile, TrackerModifier modifier, Consumer<DummyTracker> preUpdateConsumer) {
         var source = RenderSource.of(location, profile);
         return source.create(
             pipeline(source),
@@ -205,209 +223,224 @@ public record ModelRenderer(
     //----- Entity -----
 
     /**
-     * Creates tracker by entity
+     * Creates a tracker for the entity and closes any previous tracker with this model ID.
      *
-     * @param entity entity
-     * @return entity tracker
+     * @param entity the entity to follow
+     * @return the new entity tracker
      */
-    public @NotNull EntityTracker create(@NotNull PlatformEntity entity) {
+    @Contract("_ -> new")
+    public EntityTracker create(PlatformEntity entity) {
         return create(BaseEntity.of(entity));
     }
 
     /**
-     * Creates tracker by entity
+     * Creates a tracker for the entity and closes any previous tracker with this model ID.
      *
-     * @param entity   entity
-     * @param modifier modifier
-     * @return entity tracker
+     * @param entity the entity to follow
+     * @param modifier settings for the new tracker
+     * @return the new entity tracker
      */
-    public @NotNull EntityTracker create(@NotNull PlatformEntity entity, @NotNull TrackerModifier modifier) {
+    @Contract("_, _ -> new")
+    public EntityTracker create(PlatformEntity entity, TrackerModifier modifier) {
         return create(BaseEntity.of(entity), modifier);
     }
 
     /**
-     * Creates tracker by entity
+     * Creates a tracker for the entity and closes any previous tracker with this model ID.
      *
-     * @param entity            entity
-     * @param modifier          modifier
-     * @param preUpdateConsumer task on pre-update
-     * @return entity tracker
+     * @param entity the entity to follow
+     * @param modifier settings for the new tracker
+     * @param preUpdateConsumer initializer called before the new tracker's first update
+     * @return the new entity tracker
      */
-    public @NotNull EntityTracker create(@NotNull PlatformEntity entity, @NotNull TrackerModifier modifier, @NotNull Consumer<EntityTracker> preUpdateConsumer) {
+    @Contract("_, _, _ -> new")
+    public EntityTracker create(PlatformEntity entity, TrackerModifier modifier, Consumer<EntityTracker> preUpdateConsumer) {
         return create(BaseEntity.of(entity), modifier, preUpdateConsumer);
     }
 
     /**
-     * Creates tracker by entity and uncompleted profile
+     * Creates a tracker for the entity and closes any previous tracker with this model ID.
      *
-     * @param entity   entity
-     * @param profile  profile
-     * @return entity tracker
+     * @param entity the entity to follow
+     * @param profile the profile to use for the new tracker's skin
+     * @return the new entity tracker
      */
-    public @NotNull EntityTracker create(@NotNull PlatformEntity entity, @NotNull ModelProfile.Uncompleted profile) {
+    @Contract("_, _ -> new")
+    public EntityTracker create(PlatformEntity entity, ModelProfile.Uncompleted profile) {
         return create(BaseEntity.of(entity), profile);
     }
 
     /**
-     * Creates tracker by entity and uncompleted profile
+     * Creates a tracker for the entity and closes any previous tracker with this model ID.
      *
-     * @param entity   entity
-     * @param profile  profile
-     * @param modifier modifier
-     * @return entity tracker
+     * @param entity the entity to follow
+     * @param profile the profile to use for the new tracker's skin
+     * @param modifier settings for the new tracker
+     * @return the new entity tracker
      */
-    public @NotNull EntityTracker create(@NotNull PlatformEntity entity, @NotNull ModelProfile.Uncompleted profile, @NotNull TrackerModifier modifier) {
+    @Contract("_, _, _ -> new")
+    public EntityTracker create(PlatformEntity entity, ModelProfile.Uncompleted profile, TrackerModifier modifier) {
         return create(BaseEntity.of(entity), profile, modifier);
     }
 
     /**
-     * Creates tracker by entity and uncompleted profile
+     * Creates a tracker for the entity and closes any previous tracker with this model ID.
      *
-     * @param entity            entity
-     * @param profile           skin
-     * @param modifier          modifier
-     * @param preUpdateConsumer task on pre-update
-     * @return entity tracker
+     * @param entity the entity to follow
+     * @param profile the profile to use for the new tracker's skin
+     * @param modifier settings for the new tracker
+     * @param preUpdateConsumer initializer called before the new tracker's first update
+     * @return the new entity tracker
      */
-    public @NotNull EntityTracker create(@NotNull PlatformEntity entity, @NotNull ModelProfile.Uncompleted profile, @NotNull TrackerModifier modifier, @NotNull Consumer<EntityTracker> preUpdateConsumer) {
+    @Contract("_, _, _, _ -> new")
+    public EntityTracker create(PlatformEntity entity, ModelProfile.Uncompleted profile, TrackerModifier modifier, Consumer<EntityTracker> preUpdateConsumer) {
         return create(BaseEntity.of(entity), profile, modifier, preUpdateConsumer);
     }
 
     /**
-     * Gets or creates tracker by entity
+     * Returns the tracker registered under this model ID, or creates one if absent.
      *
-     * @param entity entity
-     * @return entity tracker
+     * @param entity the entity to follow
+     * @return the existing or newly created tracker
      */
-    public @NotNull EntityTracker getOrCreate(@NotNull PlatformEntity entity) {
+    public EntityTracker getOrCreate(PlatformEntity entity) {
         return getOrCreate(BaseEntity.of(entity));
     }
 
     /**
-     * Gets or creates tracker by entity
+     * Returns the tracker registered under this model ID, or creates one if absent.
+     * The supplied settings apply only when a tracker is created.
      *
-     * @param entity   entity
-     * @param modifier modifier
-     * @return entity tracker
+     * @param entity the entity to follow
+     * @param modifier settings for the new tracker
+     * @return the existing or newly created tracker
      */
-    public @NotNull EntityTracker getOrCreate(@NotNull PlatformEntity entity, @NotNull TrackerModifier modifier) {
+    public EntityTracker getOrCreate(PlatformEntity entity, TrackerModifier modifier) {
         return getOrCreate(BaseEntity.of(entity), modifier);
     }
 
     /**
-     * Gets or creates tracker by entity
+     * Returns the tracker registered under this model ID, or creates one if absent.
+     * The supplied settings apply only when a tracker is created.
      *
-     * @param entity            entity
-     * @param modifier          modifier
-     * @param preUpdateConsumer task on pre-update
-     * @return entity tracker
+     * @param entity the entity to follow
+     * @param modifier settings for the new tracker
+     * @param preUpdateConsumer initializer called before the new tracker's first update
+     * @return the existing or newly created tracker
      */
-    public @NotNull EntityTracker getOrCreate(@NotNull PlatformEntity entity, @NotNull TrackerModifier modifier, @NotNull Consumer<EntityTracker> preUpdateConsumer) {
+    public EntityTracker getOrCreate(PlatformEntity entity, TrackerModifier modifier, Consumer<EntityTracker> preUpdateConsumer) {
         return getOrCreate(BaseEntity.of(entity), modifier, preUpdateConsumer);
     }
 
     /**
-     * Gets or creates tracker by entity and completed profile
+     * Returns the tracker registered under this model ID, or creates one if absent.
      *
-     * @param entity   entity
-     * @param profile  profile
-     * @return entity tracker
+     * @param entity the entity to follow
+     * @param profile the profile to use for the new tracker's skin
+     * @return the existing or newly created tracker
      */
-    public @NotNull EntityTracker getOrCreate(@NotNull PlatformEntity entity, @NotNull ModelProfile profile) {
+    public EntityTracker getOrCreate(PlatformEntity entity, ModelProfile profile) {
         return getOrCreate(entity, profile.asUncompleted());
     }
 
     /**
-     * Gets or creates tracker by entity and completed profile
+     * Returns the tracker registered under this model ID, or creates one if absent.
+     * The supplied settings apply only when a tracker is created.
      *
-     * @param entity   entity
-     * @param profile  profile
-     * @param modifier modifier
-     * @return entity tracker
+     * @param entity the entity to follow
+     * @param profile the profile to use for the new tracker's skin
+     * @param modifier settings for the new tracker
+     * @return the existing or newly created tracker
      */
-    public @NotNull EntityTracker getOrCreate(@NotNull PlatformEntity entity, @NotNull ModelProfile profile, @NotNull TrackerModifier modifier) {
+    public EntityTracker getOrCreate(PlatformEntity entity, ModelProfile profile, TrackerModifier modifier) {
         return getOrCreate(entity, profile.asUncompleted(), modifier);
     }
 
     /**
-     * Gets or creates tracker by entity and completed profile
+     * Returns the tracker registered under this model ID, or creates one if absent.
+     * The supplied settings apply only when a tracker is created.
      *
-     * @param entity            entity
-     * @param profile           skin
-     * @param modifier          modifier
-     * @param preUpdateConsumer task on pre-update
-     * @return entity tracker
+     * @param entity the entity to follow
+     * @param profile the profile to use for the new tracker's skin
+     * @param modifier settings for the new tracker
+     * @param preUpdateConsumer initializer called before the new tracker's first update
+     * @return the existing or newly created tracker
      */
-    public @NotNull EntityTracker getOrCreate(@NotNull PlatformEntity entity, @NotNull ModelProfile profile, @NotNull TrackerModifier modifier, @NotNull Consumer<EntityTracker> preUpdateConsumer) {
+    public EntityTracker getOrCreate(PlatformEntity entity, ModelProfile profile, TrackerModifier modifier, Consumer<EntityTracker> preUpdateConsumer) {
         return getOrCreate(entity, profile.asUncompleted(), modifier, preUpdateConsumer);
     }
 
     /**
-     * Gets or creates tracker by entity and uncompleted profile
+     * Returns the tracker registered under this model ID, or creates one if absent.
      *
-     * @param entity   entity
-     * @param profile  profile
-     * @return entity tracker
+     * @param entity the entity to follow
+     * @param profile the profile to use for the new tracker's skin
+     * @return the existing or newly created tracker
      */
-    public @NotNull EntityTracker getOrCreate(@NotNull PlatformEntity entity, @NotNull ModelProfile.Uncompleted profile) {
+    public EntityTracker getOrCreate(PlatformEntity entity, ModelProfile.Uncompleted profile) {
         return getOrCreate(BaseEntity.of(entity), profile);
     }
 
     /**
-     * Gets or creates tracker by entity and uncompleted profile
+     * Returns the tracker registered under this model ID, or creates one if absent.
+     * The supplied settings apply only when a tracker is created.
      *
-     * @param entity   entity
-     * @param profile  profile
-     * @param modifier modifier
-     * @return entity tracker
+     * @param entity the entity to follow
+     * @param profile the profile to use for the new tracker's skin
+     * @param modifier settings for the new tracker
+     * @return the existing or newly created tracker
      */
-    public @NotNull EntityTracker getOrCreate(@NotNull PlatformEntity entity, @NotNull ModelProfile.Uncompleted profile, @NotNull TrackerModifier modifier) {
+    public EntityTracker getOrCreate(PlatformEntity entity, ModelProfile.Uncompleted profile, TrackerModifier modifier) {
         return getOrCreate(BaseEntity.of(entity), profile, modifier);
     }
 
     /**
-     * Gets or creates tracker by entity and uncompleted profile
+     * Returns the tracker registered under this model ID, or creates one if absent.
+     * The supplied settings apply only when a tracker is created.
      *
-     * @param entity            entity
-     * @param profile           skin
-     * @param modifier          modifier
-     * @param preUpdateConsumer task on pre-update
-     * @return entity tracker
+     * @param entity the entity to follow
+     * @param profile the profile to use for the new tracker's skin
+     * @param modifier settings for the new tracker
+     * @param preUpdateConsumer initializer called before the new tracker's first update
+     * @return the existing or newly created tracker
      */
-    public @NotNull EntityTracker getOrCreate(@NotNull PlatformEntity entity, @NotNull ModelProfile.Uncompleted profile, @NotNull TrackerModifier modifier, @NotNull Consumer<EntityTracker> preUpdateConsumer) {
+    public EntityTracker getOrCreate(PlatformEntity entity, ModelProfile.Uncompleted profile, TrackerModifier modifier, Consumer<EntityTracker> preUpdateConsumer) {
         return getOrCreate(BaseEntity.of(entity), profile, modifier, preUpdateConsumer);
     }
 
     /**
-     * Creates tracker by entity
+     * Creates a tracker for the entity and closes any previous tracker with this model ID.
      *
-     * @param entity entity
-     * @return entity tracker
+     * @param entity the entity to follow
+     * @return the new entity tracker
      */
-    public @NotNull EntityTracker create(@NotNull BaseEntity entity) {
+    @Contract("_ -> new")
+    public EntityTracker create(BaseEntity entity) {
         return create(entity, TrackerModifier.DEFAULT);
     }
     /**
-     * Creates tracker by entity
+     * Creates a tracker for the entity and closes any previous tracker with this model ID.
      *
-     * @param entity   entity
-     * @param modifier modifier
-     * @return entity tracker
+     * @param entity the entity to follow
+     * @param modifier settings for the new tracker
+     * @return the new entity tracker
      */
-    public @NotNull EntityTracker create(@NotNull BaseEntity entity, @NotNull TrackerModifier modifier) {
+    @Contract("_, _ -> new")
+    public EntityTracker create(BaseEntity entity, TrackerModifier modifier) {
         return create(entity, modifier, _ -> {
         });
     }
 
     /**
-     * Creates tracker by entity
+     * Creates a tracker for the entity and closes any previous tracker with this model ID.
      *
-     * @param entity            entity
-     * @param modifier          modifier
-     * @param preUpdateConsumer task on pre-update
-     * @return entity tracker
+     * @param entity the entity to follow
+     * @param modifier settings for the new tracker
+     * @param preUpdateConsumer initializer called before the new tracker's first update
+     * @return the new entity tracker
      */
-    public @NotNull EntityTracker create(@NotNull BaseEntity entity, @NotNull TrackerModifier modifier, @NotNull Consumer<EntityTracker> preUpdateConsumer) {
+    @Contract("_, _, _ -> new")
+    public EntityTracker create(BaseEntity entity, TrackerModifier modifier, Consumer<EntityTracker> preUpdateConsumer) {
         var source = RenderSource.of(entity);
         return source.create(
             pipeline(source),
@@ -417,75 +450,81 @@ public record ModelRenderer(
     }
 
     /**
-     * Creates tracker by entity and completed profile
+     * Creates a tracker for the entity and closes any previous tracker with this model ID.
      *
-     * @param entity   entity
-     * @param profile  profile
-     * @return entity tracker
+     * @param entity the entity to follow
+     * @param profile the profile to use for the new tracker's skin
+     * @return the new entity tracker
      */
-    public @NotNull EntityTracker create(@NotNull BaseEntity entity, @NotNull ModelProfile profile) {
+    @Contract("_, _ -> new")
+    public EntityTracker create(BaseEntity entity, ModelProfile profile) {
         return create(entity, profile.asUncompleted());
     }
 
     /**
-     * Creates tracker by entity and completed profile
+     * Creates a tracker for the entity and closes any previous tracker with this model ID.
      *
-     * @param entity   entity
-     * @param profile  profile
-     * @param modifier modifier
-     * @return entity tracker
+     * @param entity the entity to follow
+     * @param profile the profile to use for the new tracker's skin
+     * @param modifier settings for the new tracker
+     * @return the new entity tracker
      */
-    public @NotNull EntityTracker create(@NotNull BaseEntity entity, @NotNull ModelProfile profile, @NotNull TrackerModifier modifier) {
+    @Contract("_, _, _ -> new")
+    public EntityTracker create(BaseEntity entity, ModelProfile profile, TrackerModifier modifier) {
         return create(entity, profile.asUncompleted(), modifier);
     }
 
     /**
-     * Creates tracker by entity and completed profile
+     * Creates a tracker for the entity and closes any previous tracker with this model ID.
      *
-     * @param entity            entity
-     * @param profile           profile
-     * @param modifier          modifier
-     * @param preUpdateConsumer task on pre-update
-     * @return entity tracker
+     * @param entity the entity to follow
+     * @param profile the profile to use for the new tracker's skin
+     * @param modifier settings for the new tracker
+     * @param preUpdateConsumer initializer called before the new tracker's first update
+     * @return the new entity tracker
      */
-    public @NotNull EntityTracker create(@NotNull BaseEntity entity, @NotNull ModelProfile profile, @NotNull TrackerModifier modifier, @NotNull Consumer<EntityTracker> preUpdateConsumer) {
+    @Contract("_, _, _, _ -> new")
+    public EntityTracker create(BaseEntity entity, ModelProfile profile, TrackerModifier modifier, Consumer<EntityTracker> preUpdateConsumer) {
         return create(entity, profile.asUncompleted(), modifier, preUpdateConsumer);
     }
 
     /**
-     * Creates tracker by entity and uncompleted profile
+     * Creates a tracker for the entity and closes any previous tracker with this model ID.
      *
-     * @param entity   entity
-     * @param profile  profile
-     * @return entity tracker
+     * @param entity the entity to follow
+     * @param profile the profile to use for the new tracker's skin
+     * @return the new entity tracker
      */
-    public @NotNull EntityTracker create(@NotNull BaseEntity entity, @NotNull ModelProfile.Uncompleted profile) {
+    @Contract("_, _ -> new")
+    public EntityTracker create(BaseEntity entity, ModelProfile.Uncompleted profile) {
         return create(entity, profile, TrackerModifier.DEFAULT);
     }
 
     /**
-     * Creates tracker by entity and uncompleted profile
+     * Creates a tracker for the entity and closes any previous tracker with this model ID.
      *
-     * @param entity   entity
-     * @param profile  profile
-     * @param modifier modifier
-     * @return entity tracker
+     * @param entity the entity to follow
+     * @param profile the profile to use for the new tracker's skin
+     * @param modifier settings for the new tracker
+     * @return the new entity tracker
      */
-    public @NotNull EntityTracker create(@NotNull BaseEntity entity, @NotNull ModelProfile.Uncompleted profile, @NotNull TrackerModifier modifier) {
+    @Contract("_, _, _ -> new")
+    public EntityTracker create(BaseEntity entity, ModelProfile.Uncompleted profile, TrackerModifier modifier) {
         return create(entity, profile, modifier, _ -> {
         });
     }
 
     /**
-     * Creates tracker by entity and uncompleted profile
+     * Creates a tracker for the entity and closes any previous tracker with this model ID.
      *
-     * @param entity            entity
-     * @param profile           profile
-     * @param modifier          modifier
-     * @param preUpdateConsumer task on pre-update
-     * @return entity tracker
+     * @param entity the entity to follow
+     * @param profile the profile to use for the new tracker's skin
+     * @param modifier settings for the new tracker
+     * @param preUpdateConsumer initializer called before the new tracker's first update
+     * @return the new entity tracker
      */
-    public @NotNull EntityTracker create(@NotNull BaseEntity entity, @NotNull ModelProfile.Uncompleted profile, @NotNull TrackerModifier modifier, @NotNull Consumer<EntityTracker> preUpdateConsumer) {
+    @Contract("_, _, _, _ -> new")
+    public EntityTracker create(BaseEntity entity, ModelProfile.Uncompleted profile, TrackerModifier modifier, Consumer<EntityTracker> preUpdateConsumer) {
         var source = RenderSource.of(entity, profile);
         return source.create(
             pipeline(source),
@@ -495,36 +534,38 @@ public record ModelRenderer(
     }
 
     /**
-     * Gets or creates tracker by entity
+     * Returns the tracker registered under this model ID, or creates one if absent.
      *
-     * @param entity entity
-     * @return entity tracker
+     * @param entity the entity to follow
+     * @return the existing or newly created tracker
      */
-    public @NotNull EntityTracker getOrCreate(@NotNull BaseEntity entity) {
+    public EntityTracker getOrCreate(BaseEntity entity) {
         return getOrCreate(entity, TrackerModifier.DEFAULT);
     }
 
     /**
-     * Gets or creates tracker by entity
+     * Returns the tracker registered under this model ID, or creates one if absent.
+     * The supplied settings apply only when a tracker is created.
      *
-     * @param entity   entity
-     * @param modifier modifier
-     * @return entity tracker
+     * @param entity the entity to follow
+     * @param modifier settings for the new tracker
+     * @return the existing or newly created tracker
      */
-    public @NotNull EntityTracker getOrCreate(@NotNull BaseEntity entity, @NotNull TrackerModifier modifier) {
+    public EntityTracker getOrCreate(BaseEntity entity, TrackerModifier modifier) {
         return getOrCreate(entity, modifier, _ -> {
         });
     }
 
     /**
-     * Gets or creates tracker by entity
+     * Returns the tracker registered under this model ID, or creates one if absent.
+     * The supplied settings apply only when a tracker is created.
      *
-     * @param entity            entity
-     * @param modifier          modifier
-     * @param preUpdateConsumer task on pre-update
-     * @return entity tracker
+     * @param entity the entity to follow
+     * @param modifier settings for the new tracker
+     * @param preUpdateConsumer initializer called before the new tracker's first update
+     * @return the existing or newly created tracker
      */
-    public @NotNull EntityTracker getOrCreate(@NotNull BaseEntity entity, @NotNull TrackerModifier modifier, @NotNull Consumer<EntityTracker> preUpdateConsumer) {
+    public EntityTracker getOrCreate(BaseEntity entity, TrackerModifier modifier, Consumer<EntityTracker> preUpdateConsumer) {
         return RenderSource.of(entity).getOrCreate(
             name(),
             this::pipeline,
@@ -534,77 +575,81 @@ public record ModelRenderer(
     }
 
     /**
-     * Gets or creates tracker by entity and completed profile
+     * Returns the tracker registered under this model ID, or creates one if absent.
      *
-     * @param entity   entity
-     * @param profile  profile
-     * @return entity tracker
+     * @param entity the entity to follow
+     * @param profile the profile to use for the new tracker's skin
+     * @return the existing or newly created tracker
      */
-    public @NotNull EntityTracker getOrCreate(@NotNull BaseEntity entity, @NotNull ModelProfile profile) {
+    public EntityTracker getOrCreate(BaseEntity entity, ModelProfile profile) {
         return getOrCreate(entity, profile.asUncompleted());
     }
 
 
     /**
-     * Gets or creates tracker by entity and completed profile
+     * Returns the tracker registered under this model ID, or creates one if absent.
+     * The supplied settings apply only when a tracker is created.
      *
-     * @param entity   entity
-     * @param profile  profile
-     * @param modifier modifier
-     * @return entity tracker
+     * @param entity the entity to follow
+     * @param profile the profile to use for the new tracker's skin
+     * @param modifier settings for the new tracker
+     * @return the existing or newly created tracker
      */
-    public @NotNull EntityTracker getOrCreate(@NotNull BaseEntity entity, ModelProfile profile, @NotNull TrackerModifier modifier) {
+    public EntityTracker getOrCreate(BaseEntity entity, ModelProfile profile, TrackerModifier modifier) {
         return getOrCreate(entity, profile.asUncompleted(), modifier);
     }
 
     /**
-     * Gets or creates tracker by entity and completed profile
+     * Returns the tracker registered under this model ID, or creates one if absent.
+     * The supplied settings apply only when a tracker is created.
      *
-     * @param entity            entity
-     * @param profile           profile
-     * @param modifier          modifier
-     * @param preUpdateConsumer task on pre-update
-     * @return entity tracker
+     * @param entity the entity to follow
+     * @param profile the profile to use for the new tracker's skin
+     * @param modifier settings for the new tracker
+     * @param preUpdateConsumer initializer called before the new tracker's first update
+     * @return the existing or newly created tracker
      */
-    public @NotNull EntityTracker getOrCreate(@NotNull BaseEntity entity, @NotNull ModelProfile profile, @NotNull TrackerModifier modifier, @NotNull Consumer<EntityTracker> preUpdateConsumer) {
+    public EntityTracker getOrCreate(BaseEntity entity, ModelProfile profile, TrackerModifier modifier, Consumer<EntityTracker> preUpdateConsumer) {
         return getOrCreate(entity, profile.asUncompleted(), modifier, preUpdateConsumer);
     }
 
     /**
-     * Gets or creates tracker by entity and uncompleted profile
+     * Returns the tracker registered under this model ID, or creates one if absent.
      *
-     * @param entity   entity
-     * @param profile  profile
-     * @return entity tracker
+     * @param entity the entity to follow
+     * @param profile the profile to use for the new tracker's skin
+     * @return the existing or newly created tracker
      */
-    public @NotNull EntityTracker getOrCreate(@NotNull BaseEntity entity, @NotNull ModelProfile.Uncompleted profile) {
+    public EntityTracker getOrCreate(BaseEntity entity, ModelProfile.Uncompleted profile) {
         return getOrCreate(entity, profile, TrackerModifier.DEFAULT);
     }
 
 
     /**
-     * Gets or creates tracker by entity and uncompleted profile
+     * Returns the tracker registered under this model ID, or creates one if absent.
+     * The supplied settings apply only when a tracker is created.
      *
-     * @param entity   entity
-     * @param profile  profile
-     * @param modifier modifier
-     * @return entity tracker
+     * @param entity the entity to follow
+     * @param profile the profile to use for the new tracker's skin
+     * @param modifier settings for the new tracker
+     * @return the existing or newly created tracker
      */
-    public @NotNull EntityTracker getOrCreate(@NotNull BaseEntity entity, ModelProfile.Uncompleted profile, @NotNull TrackerModifier modifier) {
+    public EntityTracker getOrCreate(BaseEntity entity, ModelProfile.Uncompleted profile, TrackerModifier modifier) {
         return getOrCreate(entity, profile, modifier, _ -> {
         });
     }
 
     /**
-     * Gets or creates tracker by entity and uncompleted profile
+     * Returns the tracker registered under this model ID, or creates one if absent.
+     * The supplied settings apply only when a tracker is created.
      *
-     * @param entity            entity
-     * @param profile           profile
-     * @param modifier          modifier
-     * @param preUpdateConsumer task on pre-update
-     * @return entity tracker
+     * @param entity the entity to follow
+     * @param profile the profile to use for the new tracker's skin
+     * @param modifier settings for the new tracker
+     * @param preUpdateConsumer initializer called before the new tracker's first update
+     * @return the existing or newly created tracker
      */
-    public @NotNull EntityTracker getOrCreate(@NotNull BaseEntity entity, @NotNull ModelProfile.Uncompleted profile, @NotNull TrackerModifier modifier, @NotNull Consumer<EntityTracker> preUpdateConsumer) {
+    public EntityTracker getOrCreate(BaseEntity entity, ModelProfile.Uncompleted profile, TrackerModifier modifier, Consumer<EntityTracker> preUpdateConsumer) {
         return RenderSource.of(entity, profile).getOrCreate(
             name(),
             this::pipeline,
@@ -613,7 +658,7 @@ public record ModelRenderer(
         );
     }
 
-    private @NotNull RenderPipeline pipeline(@NotNull RenderSource<?> source) {
+    private RenderPipeline pipeline(RenderSource<?> source) {
         var fallback = source.fallbackContext();
         return new RenderPipeline(
             this,

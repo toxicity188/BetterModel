@@ -10,8 +10,6 @@ package kr.toxicity.model.api.util.interpolator;
 import com.google.gson.annotations.SerializedName;
 import kr.toxicity.model.api.animation.keyframe.KeyframePoint;
 import kr.toxicity.model.api.animation.keyframe.KeyframeVector;
-import org.jetbrains.annotations.ApiStatus;
-import org.jetbrains.annotations.NotNull;
 
 import java.util.List;
 
@@ -20,16 +18,14 @@ import static kr.toxicity.model.api.util.InterpolationUtil.*;
 /**
  * Interpolator
  */
-@ApiStatus.Internal
 public enum VectorInterpolator {
     /**
      * Linear
      */
     @SerializedName("linear")
     LINEAR {
-        @NotNull
         @Override
-        public KeyframeVector interpolate(@NotNull List<KeyframePoint> points, int p2Index, float second) {
+        public KeyframeVector interpolate(List<KeyframePoint> points, int p2Index, float second) {
             var p1 = p2Index > 0 ? points.get(p2Index - 1) : points.getFirst();
             var p2 = points.get(p2Index);
             var startSecond = p1.second();
@@ -48,15 +44,14 @@ public enum VectorInterpolator {
      */
     @SerializedName("catmullrom")
     CATMULLROM {
-        private static @NotNull KeyframePoint indexOf(@NotNull List<KeyframePoint> list, int index, int relative) {
+        private static KeyframePoint indexOf(List<KeyframePoint> list, int index, int relative) {
             var i = index + relative;
             while (i < 0) i += list.size();
             return list.get(i % list.size());
         }
 
-        @NotNull
         @Override
-        public KeyframeVector interpolate(@NotNull List<KeyframePoint> points, int p2Index, float second) {
+        public KeyframeVector interpolate(List<KeyframePoint> points, int p2Index, float second) {
             var p0 = indexOf(points, p2Index, -2);
             var p1 = indexOf(points, p2Index, -1);
             var p2 = points.get(p2Index);
@@ -80,9 +75,8 @@ public enum VectorInterpolator {
      */
     @SerializedName("bezier")
     BEZIER {
-        @NotNull
         @Override
-        public KeyframeVector interpolate(@NotNull List<KeyframePoint> points, int p2Index, float second) {
+        public KeyframeVector interpolate(List<KeyframePoint> points, int p2Index, float second) {
             var p1 = p2Index > 0 ? points.get(p2Index - 1) : points.getFirst();
             var p2 = points.get(p2Index);
 
@@ -111,9 +105,8 @@ public enum VectorInterpolator {
      */
     @SerializedName("step")
     STEP {
-        @NotNull
         @Override
-        public KeyframeVector interpolate(@NotNull List<KeyframePoint> points, int p2Index, float second) {
+        public KeyframeVector interpolate(List<KeyframePoint> points, int p2Index, float second) {
             return (p2Index > 0 ? points.get(p2Index - 1) : points.getFirst()).vector(second);
         }
 
@@ -131,8 +124,7 @@ public enum VectorInterpolator {
      * @param second the sample time in seconds
      * @return interpolated vector
      */
-    @NotNull
-    public abstract KeyframeVector interpolate(@NotNull List<KeyframePoint> points, int p2Index, float second);
+    public abstract KeyframeVector interpolate(List<KeyframePoint> points, int p2Index, float second);
 
     /**
      * Checks this interpolator is continuous

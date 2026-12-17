@@ -9,7 +9,7 @@ package kr.toxicity.model.api.data.blueprint;
 
 import kr.toxicity.model.api.data.raw.ModelResolution;
 import org.jetbrains.annotations.ApiStatus;
-import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Contract;
 
 import java.util.List;
 import java.util.Map;
@@ -30,11 +30,11 @@ import java.util.Map;
  */
 @ApiStatus.Internal
 public record ModelBlueprint(
-    @NotNull String name,
-    @NotNull ModelResolution resolution,
-    @NotNull List<BlueprintTexture> textures,
-    @NotNull List<BlueprintElement> elements,
-    @NotNull Map<String, BlueprintAnimation> animations
+    String name,
+    ModelResolution resolution,
+    List<BlueprintTexture> textures,
+    List<BlueprintElement> elements,
+    Map<String, BlueprintAnimation> animations
 ) {
 
     /**
@@ -43,7 +43,8 @@ public record ModelBlueprint(
      * @since 3.0.0
      * @return a new blueprint load context
      */
-    public @NotNull BlueprintLoadContext context() {
+    @Contract("-> new")
+    public BlueprintLoadContext context() {
         return new BlueprintLoadContext(
             name(),
             resolution(),

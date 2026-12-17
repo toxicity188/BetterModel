@@ -13,7 +13,7 @@ import kr.toxicity.model.api.animation.AnimationProgress;
 import kr.toxicity.model.api.animation.TimedStorage;
 import kr.toxicity.model.api.bone.BoneName;
 import kr.toxicity.model.api.script.BlueprintScript;
-import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Contract;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.Map;
@@ -35,20 +35,23 @@ import java.util.Map;
  * @since 1.15.2
  */
 public record BlueprintAnimation(
-    @NotNull String name,
-    @NotNull AnimationIterator.Type loop,
+    String name,
+    AnimationIterator.Type loop,
     float second,
     boolean override,
-    @NotNull Map<BoneName, BlueprintAnimator> animator,
+    Map<BoneName, BlueprintAnimator> animator,
     @Nullable BlueprintScript script,
-    @NotNull TimedStorage<AnimationProgress> emptyAnimator
+    TimedStorage<AnimationProgress> emptyAnimator
 ) {
 
     /**
+     * Returns the original animation duration before playback speed is applied.
+     *
      * @return the playback duration in seconds
      * @deprecated Use {@link #second()}.
      */
     @Deprecated(since = "3.9.0")
+    @Contract(pure = true)
     public float length() {
         return second;
     }
@@ -56,14 +59,15 @@ public record BlueprintAnimation(
     /**
      * Retrieves the script for this animation, considering the provided modifier.
      * <p>
-     * If the modifier overrides the animation or specifies a player, the script may be suppressed.
+     * Per-player playback and effective override mode both suppress the script.
      * </p>
      *
      * @param modifier the animation modifier
-     * @return the script, or null if suppressed
+     * @return the script, or {@code null} if absent or suppressed
      * @since 1.15.2
      */
-    public @Nullable BlueprintScript script(@NotNull AnimationModifier modifier) {
+    @Contract(pure = true)
+    public @Nullable BlueprintScript script(AnimationModifier modifier) {
         return modifier.override(override) || modifier.player() != null ? null : script;
     }
 
@@ -74,7 +78,7 @@ public record BlueprintAnimation(
      * @return an animation iterator
      * @since 1.15.2
      */
-    public @NotNull AnimationIterator<AnimationProgress> emptyIterator(@NotNull AnimationIterator.Type type) {
+    public AnimationIterator<AnimationProgress> emptyIterator(AnimationIterator.Type type) {
         return type.create(emptyAnimator);
     }
 }

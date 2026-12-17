@@ -8,7 +8,6 @@
 package kr.toxicity.model.api;
 
 import net.kyori.adventure.text.Component;
-import org.jetbrains.annotations.NotNull;
 
 /**
  * Platform-agnostic logging interface for BetterModel.
@@ -29,12 +28,12 @@ public interface BetterModelLogger {
      *
      * @param message one or more Adventure {@link Component} messages to log
      */
-    void info(@NotNull Component... message);
+    void info(Component... message);
 
     /**
      * Logs warning messages to the platform console or log file.
      *
      * @param message one or more Adventure {@link Component} messages to log
      */
-    void warn(@NotNull Component... message);
+    void warn(Component... message);
 }

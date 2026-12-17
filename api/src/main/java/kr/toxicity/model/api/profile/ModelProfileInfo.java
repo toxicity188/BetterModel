@@ -7,17 +7,16 @@
 
 package kr.toxicity.model.api.profile;
 
-import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.UUID;
 
 /**
- * Profile info
- * @param id id
- * @param name name
+ * Identifies a player even when the profile name has not been resolved.
+ * @param id the player UUID
+ * @param name the player name, or {@code null} if unknown
  */
-public record ModelProfileInfo(@NotNull UUID id, @Nullable String name) {
+public record ModelProfileInfo(UUID id, @Nullable String name) {
 
     /**
      * Unknown info

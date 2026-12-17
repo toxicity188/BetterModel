@@ -9,7 +9,7 @@ package kr.toxicity.model.api.data.raw;
 
 import com.google.gson.annotations.SerializedName;
 import kr.toxicity.model.api.data.Float3;
-import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -27,9 +27,10 @@ import org.jetbrains.annotations.Nullable;
  * @param _visibility the visibility state of the group (null means visible)
  * @since 1.15.2
  */
+@ApiStatus.Internal
 public record ModelGroup(
-    @NotNull String name,
-    @NotNull String uuid,
+    String name,
+    String uuid,
     @Nullable Float3 origin,
     @Nullable Float3 rotation,
     @SerializedName("light_emission") int lightEmission,
@@ -42,7 +43,6 @@ public record ModelGroup(
      * @since 1.15.2
      */
     @Override
-    @NotNull
     public Float3 origin() {
         return origin != null ? origin : Float3.ZERO;
     }
@@ -54,7 +54,6 @@ public record ModelGroup(
      * @since 1.15.2
      */
     @Override
-    @NotNull
     public Float3 rotation() {
         return rotation != null ? rotation : Float3.ZERO;
     }

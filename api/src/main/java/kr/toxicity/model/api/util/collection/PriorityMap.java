@@ -7,7 +7,6 @@
 
 package kr.toxicity.model.api.util.collection;
 
-import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.*;
@@ -35,7 +34,7 @@ import java.util.function.Function;
 public final class PriorityMap<K extends Comparable<K>, V> {
 
     private final Map<K, Node<K, V>> keyMap = new HashMap<>();
-    private Node<K, V> first;
+    private @Nullable Node<K, V> first;
     private int modifications;
 
     /**
@@ -51,8 +50,8 @@ public final class PriorityMap<K extends Comparable<K>, V> {
         private final K key;
         private final int priority;
         private V value;
-        private Node<K, V> previous;
-        private Node<K, V> next;
+        private @Nullable Node<K, V> previous;
+        private @Nullable Node<K, V> next;
 
         private Node(K key, V value, int priority) {
             this.key = key;
@@ -70,7 +69,7 @@ public final class PriorityMap<K extends Comparable<K>, V> {
      * @return the previous value associated with key, or null if there was no mapping for key
      * @throws NullPointerException if the key or value is null
      */
-    public @Nullable V put(@NotNull K key, @NotNull V value, int priority) {
+    public @Nullable V put(K key, V value, int priority) {
         Objects.requireNonNull(key);
         Objects.requireNonNull(value);
         var node = new Node<>(key, value, priority);
@@ -98,7 +97,7 @@ public final class PriorityMap<K extends Comparable<K>, V> {
      * @return the mapped value, or null if this map contains no mapping for the key
      * @throws NullPointerException if the key is null
      */
-    public @Nullable V get(@NotNull K key) {
+    public @Nullable V get(K key) {
         var node = keyMap.get(Objects.requireNonNull(key));
         return node == null ? null : node.value;
     }
@@ -110,7 +109,7 @@ public final class PriorityMap<K extends Comparable<K>, V> {
      * @return the previous value, or null if there was no mapping for the key
      * @throws NullPointerException if the key is null
      */
-    public @Nullable V remove(@NotNull K key) {
+    public @Nullable V remove(K key) {
         var node = keyMap.remove(Objects.requireNonNull(key));
         if (node == null) return null;
         unlink(node);
@@ -129,12 +128,12 @@ public final class PriorityMap<K extends Comparable<K>, V> {
      * Preserves its priority and insertion order. A null result removes the mapping.
      *
      * @param key key with which the specified value is associated
-     * @param function function to compute the value
+     * @param function maps the current value to its replacement, or to {@code null} to remove the entry
      * @return the previous value, or null if there was no mapping for the key
      * @throws NullPointerException if the key is null, or the function is null for an existing key
      * @throws ConcurrentModificationException if the function structurally modifies this map
      */
-    public @Nullable V replace(@NotNull K key, @NotNull Function<V, V> function) {
+    public @Nullable V replace(K key, Function<V, @Nullable V> function) {
         var node = keyMap.get(Objects.requireNonNull(key));
         if (node == null) return null;
         var previous = node.value;
@@ -153,13 +152,13 @@ public final class PriorityMap<K extends Comparable<K>, V> {
      * @return a value iterator
      * @since 3.0.1
      */
-    public @NotNull Iterator<V> valueIterator() {
+    public Iterator<V> valueIterator() {
         return new ValueIterator();
     }
 
     private final class ValueIterator implements Iterator<V> {
-        private Node<K, V> next = first;
-        private Node<K, V> last;
+        private @Nullable Node<K, V> next = first;
+        private @Nullable Node<K, V> last;
         private int expected = modifications;
 
         @Override

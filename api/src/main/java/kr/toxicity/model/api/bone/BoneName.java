@@ -9,9 +9,8 @@ package kr.toxicity.model.api.bone;
 
 import com.google.gson.JsonDeserializer;
 import org.jetbrains.annotations.ApiStatus;
-import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 import org.jetbrains.annotations.Unmodifiable;
-import org.jspecify.annotations.NonNull;
 
 import java.util.Objects;
 import java.util.Set;
@@ -23,9 +22,9 @@ import java.util.Set;
  * @param rawName original name
  */
 public record BoneName(
-    @NotNull @Unmodifiable Set<BoneTag> tags,
-    @NotNull String name,
-    @NotNull String rawName
+    @Unmodifiable Set<BoneTag> tags,
+    String name,
+    String rawName
 ) implements Comparable<BoneName> {
 
     /**
@@ -47,7 +46,7 @@ public record BoneName(
      * @since 2.0.1
      * @return a parsed BoneName instance
      */
-    public static @NotNull BoneName of(@NotNull String rawName) {
+    public static BoneName of(String rawName) {
         return BoneTag.REGISTRY.parse(rawName);
     }
 
@@ -56,7 +55,7 @@ public record BoneName(
      * @param tags tags
      * @return any match
      */
-    public boolean tagged(@NotNull BoneTag... tags) {
+    public boolean tagged(BoneTag... tags) {
         for (BoneTag boneTag : tags) {
             if (this.tags.contains(boneTag)) return true;
         }
@@ -67,19 +66,19 @@ public record BoneName(
      * Gets an item mapper of this bone name.
      * @return item mapper
      */
-    public @NotNull BoneItemMapper toItemMapper() {
+    public BoneItemMapper toItemMapper() {
         return tags.isEmpty() ? BoneItemMapper.EMPTY : tags.stream().map(BoneTag::itemMapper).filter(Objects::nonNull).findFirst().orElse(BoneItemMapper.EMPTY);
     }
 
     @Override
-    public boolean equals(Object o) {
+    public boolean equals(@Nullable Object o) {
         if (this == o) return true;
         if (!(o instanceof BoneName boneName)) return false;
         return rawName.equals(boneName.rawName);
     }
 
     @Override
-    public int compareTo(@NonNull BoneName o) {
+    public int compareTo(BoneName o) {
         return rawName.compareTo(o.rawName);
     }
 
@@ -89,7 +88,7 @@ public record BoneName(
     }
 
     @Override
-    public @NotNull String toString() {
+    public String toString() {
         return rawName;
     }
 }

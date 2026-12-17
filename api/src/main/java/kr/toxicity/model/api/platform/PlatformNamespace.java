@@ -7,8 +7,6 @@
 
 package kr.toxicity.model.api.platform;
 
-import org.jetbrains.annotations.NotNull;
-
 /**
  * Represents a namespaced key (e.g., "minecraft:apple").
  *
@@ -16,5 +14,5 @@ import org.jetbrains.annotations.NotNull;
  * @param path the path (e.g., "apple")
  * @since 2.0.0
  */
-public record PlatformNamespace(@NotNull String namespace, @NotNull String path) {
+public record PlatformNamespace(String namespace, String path) {
 }

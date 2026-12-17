@@ -8,10 +8,9 @@
 /**
  * Models raw imported model data before it is converted into a blueprint.
  * <p>
- * The package contains records for Blockbench-like model metadata, textures,
- * UVs, outliner entries, animation channels, keyframes, and load results. It is
- * intended for parsers and import pipelines that need a stable data shape before
- * renderer-ready normalization.
+ * The Blockbench parser and conversion types are internal. Custom importers
+ * return a {@link kr.toxicity.model.api.data.raw.ModelLoadResult} to report the
+ * processed blueprint and any diagnostics.
  * </p>
  *
  * <p>Example:</p>
@@ -22,4 +21,9 @@
  *
  * @since 3.2.0
  */
+@NotNullByDefault
+@NullMarked
 package kr.toxicity.model.api.data.raw;
+
+import org.jetbrains.annotations.NotNullByDefault;
+import org.jspecify.annotations.NullMarked;

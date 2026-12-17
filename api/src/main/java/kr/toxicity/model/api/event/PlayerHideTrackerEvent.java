@@ -12,7 +12,6 @@ import kr.toxicity.model.api.tracker.Tracker;
 import lombok.Getter;
 import lombok.Setter;
 import org.jetbrains.annotations.ApiStatus;
-import org.jetbrains.annotations.NotNull;
 
 /**
  * Triggered when a tracker is about to be hidden from a specific player.
@@ -38,7 +37,7 @@ public final class PlayerHideTrackerEvent implements CancellableEvent {
      * @since 2.0.0
      */
     @ApiStatus.Internal
-    public PlayerHideTrackerEvent(@NotNull Tracker tracker, @NotNull PlatformPlayer player) {
+    public PlayerHideTrackerEvent(Tracker tracker, PlatformPlayer player) {
         this.tracker = tracker;
         this.player = player;
     }

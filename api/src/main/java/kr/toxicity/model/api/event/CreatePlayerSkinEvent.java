@@ -11,7 +11,6 @@ import kr.toxicity.model.api.profile.ModelProfile;
 import lombok.Getter;
 import lombok.Setter;
 import org.jetbrains.annotations.ApiStatus;
-import org.jetbrains.annotations.NotNull;
 
 /**
  * Triggered when a player's skin data is created or loaded.
@@ -34,7 +33,7 @@ public final class CreatePlayerSkinEvent implements ModelEvent {
      * @since 2.0.0
      */
     @ApiStatus.Internal
-    public CreatePlayerSkinEvent(@NotNull ModelProfile modelProfile) {
+    public CreatePlayerSkinEvent(ModelProfile modelProfile) {
         this.modelProfile = modelProfile;
     }
 }

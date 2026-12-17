@@ -11,7 +11,6 @@ import kr.toxicity.model.api.BetterModel;
 import kr.toxicity.model.api.BetterModelPlatform;
 import kr.toxicity.model.api.mod.scheduler.ModModelScheduler;
 import net.minecraft.server.MinecraftServer;
-import org.jetbrains.annotations.NotNull;
 
 /**
  * Represents the Mod-specific platform interface for BetterModel.
@@ -39,7 +38,7 @@ public interface BetterModelMod extends BetterModelPlatform {
      * @throws ClassCastException if BetterModel is running on another platform
      * @since 2.0.0
      */
-    static @NotNull BetterModelMod platform() {
+    static BetterModelMod platform() {
         return (BetterModelMod) BetterModel.platform();
     }
 
@@ -49,7 +48,7 @@ public interface BetterModelMod extends BetterModelPlatform {
      * @return the Minecraft server
      * @since 2.0.0
      */
-    @NotNull MinecraftServer server();
+    MinecraftServer server();
 
     /**
      * Returns the Mod-specific scheduler.
@@ -58,5 +57,5 @@ public interface BetterModelMod extends BetterModelPlatform {
      * @since 2.0.0
      */
     @Override
-    @NotNull ModModelScheduler scheduler();
+    ModModelScheduler scheduler();
 }

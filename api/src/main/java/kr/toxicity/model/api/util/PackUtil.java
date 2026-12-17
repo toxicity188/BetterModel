@@ -8,7 +8,6 @@
 package kr.toxicity.model.api.util;
 
 import org.jetbrains.annotations.ApiStatus;
-import org.jetbrains.annotations.NotNull;
 
 import java.util.regex.Pattern;
 
@@ -31,7 +30,7 @@ public final class PackUtil {
      * Throws a {@link IllegalArgumentException} if the name contains illegal characters.
      * @param raw The raw string to validate.
      */
-    public static void assertPackName(@NotNull String raw) {
+    public static void assertPackName(String raw) {
         if (REPLACE_SOURCE.matcher(raw).find()) throw new IllegalArgumentException("Illegal pack name: " + raw);
     }
 
@@ -40,7 +39,7 @@ public final class PackUtil {
      * @param raw raw path
      * @return converted path
      */
-    public static @NotNull String toPackName(@NotNull String raw) {
+    public static String toPackName(String raw) {
         return REPLACE_SOURCE.matcher(raw.toLowerCase())
             .replaceAll(result -> Integer.toString(result.group().hashCode(), 16).toLowerCase());
     }

@@ -11,7 +11,6 @@ import kr.toxicity.model.api.animation.keyframe.KeyframePoint;
 import kr.toxicity.model.api.animation.keyframe.KeyframeVector;
 import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.Contract;
-import org.jetbrains.annotations.NotNull;
 import org.joml.Vector3f;
 
 import java.util.List;
@@ -43,7 +42,7 @@ public final class InterpolationUtil {
      * @param vectors keyframe points in time order
      * @return the vector sampler with interpolation flags
      */
-    public static @NotNull VectorPointBuilder interpolatorFor(@NotNull List<KeyframePoint> vectors) {
+    public static VectorPointBuilder interpolatorFor(List<KeyframePoint> vectors) {
         var last = vectors.isEmpty() ? KeyframePoint.EMPTY : vectors.getLast();
         return vectors.size() < 2 ? second -> new VectorResult(last.vector(second)) : second -> {
             if (second > last.second()) return new VectorResult(last.vector(second), !last.isContinuous());
@@ -157,7 +156,7 @@ public final class InterpolationUtil {
      * @param alpha alpha
      * @return lerped vector
      */
-    public static @NotNull Vector3f lerp(@NotNull Vector3f p0, @NotNull Vector3f p1, float alpha) {
+    public static Vector3f lerp(Vector3f p0, Vector3f p1, float alpha) {
         return lerp(p0, p1, alpha, new Vector3f());
     }
 
@@ -169,7 +168,7 @@ public final class InterpolationUtil {
      * @param dest destination vector
      * @return lerped vector
      */
-    public static @NotNull Vector3f lerp(@NotNull Vector3f p0, @NotNull Vector3f p1, float alpha, @NotNull Vector3f dest) {
+    public static Vector3f lerp(Vector3f p0, Vector3f p1, float alpha, Vector3f dest) {
         dest.x = lerp(p0.x, p1.x, alpha);
         dest.y = lerp(p0.y, p1.y, alpha);
         dest.z = lerp(p0.z, p1.z, alpha);
@@ -287,7 +286,7 @@ public final class InterpolationUtil {
          * @param second the sample time in seconds
          * @return interpolated vector
          */
-        @NotNull VectorResult build(float second);
+        VectorResult build(float second);
     }
 
     /**
@@ -295,12 +294,12 @@ public final class InterpolationUtil {
      * @param vector vector
      * @param skipInterpolation skip interpolation
      */
-    public record VectorResult(@NotNull KeyframeVector vector, boolean skipInterpolation) {
+    public record VectorResult(KeyframeVector vector, boolean skipInterpolation) {
         /**
          * Vector result
          * @param vector vector
          */
-        public VectorResult(@NotNull KeyframeVector vector) {
+        public VectorResult(KeyframeVector vector) {
             this(vector, false);
         }
     }

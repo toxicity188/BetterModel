@@ -16,8 +16,8 @@ import kr.toxicity.model.api.animation.keyframe.KeyframePoint;
 import kr.toxicity.model.api.animation.keyframe.KeyframeRuntimeContext;
 import kr.toxicity.model.api.bone.BoneName;
 import org.jetbrains.annotations.ApiStatus;
-import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
+import org.jetbrains.annotations.Unmodifiable;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
@@ -42,7 +42,7 @@ public final class AnimationGenerator {
     private static final float MIN_ROTATION_DOT = (float) Math.cos(Math.toRadians(179.9 / 2));
     private static final double REVERSAL_TOLERANCE = Math.toRadians(2.0 / 2);
 
-    private final @NotNull List<Bone> bones = new ArrayList<>();
+    private final List<Bone> bones = new ArrayList<>();
 
     /**
      * Generates all bone timelines on the same Minecraft ticks.
@@ -53,13 +53,13 @@ public final class AnimationGenerator {
      * @param lengthTicks the animation end tick
      * @param children the root blueprint elements
      * @param pointMap the source channels for each bone
-     * @return the generated animators
+     * @return an unmodifiable map of the generated animators keyed by bone name
      * @since 3.9.0
      */
-    public static @NotNull Map<BoneName, BlueprintAnimator> generateTicks(
+    public static @Unmodifiable Map<BoneName, BlueprintAnimator> generateTicks(
         int lengthTicks,
-        @NotNull List<BlueprintElement> children,
-        @NotNull Map<BoneName, BlueprintAnimator.AnimatorData> pointMap
+        List<BlueprintElement> children,
+        Map<BoneName, BlueprintAnimator.AnimatorData> pointMap
     ) {
         var ticks = new IntAVLTreeSet();
         ticks.add(0);
@@ -83,16 +83,16 @@ public final class AnimationGenerator {
     }
 
     AnimationGenerator(
-        @NotNull List<BlueprintElement> children,
-        @NotNull Map<BoneName, BlueprintAnimator.AnimatorData> pointMap
+        List<BlueprintElement> children,
+        Map<BoneName, BlueprintAnimator.AnimatorData> pointMap
     ) {
         addBones(children, -1, pointMap);
     }
 
     private void addBones(
-        @NotNull List<BlueprintElement> children,
+        List<BlueprintElement> children,
         int parent,
-        @NotNull Map<BoneName, BlueprintAnimator.AnimatorData> pointMap
+        Map<BoneName, BlueprintAnimator.AnimatorData> pointMap
     ) {
         for (var element : children) {
             if (!(element instanceof BlueprintElement.Group group)) continue;
@@ -111,8 +111,8 @@ public final class AnimationGenerator {
     private record Bone(
         int parent,
         @Nullable BlueprintAnimator.AnimatorData data,
-        @NotNull Vector3f bind,
-        @NotNull Quaternionf bindRotation,
+        Vector3f bind,
+        Quaternionf bindRotation,
         @Nullable VectorPointBuilder rotation
     ) {}
 
@@ -121,7 +121,7 @@ public final class AnimationGenerator {
      * Samples intervening Minecraft ticks only for unsafe endpoint rotations or complete local Euler turns.
      * Prefers splits that preserve the path and uses fewer frames when split costs are equal.
      */
-    void interpolateRotation(@NotNull IntSortedSet ticks) {
+    void interpolateRotation(IntSortedSet ticks) {
         if (ticks.size() < 2 || bones.stream().noneMatch(bone -> bone.rotation != null)) return;
         var sampleTicks = ticks.toIntArray();
         var start = new RotationFrame();
@@ -141,9 +141,9 @@ public final class AnimationGenerator {
     }
 
     private void splitRotation(
-        @NotNull IntSortedSet ticks,
-        @NotNull RotationFrame start,
-        @NotNull RotationFrame end
+        IntSortedSet ticks,
+        RotationFrame start,
+        RotationFrame end
     ) {
         var safeEndpoints = canInterpolateRotation(List.of(start, end), 0, 1);
         if (safeEndpoints && !start.hasFullTurnTo(end)) return;
@@ -162,8 +162,8 @@ public final class AnimationGenerator {
 
     private final class RotationFrame {
         private int tick = Integer.MIN_VALUE;
-        private final @NotNull Vector3f[] localEuler = new Vector3f[bones.size()];
-        private final @NotNull Quaternionf[] world = new Quaternionf[bones.size()];
+        private final Vector3f[] localEuler = new Vector3f[bones.size()];
+        private final Quaternionf[] world = new Quaternionf[bones.size()];
 
         RotationFrame() {
             for (int i = 0; i < bones.size(); i++) {
@@ -191,7 +191,7 @@ public final class AnimationGenerator {
             }
         }
 
-        boolean hasFullTurnTo(@NotNull RotationFrame end) {
+        boolean hasFullTurnTo(RotationFrame end) {
             for (int i = 0; i < localEuler.length; i++) {
                 var a = localEuler[i];
                 var b = end.localEuler[i];
@@ -202,7 +202,7 @@ public final class AnimationGenerator {
         }
     }
 
-    private static boolean canInterpolateRotation(@NotNull List<RotationFrame> samples, int from, int to) {
+    private static boolean canInterpolateRotation(List<RotationFrame> samples, int from, int to) {
         var start = samples.get(from);
         var end = samples.get(to);
         for (int i = 0; i < start.world.length; i++) {
@@ -229,11 +229,11 @@ public final class AnimationGenerator {
         return true;
     }
 
-    private static float quaternionDot(@NotNull Quaternionf a, @NotNull Quaternionf b) {
+    private static float quaternionDot(Quaternionf a, Quaternionf b) {
         return a.x * b.x + a.y * b.y + a.z * b.z + a.w * b.w;
     }
 
-    private static void rotationSplits(@NotNull IntSortedSet ticks, @NotNull List<RotationFrame> samples) {
+    private static void rotationSplits(IntSortedSet ticks, List<RotationFrame> samples) {
         var size = samples.size();
         var next = new int[size];
         var segments = new int[size];
@@ -274,7 +274,7 @@ public final class AnimationGenerator {
      * Inserts a frame one Minecraft tick before the next tick-rounded keyframe on discontinuous channels.
      * The frame must be at or after both zero and the preceding tick-rounded keyframe.
      */
-    void interpolateStep(@NotNull IntSortedSet ticks) {
+    void interpolateStep(IntSortedSet ticks) {
         for (var bone : bones) {
             if (bone.data == null) continue;
             interpolateStep(ticks, bone.data.position());
@@ -283,7 +283,7 @@ public final class AnimationGenerator {
         }
     }
 
-    private static void interpolateStep(@NotNull IntSortedSet ticks, @NotNull List<KeyframePoint> points) {
+    private static void interpolateStep(IntSortedSet ticks, List<KeyframePoint> points) {
         for (int i = 1; i < points.size(); i++) {
             var before = points.get(i - 1);
             if (before.isContinuous()) continue;
@@ -292,7 +292,7 @@ public final class AnimationGenerator {
         }
     }
 
-    static void insertLerpFrame(@NotNull IntSortedSet ticks, int intervalTicks) {
+    static void insertLerpFrame(IntSortedSet ticks, int intervalTicks) {
         if (intervalTicks <= 0) return;
         var previousTick = 0;
         for (int endTick : ticks.toIntArray()) {

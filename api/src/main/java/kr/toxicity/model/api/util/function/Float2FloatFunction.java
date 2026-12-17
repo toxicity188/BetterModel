@@ -7,7 +7,7 @@
 
 package kr.toxicity.model.api.util.function;
 
-import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Contract;
 
 /**
  * Float to float function
@@ -36,7 +36,8 @@ public interface Float2FloatFunction {
      * @param value value
      * @return constant function
      */
-    static @NotNull Float2FloatConstantFunction of(float value) {
+    @Contract(value = "_ -> new", pure = true)
+    static Float2FloatConstantFunction of(float value) {
         return new Float2FloatConstantFunction(value);
     }
 
@@ -46,7 +47,7 @@ public interface Float2FloatFunction {
      * @param function the second function
      * @return a function that applies both operations in sequence
      */
-    default @NotNull Float2FloatFunction andThen(@NotNull Float2FloatFunction function) {
+    default Float2FloatFunction andThen(Float2FloatFunction function) {
         return f -> function.applyAsFloat(applyAsFloat(f));
     }
 }

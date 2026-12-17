@@ -8,7 +8,7 @@
 package kr.toxicity.model.api.data.blueprint;
 
 import com.google.gson.JsonObject;
-import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -22,7 +22,8 @@ import org.jetbrains.annotations.Nullable;
  * @param mcmeta the JSON object for the .mcmeta file, if any
  * @since 1.15.2
  */
-public record BlueprintImage(@NotNull String name, byte[] image, @Nullable JsonObject mcmeta) {
+@ApiStatus.Internal
+public record BlueprintImage(String name, byte[] image, @Nullable JsonObject mcmeta) {
     /**
      * Returns the estimated size of the image in bytes.
      *
@@ -39,7 +40,7 @@ public record BlueprintImage(@NotNull String name, byte[] image, @Nullable JsonO
      * @return the png file name
      * @since 2.0.1
      */
-    public @NotNull String pngName() {
+    public String pngName() {
         return name + ".png";
     }
 
@@ -49,7 +50,7 @@ public record BlueprintImage(@NotNull String name, byte[] image, @Nullable JsonO
      * @return the mcmeta file name
      * @since 2.0.1
      */
-    public @NotNull String mcmetaName() {
+    public String mcmetaName() {
         return pngName() + ".mcmeta";
     }
 }

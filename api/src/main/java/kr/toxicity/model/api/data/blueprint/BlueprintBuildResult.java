@@ -8,7 +8,7 @@
 package kr.toxicity.model.api.data.blueprint;
 
 import com.google.gson.JsonObject;
-import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
@@ -26,9 +26,10 @@ import static kr.toxicity.model.api.util.CollectionUtil.mapToSet;
  * @param meshItemModel mesh item model, or {@code null} for a group without meshes
  * @since 3.9.0
  */
+@ApiStatus.Internal
 public record BlueprintBuildResult(
-    @NotNull List<BlueprintJson> models,
-    @NotNull BlueprintVariationDispatch varianceDispatch,
+    List<BlueprintJson> models,
+    BlueprintVariationDispatch varianceDispatch,
     @Nullable JsonObject meshItemModel
 ) {
 
@@ -41,7 +42,7 @@ public record BlueprintBuildResult(
      * @throws NullPointerException if there are neither base models nor a mesh
      * @since 3.9.0
      */
-    public @NotNull JsonObject toJson(@NotNull String namespace) {
+    public JsonObject toJson(String namespace) {
         if (models.isEmpty()) return Objects.requireNonNull(meshItemModel);
         var parents = mapToSet(varianceDispatch.jsons(), BlueprintVariationDispatch.VarianceJson::parent);
         return BlueprintJson.composite(
@@ -60,7 +61,7 @@ public record BlueprintBuildResult(
      * @return base models followed by texture variants
      * @since 3.9.0
      */
-    public @NotNull Stream<BlueprintJson> jsons() {
+    public Stream<BlueprintJson> jsons() {
         return Stream.concat(models.stream(), varianceDispatch.jsons().map(BlueprintVariationDispatch.VarianceJson::toBlueprint));
     }
 }
