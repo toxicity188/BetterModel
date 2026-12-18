@@ -18,7 +18,6 @@ import kr.toxicity.model.api.bone.BoneTags;
 import kr.toxicity.model.api.data.Float2;
 import kr.toxicity.model.api.data.Float3;
 import kr.toxicity.model.api.pack.PackObfuscator;
-import kr.toxicity.model.api.platform.PlatformItemTransform;
 import kr.toxicity.model.api.util.MathUtil;
 import kr.toxicity.model.api.util.json.JsonObjectBuilder;
 import org.jetbrains.annotations.ApiStatus;
@@ -180,13 +179,11 @@ public sealed interface BlueprintElement {
             BlueprintLoadContext context
         ) {
             var scale = scale();
-            var mode = context.pack().rotationMode();
-            var displayContext = mode.displayContext();
             var models = mapIndexed(
-                mode.group(filterIsInstance(children, Cube.class)
+                context.pack().rotationMode().group(filterIsInstance(children, Cube.class)
                     .filter(cube -> cube.faces().uv().findAny().isPresent())
                     .toList()),
-                (i, model) -> buildJson(i + 1, scale, obfuscator, context, model, displayContext)
+                (i, model) -> buildJson(i + 1, scale, obfuscator, context, model)
             ).toList();
             var meshes = buildMeshItemModel(context);
             if (models.isEmpty() && meshes == null) return null;
@@ -259,9 +256,9 @@ public sealed interface BlueprintElement {
             float scale,
             PackObfuscator.Pair obfuscator,
             BlueprintLoadContext context,
-            BlueprintRotationMode.Model model,
-            Set<PlatformItemTransform> displayContext
+            BlueprintRotationMode.Model model
         ) {
+            var displayContext = context.pack().displayContext();
             var selectedTextures = model.elements().stream()
                 .flatMapToInt(element -> element.cube().faces().textures())
                 .distinct()

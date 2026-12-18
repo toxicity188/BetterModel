@@ -186,7 +186,7 @@ public sealed abstract class Tracker implements AutoCloseable permits EntityTrac
         return isScheduled(task);
     }
 
-    private boolean isScheduled(@Nullable ScheduledFuture<?> currentTask) {
+    private static boolean isScheduled(@Nullable ScheduledFuture<?> currentTask) {
         return currentTask != null && !currentTask.isCancelled();
     }
 
