@@ -7,8 +7,6 @@
 
 package kr.toxicity.model.api.platform;
 
-import org.jetbrains.annotations.NotNull;
-
 /**
  * Represents a player in the underlying platform.
  * <p>
@@ -27,5 +25,5 @@ public interface PlatformPlayer extends PlatformLivingEntity, PlatformOfflinePla
      * @since 2.0.0
      */
     @Override
-    @NotNull String name();
+    String name();
 }

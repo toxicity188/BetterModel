@@ -10,7 +10,6 @@ package kr.toxicity.model.api.nms;
 import kr.toxicity.model.api.entity.BasePlayer;
 import kr.toxicity.model.api.platform.PlatformPlayer;
 import kr.toxicity.model.api.tracker.EntityTrackerRegistry;
-import org.jetbrains.annotations.NotNull;
 
 import java.util.UUID;
 
@@ -30,12 +29,12 @@ public interface PlayerChannelHandler extends Identifiable, AutoCloseable {
      * @return the player
      * @since 1.15.2
      */
-    default @NotNull PlatformPlayer player() {
+    default PlatformPlayer player() {
         return base().platform();
     }
 
     @Override
-    default @NotNull UUID uuid() {
+    default UUID uuid() {
         return base().uuid();
     }
 
@@ -50,7 +49,7 @@ public interface PlayerChannelHandler extends Identifiable, AutoCloseable {
      * @return the base player
      * @since 1.15.2
      */
-    @NotNull BasePlayer base();
+    BasePlayer base();
 
     /**
      * Sends the correct entity data for a specific tracker to the player.
@@ -58,7 +57,7 @@ public interface PlayerChannelHandler extends Identifiable, AutoCloseable {
      * @param registry the entity tracker registry
      * @since 1.15.2
      */
-    void sendEntityData(@NotNull EntityTrackerRegistry registry);
+    void sendEntityData(EntityTrackerRegistry registry);
 
     /**
      * Closes the channel handler, cleaning up resources.

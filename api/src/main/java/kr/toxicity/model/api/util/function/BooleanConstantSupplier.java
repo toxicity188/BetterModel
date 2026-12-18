@@ -8,7 +8,7 @@
 package kr.toxicity.model.api.util.function;
 
 import lombok.RequiredArgsConstructor;
-import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.ApiStatus;
 
 import java.util.function.BooleanSupplier;
 
@@ -16,6 +16,7 @@ import java.util.function.BooleanSupplier;
  * Boolean constant supplier
  */
 @RequiredArgsConstructor
+@ApiStatus.Internal
 public enum BooleanConstantSupplier implements BooleanSupplier {
     /**
      * True
@@ -35,7 +36,7 @@ public enum BooleanConstantSupplier implements BooleanSupplier {
      * @param value the constant value
      * @return the supplier for that value
      */
-    public static @NotNull BooleanConstantSupplier of(boolean value) {
+    public static BooleanConstantSupplier of(boolean value) {
         return value ? TRUE : FALSE;
     }
 

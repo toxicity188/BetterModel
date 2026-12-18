@@ -9,7 +9,6 @@ package kr.toxicity.model.api.data.raw;
 
 import kr.toxicity.model.api.data.blueprint.BlueprintFace;
 import org.jetbrains.annotations.ApiStatus;
-import org.jetbrains.annotations.NotNull;
 
 import static kr.toxicity.model.api.data.blueprint.BlueprintUV.*;
 
@@ -26,12 +25,12 @@ import static kr.toxicity.model.api.data.blueprint.BlueprintUV.*;
  */
 @ApiStatus.Internal
 public record ModelFace(
-    @NotNull ModelUV north,
-    @NotNull ModelUV south,
-    @NotNull ModelUV east,
-    @NotNull ModelUV west,
-    @NotNull ModelUV up,
-    @NotNull ModelUV down
+    ModelUV north,
+    ModelUV south,
+    ModelUV east,
+    ModelUV west,
+    ModelUV up,
+    ModelUV down
 ) {
     /**
      * Converts this raw face into a processed {@link BlueprintFace}.
@@ -39,7 +38,7 @@ public record ModelFace(
      * @return the blueprint face
      * @since 3.7.0
      */
-    public @NotNull BlueprintFace toBlueprint() {
+    public BlueprintFace toBlueprint() {
         return new BlueprintFace(
             north.hasTexture() ? north.toBlueprint(NORTH) : null,
             south.hasTexture() ? south.toBlueprint(SOUTH) : null,

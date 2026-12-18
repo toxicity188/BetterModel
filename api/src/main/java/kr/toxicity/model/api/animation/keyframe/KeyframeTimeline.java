@@ -9,7 +9,6 @@ package kr.toxicity.model.api.animation.keyframe;
 
 import kr.toxicity.model.api.util.MathUtil;
 import lombok.RequiredArgsConstructor;
-import org.jetbrains.annotations.NotNull;
 import org.joml.Vector3f;
 
 /**
@@ -40,7 +39,7 @@ public sealed interface KeyframeTimeline {
      * @throws RuntimeException if runtime evaluation or the operation throws
      * @since 3.7.0
      */
-    @NotNull Vector3f apply(int index, @NotNull KeyframeRuntimeContext context, @NotNull Vector3f dest, @NotNull KeyframeOperator operator);
+    Vector3f apply(int index, KeyframeRuntimeContext context, Vector3f dest, KeyframeOperator operator);
 
     /**
      * Checks whether the stored sample is zero. Constant samples use approximate component comparison.
@@ -68,7 +67,7 @@ public sealed interface KeyframeTimeline {
      * @throws NegativeArraySizeException if the computed component array length is negative
      * @since 3.7.0
      */
-    static @NotNull Builder constantBuilder(int size) {
+    static Builder constantBuilder(int size) {
         return new Constant.Bd(new float[size * 3]);
     }
 
@@ -84,7 +83,7 @@ public sealed interface KeyframeTimeline {
      * @throws NegativeArraySizeException if size is negative
      * @since 3.7.0
      */
-    static @NotNull Builder runtimeBuilder(int size) {
+    static Builder runtimeBuilder(int size) {
         return new Runtime.Bd(new KeyframeVector[size]);
     }
 
@@ -110,7 +109,7 @@ public sealed interface KeyframeTimeline {
          * @throws RuntimeException if evaluation throws while appending to a constant builder
          * @since 3.7.0
          */
-        void append(@NotNull KeyframeVector vector);
+        void append(KeyframeVector vector);
 
         /**
          * Returns a timeline backed by the builder's sample storage. Call after appending all samples.
@@ -121,7 +120,7 @@ public sealed interface KeyframeTimeline {
          * @return the timeline backed by the stored samples
          * @since 3.7.0
          */
-        @NotNull KeyframeTimeline build();
+        KeyframeTimeline build();
     }
 
     /**
@@ -136,7 +135,7 @@ public sealed interface KeyframeTimeline {
     record Constant(float[] value) implements KeyframeTimeline {
 
         @Override
-        public @NotNull Vector3f apply(int index, @NotNull KeyframeRuntimeContext context, @NotNull Vector3f dest, @NotNull KeyframeOperator operator) {
+        public Vector3f apply(int index, KeyframeRuntimeContext context, Vector3f dest, KeyframeOperator operator) {
             var i = index * 3;
             return operator.operate(value[i], value[i + 1], value[i + 2], dest);
         }
@@ -157,7 +156,7 @@ public sealed interface KeyframeTimeline {
             private int index;
 
             @Override
-            public void append(@NotNull KeyframeVector vector) {
+            public void append(KeyframeVector vector) {
                 vector.eval(KeyframeRuntimeContext.empty(), cache, KeyframeOperator.SET);
                 target[index++] = cache.x;
                 target[index++] = cache.y;
@@ -165,7 +164,7 @@ public sealed interface KeyframeTimeline {
             }
 
             @Override
-            public @NotNull KeyframeTimeline build() {
+            public KeyframeTimeline build() {
                 return new Constant(target);
             }
         }
@@ -180,9 +179,9 @@ public sealed interface KeyframeTimeline {
      * @param value the backing array of samples in index order, retained without copying
      * @since 3.7.0
      */
-    record Runtime(@NotNull KeyframeVector[] value) implements KeyframeTimeline {
+    record Runtime(KeyframeVector[] value) implements KeyframeTimeline {
         @Override
-        public @NotNull Vector3f apply(int index, @NotNull KeyframeRuntimeContext context, @NotNull Vector3f dest, @NotNull KeyframeOperator operator) {
+        public Vector3f apply(int index, KeyframeRuntimeContext context, Vector3f dest, KeyframeOperator operator) {
             return value[index].eval(context, dest, operator);
         }
 
@@ -198,12 +197,12 @@ public sealed interface KeyframeTimeline {
             private int index;
 
             @Override
-            public void append(@NotNull KeyframeVector vector) {
+            public void append(KeyframeVector vector) {
                 target[index++] = vector;
             }
 
             @Override
-            public @NotNull KeyframeTimeline build() {
+            public KeyframeTimeline build() {
                 return new Runtime(target);
             }
         }

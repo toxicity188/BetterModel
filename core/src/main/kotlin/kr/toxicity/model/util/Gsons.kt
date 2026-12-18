@@ -68,5 +68,5 @@ fun Any.toJsonElement(): JsonElement = when (this) {
             add(it.key?.toString() ?: return@forEach, it.value?.toJsonElement() ?: return@forEach)
         }
     }
-    else -> throw RuntimeException("Unsupported type: ${javaClass.name}")
+    else -> throw IllegalArgumentException("Unsupported type: ${javaClass.name}")
 }

@@ -9,7 +9,6 @@ package kr.toxicity.model.api.mod.entity;
 
 import kr.toxicity.model.api.entity.BaseEntity;
 import net.minecraft.world.entity.Entity;
-import org.jetbrains.annotations.NotNull;
 
 /**
  * Represents a Mod-specific entity adapter.
@@ -27,7 +26,7 @@ public interface BaseModEntity extends BaseEntity {
      * @return the NMS entity
      * @since 2.0.0
      */
-    default @NotNull Entity entity() {
+    default Entity entity() {
         return (Entity) handle();
     }
 
@@ -37,5 +36,5 @@ public interface BaseModEntity extends BaseEntity {
      * @param entity the NMS entity
      * @since 2.0.0
      */
-    void entity(@NotNull Entity entity);
+    void entity(Entity entity);
 }

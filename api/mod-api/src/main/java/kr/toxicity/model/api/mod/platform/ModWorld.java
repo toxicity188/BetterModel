@@ -11,7 +11,6 @@ import kr.toxicity.model.api.platform.PlatformWorld;
 import net.minecraft.world.level.Level;
 import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.Contract;
-import org.jetbrains.annotations.NotNull;
 
 /**
  * Represents a Minecraft level wrapped as a {@link PlatformWorld}.
@@ -19,7 +18,7 @@ import org.jetbrains.annotations.NotNull;
  * @param level the source NMS level
  * @since 2.0.0
  */
-public record ModWorld(@NotNull Level level) implements PlatformWorld {
+public record ModWorld(Level level) implements PlatformWorld {
     /**
      * Wraps the supplied Minecraft level. Prefer {@link #of} when adapting platform objects.
      */
@@ -35,7 +34,7 @@ public record ModWorld(@NotNull Level level) implements PlatformWorld {
      * @since 2.0.0
      */
     @Contract(value = "_ -> new", pure = true)
-    public static @NotNull ModWorld of(@NotNull Level level) {
+    public static ModWorld of(Level level) {
         return new ModWorld(level);
     }
 }

@@ -7,7 +7,6 @@
 
 package kr.toxicity.model.api.platform;
 
-import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.UUID;
@@ -29,7 +28,7 @@ public interface PlatformOfflinePlayer {
      * @return the UUID
      * @since 2.0.0
      */
-    @NotNull UUID uuid();
+    UUID uuid();
 
     /**
      * Returns the name of the player, if known.

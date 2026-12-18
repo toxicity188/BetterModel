@@ -7,7 +7,6 @@
 
 package kr.toxicity.model.api.bone;
 
-import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Vector3f;
 
@@ -22,8 +21,8 @@ import java.util.UUID;
  * @since 2.1.0
  */
 public record BonePosition(
-    @NotNull Vector3f globalOffset,
-    @NotNull Vector3f localOffset,
+    Vector3f globalOffset,
+    Vector3f localOffset,
     @Nullable UUID state
 ) {
 }

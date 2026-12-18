@@ -14,6 +14,7 @@ import kr.toxicity.model.api.BetterModelPlatform.ReloadResult
 import kr.toxicity.model.api.BetterModelPlatform.ReloadResult.*
 import kr.toxicity.model.api.bukkit.BukkitModelEventBus
 import kr.toxicity.model.api.bukkit.scheduler.BukkitModelScheduler
+import kr.toxicity.model.api.exception.BetterModelInitializationException
 import kr.toxicity.model.api.manager.Manager
 import kr.toxicity.model.api.manager.ReloadInfo
 import kr.toxicity.model.api.nms.NMS
@@ -78,7 +79,7 @@ abstract class BetterModelPlugin : AbstractBetterModelPlugin() {
                 if (skipInitialReload || type != ServerLoadEvent.LoadType.STARTUP) return
                 when (val result = reload(ReloadInfo(true, Audience.empty()))) {
                     is Failure -> result.throwable.handleException("Unable to load plugin properly.")
-                    is OnReload -> throw RuntimeException("Plugin load failed.")
+                    is OnReload -> throw BetterModelInitializationException("Plugin load failed because a reload is already in progress.")
                     is Success -> info(
                         "Plugin is loaded. (${result.totalTime().withComma()} ms)".toComponent(GREEN),
                         "Minecraft version: ${props.version}, NMS version: ${props.nms.version()}".toComponent(AQUA),

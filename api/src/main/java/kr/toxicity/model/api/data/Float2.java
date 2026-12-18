@@ -8,7 +8,7 @@
 package kr.toxicity.model.api.data;
 
 import com.google.gson.JsonDeserializer;
-import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Contract;
 import org.joml.Vector2f;
 
 /**
@@ -40,7 +40,8 @@ public record Float2(
      * @return a new vector instance
      * @since 3.0.0
      */
-    public @NotNull Vector2f toVector() {
+    @Contract(value = "-> new", pure = true)
+    public Vector2f toVector() {
         return new Vector2f(x, y);
     }
 }

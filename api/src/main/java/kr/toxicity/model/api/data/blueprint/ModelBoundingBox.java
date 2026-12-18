@@ -8,7 +8,6 @@
 package kr.toxicity.model.api.data.blueprint;
 
 import kr.toxicity.model.api.data.Float3;
-import org.jetbrains.annotations.NotNull;
 import org.joml.Vector3d;
 import org.joml.Vector3f;
 
@@ -48,7 +47,7 @@ public record ModelBoundingBox(
      * @return the bounding box
      * @since 3.6.0
      */
-    public static @NotNull ModelBoundingBox of(@NotNull Float3 min, @NotNull Float3 max) {
+    public static ModelBoundingBox of(Float3 min, Float3 max) {
         return of(
             min.x(),
             min.y(),
@@ -68,7 +67,7 @@ public record ModelBoundingBox(
      * @return the centered bounding box
      * @since 1.15.2
      */
-    public static @NotNull ModelBoundingBox of(double x, double y, double z) {
+    public static ModelBoundingBox of(double x, double y, double z) {
         return of(
             -x / 2,
             -y / 2,
@@ -94,7 +93,7 @@ public record ModelBoundingBox(
      * @return the normalized bounding box
      * @since 1.15.2
      */
-    public static @NotNull ModelBoundingBox of(
+    public static ModelBoundingBox of(
         double minX,
         double minY,
         double minZ,
@@ -158,7 +157,7 @@ public record ModelBoundingBox(
      * @return the center vector
      * @since 1.15.2
      */
-    public @NotNull Vector3f centerPoint() {
+    public Vector3f centerPoint() {
         return new Vector3f(
             (float) (minX + maxX),
             (float) (minY + maxY),
@@ -173,7 +172,7 @@ public record ModelBoundingBox(
      * @return the scaled bounding box
      * @since 1.15.2
      */
-    public @NotNull ModelBoundingBox times(double scale) {
+    public ModelBoundingBox times(double scale) {
         return of(
             minX * scale,
             minY * scale,
@@ -190,7 +189,7 @@ public record ModelBoundingBox(
      * @return the centered bounding box
      * @since 1.15.2
      */
-    public @NotNull ModelBoundingBox center() {
+    public ModelBoundingBox center() {
         var center = centerPoint();
         return of(
             minX - center.x,
@@ -208,7 +207,7 @@ public record ModelBoundingBox(
      * @return the inverted bounding box
      * @since 1.15.2
      */
-    public @NotNull ModelBoundingBox invert() {
+    public ModelBoundingBox invert() {
         return of(
             -minX,
             minY,
@@ -225,7 +224,7 @@ public record ModelBoundingBox(
      * @return the min vector
      * @since 1.15.2
      */
-    public @NotNull Vector3d min() {
+    public Vector3d min() {
         return new Vector3d(minX, minY, minZ);
     }
 
@@ -235,7 +234,7 @@ public record ModelBoundingBox(
      * @return the max vector
      * @since 1.15.2
      */
-    public @NotNull Vector3d max() {
+    public Vector3d max() {
         return new Vector3d(maxX, maxY, maxZ);
     }
 

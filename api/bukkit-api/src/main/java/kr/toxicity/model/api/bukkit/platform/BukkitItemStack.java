@@ -11,7 +11,7 @@ import kr.toxicity.model.api.platform.PlatformItemStack;
 import kr.toxicity.model.api.platform.PlatformNamespace;
 import org.bukkit.NamespacedKey;
 import org.bukkit.inventory.ItemStack;
-import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Contract;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -21,14 +21,15 @@ import org.jetbrains.annotations.Nullable;
  * @param source the source Bukkit item stack
  * @since 2.0.0
  */
-public record BukkitItemStack(@NotNull ItemStack source) implements PlatformItemStack {
+public record BukkitItemStack(ItemStack source) implements PlatformItemStack {
     @Override
     public boolean isAir() {
         return source.getType().isAir() || source.getAmount() <= 0;
     }
 
     @Override
-    public @NotNull PlatformItemStack enchant(boolean enchant) {
+    @Contract("_ -> this")
+    public PlatformItemStack enchant(boolean enchant) {
         var meta = source.getItemMeta();
         if (meta == null) return this;
         meta.setEnchantmentGlintOverride(enchant);
@@ -37,7 +38,8 @@ public record BukkitItemStack(@NotNull ItemStack source) implements PlatformItem
     }
 
     @Override
-    public @NotNull PlatformItemStack itemModel(@Nullable PlatformNamespace namespace) {
+    @Contract("_ -> this")
+    public PlatformItemStack itemModel(@Nullable PlatformNamespace namespace) {
         var meta = source.getItemMeta();
         if (meta == null) return this;
         meta.setItemModel(namespace == null ? null : new NamespacedKey(namespace.namespace(), namespace.path()));
@@ -46,7 +48,8 @@ public record BukkitItemStack(@NotNull ItemStack source) implements PlatformItem
     }
 
     @Override
-    public @NotNull PlatformItemStack clone() {
+    @Contract("-> new")
+    public PlatformItemStack clone() {
         return BukkitAdapter.adapt(source.clone());
     }
 }

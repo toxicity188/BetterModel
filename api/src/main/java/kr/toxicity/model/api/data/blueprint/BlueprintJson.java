@@ -12,7 +12,7 @@ import com.google.gson.JsonObject;
 import kr.toxicity.model.api.BetterModel;
 import kr.toxicity.model.api.util.json.JsonArrayBuilder;
 import kr.toxicity.model.api.util.json.JsonObjectBuilder;
-import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.ApiStatus;
 
 import java.util.List;
 import java.util.function.Consumer;
@@ -28,9 +28,10 @@ import java.util.function.Function;
  * @param element builds the JSON for a model directory under the pack namespace
  * @since 1.15.2
  */
+@ApiStatus.Internal
 public record BlueprintJson(
-    @NotNull String name,
-    @NotNull Function<String, JsonElement> element
+    String name,
+    Function<String, JsonElement> element
 ) {
 
     /**
@@ -41,7 +42,7 @@ public record BlueprintJson(
      * @return the single reference, or a composite for zero or multiple references
      * @since 3.9.0
      */
-    public static @NotNull JsonObject composite(@NotNull String namespace, @NotNull List<BlueprintJson> jsons) {
+    public static JsonObject composite(String namespace, List<BlueprintJson> jsons) {
         return composite(namespace, jsons, _ -> {});
     }
 
@@ -54,7 +55,7 @@ public record BlueprintJson(
      * @return the sole node when exactly one exists, otherwise a composite
      * @since 3.9.0
      */
-    public static @NotNull JsonObject composite(@NotNull String namespace, @NotNull List<BlueprintJson> jsons, @NotNull Consumer<JsonArrayBuilder> extraConsumer) {
+    public static JsonObject composite(String namespace, List<BlueprintJson> jsons, Consumer<JsonArrayBuilder> extraConsumer) {
         var array = JsonArrayBuilder.builder();
         for (BlueprintJson json : jsons) {
             array.jsonObject(model(namespace, json));
@@ -67,7 +68,7 @@ public record BlueprintJson(
             .build();
     }
 
-    private static @NotNull JsonObject model(@NotNull String namespace, @NotNull BlueprintJson json) {
+    private static JsonObject model(String namespace, BlueprintJson json) {
         return JsonObjectBuilder.builder()
             .property("type", "model")
             .property("model", BetterModel.config().namespace() + ":" + namespace + "/" + json.name())
@@ -83,7 +84,7 @@ public record BlueprintJson(
      * @return the JSON file name
      * @since 2.0.1
      */
-    public @NotNull String jsonName() {
+    public String jsonName() {
         return name + ".json";
     }
 
@@ -94,7 +95,7 @@ public record BlueprintJson(
      * @since 3.9.0
      * @return the generated JSON element
      */
-    public @NotNull JsonElement buildJson(@NotNull String namespace) {
+    public JsonElement buildJson(String namespace) {
         return element.apply(namespace);
     }
 }

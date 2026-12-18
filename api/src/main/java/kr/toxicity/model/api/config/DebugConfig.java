@@ -8,7 +8,6 @@
 package kr.toxicity.model.api.config;
 
 import lombok.RequiredArgsConstructor;
-import org.jetbrains.annotations.NotNull;
 
 import java.util.Arrays;
 import java.util.Collections;
@@ -21,7 +20,7 @@ import java.util.stream.Collectors;
  * Debug config
  * @param options options (retained by reference)
  */
-public record DebugConfig(@NotNull Set<DebugOption> options) {
+public record DebugConfig(Set<DebugOption> options) {
     /**
      * Debug option
      */
@@ -52,7 +51,7 @@ public record DebugConfig(@NotNull Set<DebugOption> options) {
      * @param option option
      * @return has or not
      */
-    public boolean has(@NotNull DebugOption option) {
+    public boolean has(DebugOption option) {
         return options.contains(option);
     }
 
@@ -66,7 +65,7 @@ public record DebugConfig(@NotNull Set<DebugOption> options) {
      * @param predicate predicate
      * @return config
      */
-    public static @NotNull DebugConfig from(@NotNull Predicate<String> predicate) {
+    public static DebugConfig from(Predicate<String> predicate) {
         return new DebugConfig(Collections.unmodifiableSet(Arrays.stream(DebugOption.values())
             .filter(o -> predicate.test(o.config))
             .collect(Collectors.toCollection(() -> EnumSet.noneOf(DebugOption.class)))));

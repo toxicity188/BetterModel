@@ -25,7 +25,6 @@ import kr.toxicity.model.api.platform.PlatformItemTransform;
 import kr.toxicity.model.api.texture.TextureIdentifier;
 import kr.toxicity.model.api.util.MathUtil;
 import kr.toxicity.model.api.version.MinecraftVersion;
-import org.jetbrains.annotations.NotNull;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
 import org.junit.jupiter.api.BeforeEach;
@@ -59,7 +58,7 @@ class CubeRotationGroupsTest {
         registerPlatform(PackConfig.DEFAULT);
     }
 
-    private static void registerPlatform(@NotNull PackConfig pack) {
+    private static void registerPlatform(PackConfig pack) {
         var config = stub(BetterModelConfig.class, Map.of("namespace", "bettermodel", "pack", pack));
         var air = stub(PlatformItemStack.class, Map.of());
         var adapter = stub(PlatformAdapter.class, Map.of("air", air));
@@ -345,22 +344,22 @@ class CubeRotationGroupsTest {
         assertNull(group(List.of(untextured)).buildModernJson(obfuscator(), context()));
     }
 
-    private static @NotNull List<String> names(@NotNull BlueprintRotationMode.Model model) {
+    private static List<String> names(BlueprintRotationMode.Model model) {
         return model.elements().stream().map(element -> element.cube().name()).toList();
     }
 
-    private static <T> @NotNull T stub(@NotNull Class<T> type, @NotNull Map<String, ?> results) {
+    private static <T> T stub(Class<T> type, Map<String, ?> results) {
         return type.cast(Proxy.newProxyInstance(type.getClassLoader(), new Class<?>[] {type}, (_, method, _) -> {
             if (results.containsKey(method.getName())) return results.get(method.getName());
             throw new UnsupportedOperationException(method.getName());
         }));
     }
 
-    private static @NotNull List<Float3> xRotations(float @NotNull ... angles) {
+    private static List<Float3> xRotations(float... angles) {
         return IntStream.range(0, angles.length).mapToObj(i -> new Float3(angles[i], 0, 0)).toList();
     }
 
-    private static @NotNull List<Cube> cubes(@NotNull List<Float3> rotations) {
+    private static List<Cube> cubes(List<Float3> rotations) {
         return IntStream.range(0, rotations.size())
             .mapToObj(i -> new Cube(
                 "cube_" + i,
@@ -376,7 +375,7 @@ class CubeRotationGroupsTest {
             .toList();
     }
 
-    private static @NotNull List<JsonObject> models(@NotNull List<Cube> cubes) {
+    private static List<JsonObject> models(List<Cube> cubes) {
         var result = group(cubes).buildModernJson(obfuscator(), context());
         assertNotNull(result);
         return result.models().stream()
@@ -384,7 +383,7 @@ class CubeRotationGroupsTest {
             .toList();
     }
 
-    private static @NotNull BlueprintElement.Group group(@NotNull List<Cube> cubes) {
+    private static BlueprintElement.Group group(List<Cube> cubes) {
         return new BlueprintElement.Group(
             new UUID(0, 0),
             new BoneName(Set.of(), "group", "group"),
@@ -395,11 +394,11 @@ class CubeRotationGroupsTest {
         );
     }
 
-    private static @NotNull PackObfuscator.Pair obfuscator() {
+    private static PackObfuscator.Pair obfuscator() {
         return PackObfuscator.pair(PackObfuscator.NONE, PackObfuscator.NONE);
     }
 
-    private static @NotNull BlueprintLoadContext context() {
+    private static BlueprintLoadContext context() {
         var texture = new BlueprintTexture(
             TextureIdentifier.of("texture"),
             BlueprintTexture.RenderMode.DEFAULT,
@@ -415,7 +414,7 @@ class CubeRotationGroupsTest {
         return new BlueprintLoadContext("model", new ModelResolution(16, 16), List.of(texture));
     }
 
-    private static @NotNull Float3 elementRotation(@NotNull JsonObject element) {
+    private static Float3 elementRotation(JsonObject element) {
         if (!element.has("rotation")) return Float3.ZERO;
         var rotation = element.getAsJsonObject("rotation");
         var angle = rotation.get("angle").getAsFloat();
@@ -427,12 +426,12 @@ class CubeRotationGroupsTest {
         };
     }
 
-    private static @NotNull Float3 zyxDegrees(@NotNull Quaternionf rotation) {
+    private static Float3 zyxDegrees(Quaternionf rotation) {
         // Invert XYZ to obtain ZYX without JOML 1.10.5's getEulerAnglesZYX sign error.
         return MathUtil.toMinecraftDegree(rotation.conjugate(new Quaternionf())).times(-1);
     }
 
-    private static @NotNull Float3 vector(@NotNull JsonArray array) {
+    private static Float3 vector(JsonArray array) {
         return new Float3(array.get(0).getAsFloat(), array.get(1).getAsFloat(), array.get(2).getAsFloat());
     }
 }

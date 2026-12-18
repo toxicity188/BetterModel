@@ -12,8 +12,8 @@ import kr.toxicity.model.api.BetterModel;
 import kr.toxicity.model.api.data.Float3;
 import kr.toxicity.model.api.data.Float4;
 import kr.toxicity.model.api.data.blueprint.BlueprintElement;
+import kr.toxicity.model.api.exception.PackGenerationException;
 import kr.toxicity.model.api.util.json.JsonObjectBuilder;
-import org.jetbrains.annotations.NotNull;
 
 import javax.imageio.ImageIO;
 import java.awt.image.BufferedImage;
@@ -27,9 +27,9 @@ import java.util.function.Function;
 import java.util.function.Supplier;
 
 record PackBuiltInAssets(
-    @NotNull String path,
-    @NotNull Function<PackZipper, PackBuilder> builderFunction,
-    @NotNull Supplier<byte[]> supplier
+    String path,
+    Function<PackZipper, PackBuilder> builderFunction,
+    Supplier<byte[]> supplier
 ) {
 
     private static final byte[] MESH_PIXEL_IMAGE;
@@ -41,7 +41,7 @@ record PackBuiltInAssets(
             ImageIO.write(image, "png", output);
             MESH_PIXEL_IMAGE = output.toByteArray();
         } catch (IOException ex) {
-            throw new RuntimeException(ex);
+            throw new PackGenerationException("Unable to encode the built-in mesh texture.", ex);
         }
     }
 
@@ -77,13 +77,13 @@ record PackBuiltInAssets(
         )
     );
 
-    static void applyAs(@NotNull PackZipper zipper) {
+    static void applyAs(PackZipper zipper) {
         for (PackBuiltInAssets asset : ASSETS) {
             asset.builderFunction.apply(zipper).add(asset.path, asset.supplier);
         }
     }
 
-    private static @NotNull JsonObject meshTriangle(@NotNull Function<JsonObjectBuilder, JsonObjectBuilder> faceBuilder) {
+    private static JsonObject meshTriangle(Function<JsonObjectBuilder, JsonObjectBuilder> faceBuilder) {
         var pixel = BetterModel.config().namespace() + ":item/" + BlueprintElement.MESH_PIXEL;
         return JsonObjectBuilder.builder()
             .jsonObject("textures", textures -> textures

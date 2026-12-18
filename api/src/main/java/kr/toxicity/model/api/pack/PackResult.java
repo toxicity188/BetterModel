@@ -9,7 +9,6 @@ package kr.toxicity.model.api.pack;
 
 import lombok.RequiredArgsConstructor;
 import org.jetbrains.annotations.ApiStatus;
-import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import org.jetbrains.annotations.UnmodifiableView;
 
@@ -30,7 +29,7 @@ import java.util.stream.Stream;
 @RequiredArgsConstructor
 public final class PackResult {
     private final PackMeta meta;
-    private final File directory;
+    private final @Nullable File directory;
     private final SortedMap<PackOverlay, SortedSet<PackByte>> overlays = new TreeMap<>();
     private final SortedSet<PackByte> assets = new TreeSet<>();
     private final SortedSet<PackByte> assetsView = Collections.unmodifiableSortedSet(assets);
@@ -38,7 +37,7 @@ public final class PackResult {
     private final long creationTime = System.currentTimeMillis();
     private boolean frozen = false;
     private boolean changed = false;
-    private volatile UUID uuid;
+    private volatile @Nullable UUID uuid;
 
     /**
      * Adds a resource to the result.
@@ -49,7 +48,7 @@ public final class PackResult {
      * @since 1.15.2
      */
     @ApiStatus.Internal
-    public void set(@Nullable PackOverlay overlay, @NotNull PackByte packByte) {
+    public void set(@Nullable PackOverlay overlay, PackByte packByte) {
         if (frozen) throw new IllegalStateException("result is frozen.");
         if (overlay == null) {
             synchronized (assets) {
@@ -100,7 +99,6 @@ public final class PackResult {
      * @return the pack metadata
      * @since 1.15.2
      */
-    @NotNull
     public PackMeta meta() {
         return meta;
     }
@@ -116,16 +114,17 @@ public final class PackResult {
     }
 
     /**
-     * Calculates and returns the SHA-256 hash of the pack content as a UUID.
+     * Derives a UUID from the SHA-256 digest of the resources in stream order.
+     * The result is cached once the pack is frozen. If hashing fails, a random UUID is used.
      *
      * @return the hash UUID
      * @since 1.15.2
      */
-    public @NotNull UUID hash() {
-        if (uuid != null) return uuid;
+    public UUID hash() {
+        UUID hash;
+        if ((hash = uuid) != null) return hash;
         synchronized (this) {
-            if (uuid != null) return uuid;
-            UUID hash;
+            if ((hash = uuid) != null) return hash;
             try {
                 var sha = MessageDigest.getInstance("SHA-256");
                 stream().map(PackByte::bytes).forEach(sha::update);
@@ -170,7 +169,7 @@ public final class PackResult {
      * @since 3.9.0
      */
     @ApiStatus.Internal
-    public @NotNull @UnmodifiableView Set<PackOverlay> overlayKeys() {
+    public @UnmodifiableView Set<PackOverlay> overlayKeys() {
         return Collections.unmodifiableSet(overlays.keySet());
     }
 
@@ -181,8 +180,8 @@ public final class PackResult {
      * @return an unmodifiable view of the overlay resources, or an empty set if the overlay has no resources
      * @since 1.15.2
      */
-    @NotNull @UnmodifiableView
-    public SortedSet<PackByte> overlays(@NotNull PackOverlay overlay) {
+    @UnmodifiableView
+    public SortedSet<PackByte> overlays(PackOverlay overlay) {
         var get = overlays.get(overlay);
         return get != null ? Collections.unmodifiableSortedSet(get) : Collections.emptySortedSet();
     }
@@ -193,7 +192,7 @@ public final class PackResult {
      * @return the stream of resources
      * @since 1.15.2
      */
-    public @NotNull Stream<PackByte> stream() {
+    public Stream<PackByte> stream() {
         return Stream.concat(
             overlays.values().stream().flatMap(Collection::stream),
             assets.stream()
@@ -206,7 +205,7 @@ public final class PackResult {
      * @return an unmodifiable view of the base pack assets
      * @since 1.15.2
      */
-    @NotNull @UnmodifiableView
+    @UnmodifiableView
     public SortedSet<PackByte> assets() {
         return assetsView;
     }

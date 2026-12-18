@@ -11,7 +11,6 @@ import it.unimi.dsi.fastutil.floats.Float2ObjectFunction;
 import kr.toxicity.model.api.animation.Timed;
 import kr.toxicity.model.api.util.interpolator.VectorInterpolator;
 import org.jetbrains.annotations.ApiStatus;
-import org.jetbrains.annotations.NotNull;
 import org.joml.Vector3f;
 
 import java.util.concurrent.ConcurrentHashMap;
@@ -42,15 +41,15 @@ public final class KeyframePoint implements Timed {
     );
 
     private final float second;
-    private final @NotNull BezierConfig bezier;
-    private final @NotNull VectorInterpolator interpolator;
-    private final @NotNull Float2ObjectFunction<KeyframeVector> sampler;
+    private final BezierConfig bezier;
+    private final VectorInterpolator interpolator;
+    private final Float2ObjectFunction<KeyframeVector> sampler;
 
     private KeyframePoint(
         float second,
-        @NotNull BezierConfig bezier,
-        @NotNull VectorInterpolator interpolator,
-        @NotNull Float2ObjectFunction<KeyframeVector> sampler
+        BezierConfig bezier,
+        VectorInterpolator interpolator,
+        Float2ObjectFunction<KeyframeVector> sampler
     ) {
         this.second = second;
         this.bezier = bezier;
@@ -72,11 +71,11 @@ public final class KeyframePoint implements Timed {
      * @since 3.9.0
      */
     @ApiStatus.Internal
-    public static @NotNull KeyframePoint fixed(
-        @NotNull KeyframeVector vector,
+    public static KeyframePoint fixed(
+        KeyframeVector vector,
         float second,
-        @NotNull BezierConfig bezier,
-        @NotNull VectorInterpolator interpolator
+        BezierConfig bezier,
+        VectorInterpolator interpolator
     ) {
         return new KeyframePoint(second, bezier, interpolator, _ -> vector);
     }
@@ -95,11 +94,11 @@ public final class KeyframePoint implements Timed {
      * @since 3.9.0
      */
     @ApiStatus.Internal
-    public static @NotNull KeyframePoint runtime(
-        @NotNull Function<KeyframeCompileContext, KeyframeVector> vectorFunction,
+    public static KeyframePoint runtime(
+        Function<KeyframeCompileContext, KeyframeVector> vectorFunction,
         float second,
-        @NotNull BezierConfig bezier,
-        @NotNull VectorInterpolator interpolator
+        BezierConfig bezier,
+        VectorInterpolator interpolator
     ) {
         var cache = new ConcurrentHashMap<KeyframeCompileContext, KeyframeVector>();
         return new KeyframePoint(
@@ -121,7 +120,7 @@ public final class KeyframePoint implements Timed {
      * @throws RuntimeException if compilation or axis mapping fails
      * @since 3.7.0
      */
-    public @NotNull KeyframeVector vector(float second) {
+    public KeyframeVector vector(float second) {
         return sampler.get(second);
     }
 
@@ -135,7 +134,7 @@ public final class KeyframePoint implements Timed {
      * @throws RuntimeException if compilation or axis mapping fails
      * @since 3.7.0
      */
-    public @NotNull KeyframeVector vector() {
+    public KeyframeVector vector() {
         return vector(second);
     }
 
@@ -175,7 +174,7 @@ public final class KeyframePoint implements Timed {
      * @return the per-axis Bézier configuration
      * @since 3.7.0
      */
-    public @NotNull BezierConfig bezier() {
+    public BezierConfig bezier() {
         return bezier;
     }
 
@@ -188,7 +187,7 @@ public final class KeyframePoint implements Timed {
      * @return the interpolation method
      * @since 3.7.0
      */
-    public @NotNull VectorInterpolator interpolator() {
+    public VectorInterpolator interpolator() {
         return interpolator;
     }
 
@@ -218,9 +217,9 @@ public final class KeyframePoint implements Timed {
      * @since 1.15.2
      */
     public record BezierConfig(
-        @NotNull Value x,
-        @NotNull Value y,
-        @NotNull Value z
+        Value x,
+        Value y,
+        Value z
     ) {
         /**
          * Creates per-axis Bézier handles from the components of four offset vectors.
@@ -237,10 +236,10 @@ public final class KeyframePoint implements Timed {
          * @since 3.7.0
          */
         public BezierConfig(
-            @NotNull Vector3f leftTime,
-            @NotNull Vector3f leftValue,
-            @NotNull Vector3f rightTime,
-            @NotNull Vector3f rightValue
+            Vector3f leftTime,
+            Vector3f leftValue,
+            Vector3f rightTime,
+            Vector3f rightValue
         ) {
             this(
                 new Value(leftTime.x, leftValue.x, rightTime.x, rightValue.x),

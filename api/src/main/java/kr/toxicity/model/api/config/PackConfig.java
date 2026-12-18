@@ -9,7 +9,6 @@ package kr.toxicity.model.api.config;
 
 import kr.toxicity.model.api.data.blueprint.BlueprintRotationMode;
 import kr.toxicity.model.api.platform.PlatformItemTransform;
-import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Unmodifiable;
 
 import java.util.Set;
@@ -26,7 +25,7 @@ import java.util.function.Predicate;
  */
 public record PackConfig(
     boolean useObfuscation,
-    @NotNull BlueprintRotationMode rotationMode
+    BlueprintRotationMode rotationMode
 ) {
     /**
      * Default config
@@ -44,8 +43,8 @@ public record PackConfig(
      */
     public PackConfig(
         boolean useObfuscation,
-        @NotNull BlueprintRotationMode rotationMode,
-        @NotNull Set<PlatformItemTransform> displayContext
+        BlueprintRotationMode rotationMode,
+        Set<PlatformItemTransform> displayContext
     ) {
         this(useObfuscation, switch (rotationMode) {
             case BlueprintRotationMode.Auto _ -> new BlueprintRotationMode.Auto(displayContext);
@@ -63,7 +62,7 @@ public record PackConfig(
      * @return the immutable legacy contexts, empty for explicit free rotation
      * @since 3.9.0
      */
-    public @NotNull @Unmodifiable Set<PlatformItemTransform> displayContext() {
+    public @Unmodifiable Set<PlatformItemTransform> displayContext() {
         return rotationMode instanceof BlueprintRotationMode.Auto(BlueprintRotationMode.Legacy legacy)
             ? legacy.displayContext()
             : rotationMode.displayContext();
@@ -83,7 +82,7 @@ public record PackConfig(
      * @param predicate predicate
      * @return config
      */
-    public static @NotNull PackConfig from(@NotNull Predicate<String> predicate) {
+    public static PackConfig from(Predicate<String> predicate) {
         return new PackConfig(
             predicate.test("use-obfuscation")
         );

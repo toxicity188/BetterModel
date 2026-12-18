@@ -7,15 +7,14 @@
 
 package kr.toxicity.model.api.event;
 
-
 import kr.toxicity.model.api.data.blueprint.ModelBlueprint;
 import kr.toxicity.model.api.data.renderer.ModelRenderer;
-import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.ApiStatus;
 
 /**
  * Triggered when a model is successfully imported and registered.
  * <p>
- * This event provides access to the raw blueprint and the created renderer.
+ * Use the renderer for tracker creation and animation lookup. The blueprint is internal conversion data.
  * </p>
  *
  * @param blueprint the model blueprint
@@ -23,7 +22,7 @@ import org.jetbrains.annotations.NotNull;
  * @since 2.0.0
  */
 public record ModelImportedEvent(
-    @NotNull ModelBlueprint blueprint,
-    @NotNull ModelRenderer renderer
+    @ApiStatus.Internal ModelBlueprint blueprint,
+    ModelRenderer renderer
 ) implements ModelEvent {
 }

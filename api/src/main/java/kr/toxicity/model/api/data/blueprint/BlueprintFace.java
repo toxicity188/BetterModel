@@ -7,7 +7,7 @@
 
 package kr.toxicity.model.api.data.blueprint;
 
-import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.stream.IntStream;
@@ -27,6 +27,7 @@ import java.util.stream.Stream;
  * @param down the UV mapping for the down face, or {@code null} if omitted
  * @since 3.7.0
  */
+@ApiStatus.Internal
 public record BlueprintFace(
     @Nullable BlueprintUV north,
     @Nullable BlueprintUV south,
@@ -55,7 +56,7 @@ public record BlueprintFace(
      * @return a stream of valid UV mappings
      * @since 3.7.0
      */
-    public @NotNull Stream<BlueprintUV> uv() {
+    public Stream<BlueprintUV> uv() {
         var builder = Stream.<BlueprintUV>builder();
         if (north != null) builder.add(north);
         if (south != null) builder.add(south);
@@ -72,7 +73,7 @@ public record BlueprintFace(
      * @return an int stream of texture indices
      * @since 3.7.0
      */
-    public @NotNull IntStream textures() {
+    public IntStream textures() {
         return uv().mapToInt(BlueprintUV::texture);
     }
 }

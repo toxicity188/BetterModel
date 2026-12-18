@@ -10,7 +10,6 @@ package kr.toxicity.model.api.pack;
 import kr.toxicity.model.api.BetterModel;
 import kr.toxicity.model.api.util.LogUtil;
 import org.jetbrains.annotations.ApiStatus;
-import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import java.io.IOException;
@@ -42,7 +41,7 @@ public final class PackZipper {
      * @return a new PackZipper
      * @since 1.15.2
      */
-    public static @NotNull PackZipper zipper() {
+    public static PackZipper zipper() {
         return new PackZipper();
     }
 
@@ -56,7 +55,7 @@ public final class PackZipper {
      * @return the default assets
      * @since 1.15.2
      */
-    public @NotNull PackAssets assets() {
+    public PackAssets assets() {
         return overlay(PackOverlay.DEFAULT);
     }
 
@@ -67,7 +66,7 @@ public final class PackZipper {
      * @return the assets collection
      * @since 1.15.2
      */
-    public @NotNull PackAssets overlay(@NotNull PackOverlay overlay) {
+    public PackAssets overlay(PackOverlay overlay) {
         return overlayMap.computeIfAbsent(overlay, o -> new PackAssets(o, obfuscator));
     }
 
@@ -77,7 +76,7 @@ public final class PackZipper {
      * @return the metadata builder
      * @since 1.15.2
      */
-    public @NotNull PackMeta.Builder metaBuilder() {
+    public PackMeta.Builder metaBuilder() {
         return metaBuilder;
     }
 
@@ -88,7 +87,7 @@ public final class PackZipper {
      * @since 1.15.2
      */
     @ApiStatus.Internal
-    public @NotNull BuildData build() {
+    public BuildData build() {
         var resources = new ArrayList<PackResource>(size());
         for (Map.Entry<PackOverlay, PackAssets> entry : overlayMap.entrySet()) {
             var overlay = entry.getKey();
@@ -136,7 +135,7 @@ public final class PackZipper {
      * @param resources the list of generated resources
      * @since 1.15.2
      */
-    public record BuildData(@NotNull PackMeta meta, @NotNull List<PackResource> resources) {
+    public record BuildData(PackMeta meta, List<PackResource> resources) {
 
     }
 }

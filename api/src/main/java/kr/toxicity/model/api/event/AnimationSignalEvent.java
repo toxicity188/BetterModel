@@ -8,7 +8,6 @@
 package kr.toxicity.model.api.event;
 
 import kr.toxicity.model.api.platform.PlatformPlayer;
-import org.jetbrains.annotations.NotNull;
 
 /**
  * Triggered when an animation script emits a signal.
@@ -21,7 +20,7 @@ import org.jetbrains.annotations.NotNull;
  * @since 2.0.0
  */
 public record AnimationSignalEvent(
-    @NotNull PlatformPlayer player,
-    @NotNull String signal
+    PlatformPlayer player,
+    String signal
 ) implements ModelEvent {
 }

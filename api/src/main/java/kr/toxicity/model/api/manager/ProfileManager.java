@@ -9,7 +9,6 @@ package kr.toxicity.model.api.manager;
 
 import kr.toxicity.model.api.profile.ModelProfileSkin;
 import kr.toxicity.model.api.profile.ModelProfileSupplier;
-import org.jetbrains.annotations.NotNull;
 
 /**
  * Manages the resolution and creation of model profiles (skins).
@@ -28,7 +27,7 @@ public interface ProfileManager extends Manager {
      * @return the profile supplier
      * @since 1.15.2
      */
-    @NotNull ModelProfileSupplier supplier();
+    ModelProfileSupplier supplier();
 
     /**
      * Creates a {@link ModelProfileSkin} from a raw texture string (Base64 encoded).
@@ -37,7 +36,7 @@ public interface ProfileManager extends Manager {
      * @return the created skin profile
      * @since 1.15.2
      */
-    @NotNull ModelProfileSkin skin(@NotNull String rawTextures);
+    ModelProfileSkin skin(String rawTextures);
 
     /**
      * Sets the profile supplier strategy.
@@ -45,5 +44,5 @@ public interface ProfileManager extends Manager {
      * @param supplier the new profile supplier
      * @since 1.15.2
      */
-    void supplier(@NotNull ModelProfileSupplier supplier);
+    void supplier(ModelProfileSupplier supplier);
 }

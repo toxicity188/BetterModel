@@ -7,7 +7,7 @@
 
 package kr.toxicity.model.api.pack;
 
-import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * Represents a raw byte array associated with a specific pack path.
@@ -20,9 +20,9 @@ import org.jetbrains.annotations.NotNull;
  * @param bytes the binary content of the resource
  * @since 1.15.2
  */
-public record PackByte(@NotNull PackPath path, byte[] bytes) implements Comparable<PackByte> {
+public record PackByte(PackPath path, byte[] bytes) implements Comparable<PackByte> {
     @Override
-    public boolean equals(Object o) {
+    public boolean equals(@Nullable Object o) {
         if (!(o instanceof PackByte packByte)) return false;
         return path.equals(packByte.path);
     }
@@ -42,7 +42,7 @@ public record PackByte(@NotNull PackPath path, byte[] bytes) implements Comparab
     }
 
     @Override
-    public int compareTo(@NotNull PackByte o) {
+    public int compareTo(PackByte o) {
         return path.compareTo(o.path);
     }
 }

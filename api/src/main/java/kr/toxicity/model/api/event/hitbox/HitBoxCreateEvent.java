@@ -8,7 +8,6 @@
 package kr.toxicity.model.api.event.hitbox;
 
 import kr.toxicity.model.api.nms.HitBox;
-import org.jetbrains.annotations.NotNull;
 
 /**
  * Triggered when a hitbox is created.
@@ -16,7 +15,7 @@ import org.jetbrains.annotations.NotNull;
  * @param hitBox created hitbox
  * @since 2.1.0
  */
-public record HitBoxCreateEvent(@NotNull HitBox hitBox) implements HitBoxEvent {
+public record HitBoxCreateEvent(HitBox hitBox) implements HitBoxEvent {
 
     /**
      * Returns the created hitbox.
@@ -25,7 +24,7 @@ public record HitBoxCreateEvent(@NotNull HitBox hitBox) implements HitBoxEvent {
      * @since 2.2.0
      */
     @Override
-    public @NotNull HitBox getHitBox() {
+    public HitBox getHitBox() {
         return hitBox;
     }
 }

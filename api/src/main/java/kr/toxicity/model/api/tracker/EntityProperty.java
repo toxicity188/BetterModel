@@ -18,7 +18,6 @@ import kr.toxicity.model.api.util.EntityUtil.Camera;
 import kr.toxicity.model.api.util.FunctionUtil;
 import kr.toxicity.model.api.util.function.FloatSupplier;
 import org.jetbrains.annotations.ApiStatus;
-import org.jetbrains.annotations.NotNull;
 
 import java.util.UUID;
 import java.util.concurrent.TimeUnit;
@@ -42,7 +41,7 @@ public final class EntityProperty {
     private final Supplier<Camera> camera;
     final AnimationProperty animation;
 
-    private EntityProperty(@NotNull BaseEntity entity) {
+    private EntityProperty(BaseEntity entity) {
         this.entity = entity;
         location = FunctionUtil.throttleTick(entity::location);
         Supplier<PlatformLocation> eyeLocation = entity.platform() instanceof PlatformLivingEntity livingEntity
@@ -52,15 +51,15 @@ public final class EntityProperty {
         animation = new AnimationProperty();
     }
 
-    static @NotNull EntityProperty of(@NotNull BaseEntity entity) {
+    static EntityProperty of(BaseEntity entity) {
         return CACHE.get(entity.uuid(), _ -> new EntityProperty(entity));
     }
 
-    @NotNull PlatformLocation location() {
+    PlatformLocation location() {
         return location.get();
     }
 
-    boolean canSee(@NotNull PlatformLocation target) {
+    boolean canSee(PlatformLocation target) {
         return camera.get().test(target);
     }
 
@@ -72,7 +71,7 @@ public final class EntityProperty {
      * @return true if the viewer is aiming at a nearby model
      * @since 3.9.0
      */
-    public static boolean isCustomNameVisible(@NotNull PlatformPlayer player, @NotNull PlatformLocation target) {
+    public static boolean isCustomNameVisible(PlatformPlayer player, PlatformLocation target) {
         var property = CACHE.getIfPresent(player.uuid());
         if (property == null) property = of(BaseEntity.of(player));
         return property.camera.get().isCustomNameVisible(target);

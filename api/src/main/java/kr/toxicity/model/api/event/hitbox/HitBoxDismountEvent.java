@@ -9,7 +9,6 @@ package kr.toxicity.model.api.event.hitbox;
 
 import kr.toxicity.model.api.nms.HitBox;
 import kr.toxicity.model.api.platform.PlatformEntity;
-import org.jetbrains.annotations.NotNull;
 
 /**
  * An event called when an entity dismounts from a hit box.
@@ -18,9 +17,9 @@ import org.jetbrains.annotations.NotNull;
  * @param entity the entity
  * @since 2.1.0
  */
-public record HitBoxDismountEvent(@NotNull HitBox hitBox, @NotNull PlatformEntity entity) implements HitBoxEvent {
+public record HitBoxDismountEvent(HitBox hitBox, PlatformEntity entity) implements HitBoxEvent {
     @Override
-    public @NotNull HitBox getHitBox() {
+    public HitBox getHitBox() {
         return hitBox;
     }
 }

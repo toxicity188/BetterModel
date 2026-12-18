@@ -7,8 +7,6 @@
 
 package kr.toxicity.model.api.nms;
 
-import org.jetbrains.annotations.NotNull;
-
 /**
  * A record that bundles animation packets for both standard clients and modded clients.
  *
@@ -17,8 +15,8 @@ import org.jetbrains.annotations.NotNull;
  * @param mod      the packet bundler for clients with the specific mod enabled
  */
 public record AnimationBundler(
-    @NotNull PacketBundler standard,
-    @NotNull ModAnimationBundler mod
+    PacketBundler standard,
+    ModAnimationBundler mod
 ) {
 
     /**
@@ -37,7 +35,7 @@ public record AnimationBundler(
      * @since 2.2.1
      * @param handler the player's channel handler used to determine mod status and send packets
      */
-    public void send(@NotNull PlayerChannelHandler handler) {
+    public void send(PlayerChannelHandler handler) {
         if (handler.isModEnabled()) mod.send(handler);
         else standard.send(handler);
     }

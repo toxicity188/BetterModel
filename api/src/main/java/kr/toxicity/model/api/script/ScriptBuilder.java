@@ -7,7 +7,6 @@
 
 package kr.toxicity.model.api.script;
 
-import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import org.jetbrains.annotations.Unmodifiable;
 
@@ -24,7 +23,7 @@ public interface ScriptBuilder {
      * @param data script data
      * @return script
      */
-    @NotNull AnimationScript build(@NotNull ScriptData data);
+    AnimationScript build(ScriptData data);
 
     /**
      * Contains the arguments and metadata available to a script builder.
@@ -34,7 +33,7 @@ public interface ScriptBuilder {
      */
     record ScriptData(
         @Nullable String args,
-        @NotNull ScriptMetaData metadata
+        ScriptMetaData metadata
     ) {}
 
     /**
@@ -47,7 +46,7 @@ public interface ScriptBuilder {
          *
          * @return an unmodifiable map of property names to values
          */
-        @NotNull @Unmodifiable
+        @Unmodifiable
         Map<String, String> toMap();
 
         /**
@@ -56,7 +55,7 @@ public interface ScriptBuilder {
          * @param key the property name
          * @return the parsed value, or {@code null} for a missing or unrecognized value
          */
-        default @Nullable Boolean asBoolean(@NotNull String key) {
+        default @Nullable Boolean asBoolean(String key) {
             var get = toMap().get(key);
             if (get == null) return null;
             return switch (get) {
@@ -72,7 +71,7 @@ public interface ScriptBuilder {
          * @param key the property name
          * @return the parsed decimal, or {@code null} for a missing or invalid value
          */
-        default @Nullable Number asNumber(@NotNull String key) {
+        default @Nullable Number asNumber(String key) {
             var get = toMap().get(key);
             if (get == null) return null;
             try {
@@ -88,7 +87,7 @@ public interface ScriptBuilder {
          * @param key the property name
          * @return the property value, or {@code null} if absent
          */
-        default @Nullable String asString(@NotNull String key) {
+        default @Nullable String asString(String key) {
             return toMap().get(key);
         }
     }

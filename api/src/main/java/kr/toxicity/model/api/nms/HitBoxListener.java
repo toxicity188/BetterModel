@@ -12,7 +12,7 @@ import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
 import kr.toxicity.model.api.event.hitbox.*;
 import kr.toxicity.model.api.platform.PlatformEntity;
 import org.jetbrains.annotations.ApiStatus;
-import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Contract;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.Map;
@@ -43,7 +43,8 @@ public interface HitBoxListener {
      * @return a new builder
      * @since 1.15.2
      */
-    static @NotNull Builder builder() {
+    @Contract(value = "-> new", pure = true)
+    static Builder builder() {
         return new Builder(newAddressingMap(), null);
     }
 
@@ -55,13 +56,13 @@ public interface HitBoxListener {
     final class Builder {
 
         private final Map<Class<? extends HitBoxEvent>, Consumer<?>> listeners;
-        private Consumer<HitBox> syncConsumer;
+        private @Nullable Consumer<HitBox> syncConsumer;
 
         /**
          * Private initializer.
          */
         private Builder(
-            @NotNull Map<Class<? extends HitBoxEvent>, Consumer<?>> listeners,
+            Map<Class<? extends HitBoxEvent>, Consumer<?>> listeners,
             @Nullable Consumer<HitBox> syncConsumer
         ) {
             this.listeners = listeners;
@@ -78,7 +79,8 @@ public interface HitBoxListener {
          * @since 2.1.0
          */
         @SuppressWarnings("unchecked")
-        public <T extends HitBoxEvent> @NotNull Builder listen(@NotNull Class<T> eventClass, @NotNull Consumer<T> consumer) {
+        @Contract(value = "_, _ -> this", mutates = "this")
+        public <T extends HitBoxEvent> Builder listen(Class<T> eventClass, Consumer<T> consumer) {
             listeners.compute(eventClass, (_, old) -> old == null ? consumer : ((Consumer<T>) old).andThen(consumer));
             return this;
         }
@@ -90,7 +92,8 @@ public interface HitBoxListener {
          * @return this builder
          * @since 1.15.2
          */
-        public @NotNull Builder sync(@NotNull Consumer<HitBox> sync) {
+        @Contract(value = "_ -> this", mutates = "this")
+        public Builder sync(Consumer<HitBox> sync) {
             var previous = syncConsumer;
             syncConsumer = previous != null ? previous.andThen(sync) : sync;
             return this;
@@ -103,7 +106,8 @@ public interface HitBoxListener {
          * @return this builder
          * @since 2.1.0
          */
-        public @NotNull Builder damage(@NotNull Consumer<HitBoxDamagedEvent> damage) {
+        @Contract(value = "_ -> this", mutates = "this")
+        public Builder damage(Consumer<HitBoxDamagedEvent> damage) {
             return listen(HitBoxDamagedEvent.class, damage);
         }
 
@@ -114,7 +118,8 @@ public interface HitBoxListener {
          * @return this builder
          * @since 2.1.0
          */
-        public @NotNull Builder interactAt(@NotNull Consumer<HitBoxInteractAtEvent> interactAt) {
+        @Contract(value = "_ -> this", mutates = "this")
+        public Builder interactAt(Consumer<HitBoxInteractAtEvent> interactAt) {
             return listen(HitBoxInteractAtEvent.class, interactAt);
         }
 
@@ -125,7 +130,8 @@ public interface HitBoxListener {
          * @return this builder
          * @since 1.15.2
          */
-        public @NotNull Builder remove(@NotNull Consumer<HitBox> remove) {
+        @Contract(value = "_ -> this", mutates = "this")
+        public Builder remove(Consumer<HitBox> remove) {
             return listen(HitBoxRemoveEvent.class, event -> remove.accept(event.getHitBox()));
         }
 
@@ -136,7 +142,8 @@ public interface HitBoxListener {
          * @return this builder
          * @since 2.2.0
          */
-        public @NotNull Builder create(@NotNull Consumer<HitBox> create) {
+        @Contract(value = "_ -> this", mutates = "this")
+        public Builder create(Consumer<HitBox> create) {
             return listen(HitBoxCreateEvent.class, event -> create.accept(event.getHitBox()));
         }
 
@@ -147,7 +154,8 @@ public interface HitBoxListener {
          * @return this builder
          * @since 1.15.2
          */
-        public @NotNull Builder mount(@NotNull BiConsumer<HitBox, PlatformEntity> mount) {
+        @Contract(value = "_ -> this", mutates = "this")
+        public Builder mount(BiConsumer<HitBox, PlatformEntity> mount) {
             return listen(HitBoxMountEvent.class, event -> mount.accept(event.getHitBox(), event.entity()));
         }
 
@@ -158,7 +166,8 @@ public interface HitBoxListener {
          * @return this builder
          * @since 1.15.2
          */
-        public @NotNull Builder dismount(@NotNull BiConsumer<HitBox, PlatformEntity> dismount) {
+        @Contract(value = "_ -> this", mutates = "this")
+        public Builder dismount(BiConsumer<HitBox, PlatformEntity> dismount) {
             return listen(HitBoxDismountEvent.class, event -> dismount.accept(event.getHitBox(), event.entity()));
         }
 
@@ -169,13 +178,14 @@ public interface HitBoxListener {
          * @since 1.15.2
          */
         @SuppressWarnings("unchecked")
-        public @NotNull HitBoxListener build() {
+        @Contract(value = "-> new", pure = true)
+        public HitBoxListener build() {
             var copied = ImmutableMap.copyOf(listeners);
             var sync = syncConsumer;
             return new HitBoxListener() {
                 @Override
                 @SuppressWarnings("unchecked")
-                public boolean handle(@NotNull HitBoxEvent event) {
+                public boolean handle(HitBoxEvent event) {
                     var consumer = (Consumer<HitBoxEvent>) copied.get(event.getClass());
                     if (consumer != null) {
                         consumer.accept(event);
@@ -184,12 +194,12 @@ public interface HitBoxListener {
                 }
 
                 @Override
-                public void sync(@NotNull HitBox hitBox) {
+                public void sync(HitBox hitBox) {
                     if (sync != null) sync.accept(hitBox);
                 }
 
                 @Override
-                public @NotNull Builder toBuilder() {
+                public Builder toBuilder() {
                     return new Builder(new Object2ObjectOpenHashMap<>(copied), sync);
                 }
             };
@@ -204,7 +214,7 @@ public interface HitBoxListener {
      * @since 2.1.0
      */
     @ApiStatus.Internal
-    boolean handle(@NotNull HitBoxEvent event);
+    boolean handle(HitBoxEvent event);
 
     /**
      * Handles tick method.
@@ -213,7 +223,7 @@ public interface HitBoxListener {
      * @since 2.1.0
      */
     @ApiStatus.Internal
-    void sync(@NotNull HitBox hitBox);
+    void sync(HitBox hitBox);
 
     /**
      * Creates a builder initialized with this listener's current handlers.
@@ -221,5 +231,5 @@ public interface HitBoxListener {
      * @return a new builder
      * @since 1.15.2
      */
-    @NotNull Builder toBuilder();
+    Builder toBuilder();
 }

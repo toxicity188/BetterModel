@@ -35,4 +35,9 @@
  *
  * @since 3.7.0
  */
+@NotNullByDefault
+@NullMarked
 package kr.toxicity.model.api.animation.keyframe;
+
+import org.jetbrains.annotations.NotNullByDefault;
+import org.jspecify.annotations.NullMarked;

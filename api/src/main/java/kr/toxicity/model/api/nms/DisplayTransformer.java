@@ -7,7 +7,6 @@
 
 package kr.toxicity.model.api.nms;
 
-import org.jetbrains.annotations.NotNull;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
@@ -31,7 +30,7 @@ public interface DisplayTransformer {
      * @param bundler the packet bundler to use
      * @since 1.15.2
      */
-    void transform(int duration, @NotNull Vector3f position, @NotNull Vector3f scale, @NotNull Quaternionf rotation, @NotNull AnimationBundler bundler);
+    void transform(int duration, Vector3f position, Vector3f scale, Quaternionf rotation, AnimationBundler bundler);
 
     /**
      * Sends the current transformation state to clients.
@@ -39,5 +38,5 @@ public interface DisplayTransformer {
      * @param bundler the packet bundler to use
      * @since 1.15.2
      */
-    void sendTransformation(@NotNull PacketBundler bundler);
+    void sendTransformation(PacketBundler bundler);
 }

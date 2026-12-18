@@ -17,7 +17,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
-import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Contract;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.UUID;
@@ -48,7 +48,8 @@ public final class ModAdapter implements PlatformAdapter {
      * @return the platform entity
      * @since 2.0.0
      */
-    public static @NotNull PlatformEntity adapt(@NotNull Entity entity) {
+    @Contract(value = "_ -> new", pure = true)
+    public static PlatformEntity adapt(Entity entity) {
         return ModEntity.of(entity);
     }
 
@@ -59,7 +60,8 @@ public final class ModAdapter implements PlatformAdapter {
      * @return the platform living entity
      * @since 2.0.0
      */
-    public static @NotNull PlatformLivingEntity adapt(@NotNull LivingEntity livingEntity) {
+    @Contract(value = "_ -> new", pure = true)
+    public static PlatformLivingEntity adapt(LivingEntity livingEntity) {
         return ModLivingEntity.of(livingEntity);
     }
 
@@ -70,51 +72,56 @@ public final class ModAdapter implements PlatformAdapter {
      * @return the platform player
      * @since 2.0.0
      */
-    public static @NotNull PlatformPlayer adapt(@NotNull ServerPlayerConnection connection) {
+    @Contract(value = "_ -> new", pure = true)
+    public static PlatformPlayer adapt(ServerPlayerConnection connection) {
         return ModPlayer.of(connection);
     }
 
     /**
-     * Adapts an NMS server player to a {@link PlatformPlayer}.
+     * Wraps the current connection of a connected server player.
      *
      * @param player the NMS server player
      * @return the platform player
      * @since 2.0.0
      */
-    public static @NotNull PlatformPlayer adapt(@NotNull ServerPlayer player) {
+    @Contract(value = "_ -> new", pure = true)
+    public static PlatformPlayer adapt(ServerPlayer player) {
         return adapt(player.connection);
     }
 
     /**
-     * Adapts a UUID to a {@link PlatformOfflinePlayer}.
+     * Creates an offline player with an unknown name without looking up a profile.
      *
      * @param uuid the player UUID
      * @return the platform offline player
      * @since 2.0.0
      */
-    public static @NotNull PlatformOfflinePlayer adapt(@NotNull UUID uuid) {
+    @Contract(value = "_ -> new", pure = true)
+    public static PlatformOfflinePlayer adapt(UUID uuid) {
         return ModOfflinePlayer.of(uuid, null);
     }
 
     /**
-     * Adapts a GameProfile to a {@link PlatformOfflinePlayer}.
+     * Copies the ID and name from a game profile without resolving skin textures.
      *
      * @param profile the game profile
      * @return the platform offline player
      * @since 2.0.0
      */
-    public static @NotNull PlatformOfflinePlayer adapt(@NotNull GameProfile profile) {
+    @Contract("_ -> new")
+    public static PlatformOfflinePlayer adapt(GameProfile profile) {
         return ModOfflinePlayer.of(profile.id(), profile.name());
     }
 
     /**
-     * Adapts an NMS item stack to a {@link PlatformItemStack}.
+     * Wraps the supplied item stack. Changes through the wrapper affect the original stack.
      *
      * @param itemStack the NMS item stack
      * @return the platform item stack
      * @since 2.0.0
      */
-    public static @NotNull PlatformItemStack adapt(@NotNull ItemStack itemStack) {
+    @Contract(value = "_ -> new", pure = true)
+    public static PlatformItemStack adapt(ItemStack itemStack) {
         return ModItemStack.of(itemStack);
     }
 
@@ -125,7 +132,8 @@ public final class ModAdapter implements PlatformAdapter {
      * @return the platform world
      * @since 2.0.0
      */
-    public static @NotNull PlatformWorld adapt(@NotNull Level world) {
+    @Contract(value = "_ -> new", pure = true)
+    public static PlatformWorld adapt(Level world) {
         return ModWorld.of(world);
     }
 
@@ -145,28 +153,28 @@ public final class ModAdapter implements PlatformAdapter {
     }
 
     @Override
-    public @Nullable PlatformPlayer player(@NotNull UUID uuid) {
+    public @Nullable PlatformPlayer player(UUID uuid) {
         var player = server().getPlayerList().getPlayer(uuid);
         return player == null ? null : adapt(player);
     }
 
     @Override
-    public @NotNull PlatformOfflinePlayer offlinePlayer(@NotNull UUID uuid) {
+    public PlatformOfflinePlayer offlinePlayer(UUID uuid) {
         var profile = server().services().profileResolver().fetchById(uuid).orElse(null);
         return profile == null ? adapt(uuid) : adapt(profile);
     }
 
     @Override
-    public @NotNull PlatformItemStack air() {
+    public PlatformItemStack air() {
         return adapt(ItemStack.EMPTY);
     }
 
     @Override
-    public @NotNull PlatformLocation zero() {
+    public PlatformLocation zero() {
         return ModLocation.of(null, 0, 0, 0);
     }
 
-    private @NotNull MinecraftServer server() {
+    private MinecraftServer server() {
         return BetterModelMod.platform().server();
     }
 }

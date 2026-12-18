@@ -13,7 +13,6 @@ import kr.toxicity.model.api.config.ModuleConfig;
 import kr.toxicity.model.api.config.PackConfig;
 import kr.toxicity.model.api.mount.MountController;
 import kr.toxicity.model.api.platform.PlatformItemStack;
-import org.jetbrains.annotations.NotNull;
 
 import java.util.function.Supplier;
 
@@ -42,7 +41,7 @@ public interface BetterModelConfig {
      * @return the debug config
      * @since 1.15.2
      */
-    @NotNull DebugConfig debug();
+    DebugConfig debug();
 
     /**
      * Returns the indicator configuration.
@@ -50,7 +49,7 @@ public interface BetterModelConfig {
      * @return the indicator config
      * @since 1.15.2
      */
-    @NotNull IndicatorConfig indicator();
+    IndicatorConfig indicator();
 
     /**
      * Returns the module configuration.
@@ -58,7 +57,7 @@ public interface BetterModelConfig {
      * @return the module config
      * @since 1.15.2
      */
-    @NotNull ModuleConfig module();
+    ModuleConfig module();
 
     /**
      * Returns the resource pack configuration.
@@ -66,7 +65,7 @@ public interface BetterModelConfig {
      * @return the pack config
      * @since 1.15.2
      */
-    @NotNull PackConfig pack();
+    PackConfig pack();
 
     /**
      * Checks if metrics collection is enabled.
@@ -98,7 +97,7 @@ public interface BetterModelConfig {
      * @return a supplier providing the target item stack
      * @since 2.0.0
      */
-    @NotNull Supplier<PlatformItemStack> item();
+    Supplier<PlatformItemStack> item();
 
     /**
      * Returns the maximum range for sight tracing.
@@ -122,7 +121,7 @@ public interface BetterModelConfig {
      * @return the namespace
      * @since 1.15.2
      */
-    @NotNull String namespace();
+    String namespace();
 
     /**
      * Returns the type of resource pack generation (Folder, Zip, or None).
@@ -130,7 +129,7 @@ public interface BetterModelConfig {
      * @return the pack type
      * @since 1.15.2
      */
-    @NotNull PackType packType();
+    PackType packType();
 
     /**
      * Returns the location of the build folder for resource packs.
@@ -138,7 +137,7 @@ public interface BetterModelConfig {
      * @return the build folder path
      * @since 1.15.2
      */
-    @NotNull String buildFolderLocation();
+    String buildFolderLocation();
 
     /**
      * Checks if model trackers should follow the source entity's invisibility status.
@@ -171,7 +170,7 @@ public interface BetterModelConfig {
      * @see kr.toxicity.model.api.mount.MountControllers
      * @since 1.15.2
      */
-    @NotNull MountController defaultMountController();
+    MountController defaultMountController();
 
     /**
      * Returns the interpolation frame time (lerp) in milliseconds.

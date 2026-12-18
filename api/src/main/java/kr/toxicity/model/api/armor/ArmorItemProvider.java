@@ -9,7 +9,6 @@ package kr.toxicity.model.api.armor;
 
 import kr.toxicity.model.api.event.ModelEventApplication;
 import kr.toxicity.model.api.platform.PlatformPlayer;
-import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.function.BooleanSupplier;
@@ -38,7 +37,7 @@ public interface ArmorItemProvider {
      * @return a provider enabled while both the condition and the provider are enabled
      * @since 3.9.0
      */
-    static @NotNull ArmorItemProvider of(@NotNull BooleanSupplier enabled, @NotNull ArmorItemProvider provider) {
+    static ArmorItemProvider of(BooleanSupplier enabled, ArmorItemProvider provider) {
         return new ArmorItemProvider() {
             @Override
             public boolean isEnabled() {
@@ -46,7 +45,7 @@ public interface ArmorItemProvider {
             }
 
             @Override
-            public @Nullable ArmorItem provide(@NotNull PlatformPlayer player, @NotNull EquipmentSlot slot) {
+            public @Nullable ArmorItem provide(PlatformPlayer player, EquipmentSlot slot) {
                 return provider.provide(player, slot);
             }
         };
@@ -63,9 +62,9 @@ public interface ArmorItemProvider {
      * @return a provider enabled while both the application and the provider are enabled
      * @since 3.9.0
      */
-    static @NotNull ArmorItemProvider ofApplication(
-        @NotNull ModelEventApplication application,
-        @NotNull ArmorItemProvider provider
+    static ArmorItemProvider ofApplication(
+        ModelEventApplication application,
+        ArmorItemProvider provider
     ) {
         return of(application::isEnabled, provider);
     }
@@ -89,7 +88,7 @@ public interface ArmorItemProvider {
      * @return an override, {@link ArmorItem#EMPTY} to hide the slot, or null to try the next provider and finally NMS
      * @since 3.9.0
      */
-    @Nullable ArmorItem provide(@NotNull PlatformPlayer player, @NotNull EquipmentSlot slot);
+    @Nullable ArmorItem provide(PlatformPlayer player, EquipmentSlot slot);
 
     /**
      * Controls one registration, independent of other registrations of the same provider.

@@ -11,7 +11,6 @@ import com.google.gson.annotations.SerializedName;
 import kr.toxicity.model.api.data.blueprint.BlueprintTexture;
 import kr.toxicity.model.api.texture.TextureIdentifier;
 import org.jetbrains.annotations.ApiStatus;
-import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.Base64;
@@ -35,9 +34,9 @@ import java.util.Base64;
  */
 @ApiStatus.Internal
 public record ModelTexture(
-    @NotNull String name,
+    String name,
     @Nullable @SerializedName("render-mode") BlueprintTexture.RenderMode renderMode,
-    @NotNull String source,
+    String source,
     int width,
     int height,
     @SerializedName("uv_width") int uvWidth,
@@ -58,7 +57,7 @@ public record ModelTexture(
      * @return the blueprint texture
      * @since 1.15.2
      */
-    public @NotNull BlueprintTexture toBlueprint(@NotNull ModelLoadContext context) {
+    public BlueprintTexture toBlueprint(ModelLoadContext context) {
         return new BlueprintTexture(
             TextureIdentifier.of(context.name, nameWithoutExtension()),
             renderMode(),
@@ -79,7 +78,7 @@ public record ModelTexture(
      * @return the name without extension
      * @since 1.15.2
      */
-    public @NotNull String nameWithoutExtension() {
+    public String nameWithoutExtension() {
         var name = name();
         var nameIndex = name.lastIndexOf('.');
         return nameIndex >= 0 ? name.substring(0, nameIndex) : name;
@@ -91,7 +90,7 @@ public record ModelTexture(
      * @return the declared render mode, or {@link BlueprintTexture.RenderMode#DEFAULT} if omitted
      */
     @Override
-    public @NotNull BlueprintTexture.RenderMode renderMode() {
+    public BlueprintTexture.RenderMode renderMode() {
         return renderMode != null ? renderMode : BlueprintTexture.RenderMode.DEFAULT;
     }
 }

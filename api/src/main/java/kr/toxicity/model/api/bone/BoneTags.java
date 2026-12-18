@@ -10,7 +10,6 @@ package kr.toxicity.model.api.bone;
 import kr.toxicity.model.api.entity.BaseEntity;
 import kr.toxicity.model.api.platform.PlatformItemTransform;
 import kr.toxicity.model.api.player.PlayerLimb;
-import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import org.jetbrains.annotations.Unmodifiable;
 
@@ -124,18 +123,17 @@ public enum BoneTags implements BoneTag {
     CAPE(PlayerLimb.CAPE, "cape")
     ;
 
-    BoneTags(@NotNull String... tags) {
+    BoneTags(String... tags) {
         this(null, tags);
     }
 
-    BoneTags(@Nullable BoneItemMapper itemMapper, @NotNull String... tags) {
+    BoneTags(@Nullable BoneItemMapper itemMapper, String... tags) {
         this.itemMapper = itemMapper;
         this.tags = List.of(tags);
     }
 
     @Nullable
     private final BoneItemMapper itemMapper;
-    @NotNull
     private final List<String> tags;
 
     @Nullable
@@ -144,7 +142,6 @@ public enum BoneTags implements BoneTag {
         return itemMapper;
     }
 
-    @NotNull
     @Unmodifiable
     @Override
     public List<String> tags() {

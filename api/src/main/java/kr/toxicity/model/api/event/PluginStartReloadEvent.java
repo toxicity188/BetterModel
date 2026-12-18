@@ -8,7 +8,6 @@
 package kr.toxicity.model.api.event;
 
 import kr.toxicity.model.api.pack.PackZipper;
-import org.jetbrains.annotations.NotNull;
 
 /**
  * Triggered when the BetterModel platform starts reloading.
@@ -21,6 +20,6 @@ import org.jetbrains.annotations.NotNull;
  * @since 2.0.0
  */
 public record PluginStartReloadEvent(
-    @NotNull PackZipper zipper
+    PackZipper zipper
 ) implements ModelEvent {
 }

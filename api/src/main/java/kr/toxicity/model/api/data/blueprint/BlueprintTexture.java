@@ -15,7 +15,7 @@ import kr.toxicity.model.api.pack.PackObfuscator;
 import kr.toxicity.model.api.texture.TextureIdentifier;
 import kr.toxicity.model.api.util.json.JsonObjectBuilder;
 import lombok.RequiredArgsConstructor;
-import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.ApiStatus;
 
 /**
  * Represents a processed texture in a model blueprint.
@@ -35,9 +35,10 @@ import org.jetbrains.annotations.NotNull;
  * @param frameInterpolate the interpolation flag of the texture
  * @since 1.15.2
  */
+@ApiStatus.Internal
 public record BlueprintTexture(
-    @NotNull TextureIdentifier identifier,
-    @NotNull RenderMode renderMode,
+    TextureIdentifier identifier,
+    RenderMode renderMode,
     byte[] image,
     int width,
     int height,
@@ -124,7 +125,7 @@ public record BlueprintTexture(
      * @return the JSON object for the .mcmeta file
      * @since 1.15.2
      */
-    public @NotNull JsonObject toMcmeta() {
+    public JsonObject toMcmeta() {
         return JsonObjectBuilder.builder()
             .jsonObject("animation", animation -> {
                 animation.property("interpolate", frameInterpolate());
@@ -140,7 +141,7 @@ public record BlueprintTexture(
      * @return the obfuscated file name
      * @since 1.15.2
      */
-    public @NotNull String packName(@NotNull PackObfuscator obfuscator) {
+    public String packName(PackObfuscator obfuscator) {
         return obfuscator.obfuscate(identifier().packName());
     }
 
@@ -151,7 +152,7 @@ public record BlueprintTexture(
      * @return the texture's namespace path
      * @since 1.15.2
      */
-    public @NotNull String packNamespace(@NotNull PackObfuscator obfuscator) {
+    public String packNamespace(PackObfuscator obfuscator) {
         return BetterModel.config().namespace() + ":item/" + packName(obfuscator);
     }
 
@@ -172,7 +173,7 @@ public record BlueprintTexture(
      * @return the UV resolution, or the parent resolution if not specified
      * @since 1.15.2
      */
-    public @NotNull ModelResolution resolution(@NotNull ModelResolution resolution) {
+    public ModelResolution resolution(ModelResolution resolution) {
         return hasUVSize() ? new ModelResolution(uvWidth, uvHeight): resolution;
     }
 }

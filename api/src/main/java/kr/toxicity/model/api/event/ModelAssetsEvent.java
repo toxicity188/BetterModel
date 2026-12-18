@@ -10,7 +10,6 @@ package kr.toxicity.model.api.event;
 import kr.toxicity.model.api.data.ModelAsset;
 import kr.toxicity.model.api.data.renderer.ModelRenderer;
 import org.jetbrains.annotations.Contract;
-import org.jetbrains.annotations.NotNull;
 
 import java.util.Set;
 
@@ -24,7 +23,7 @@ import java.util.Set;
  * @param assets the mutable set of assets to be loaded
  * @since 2.0.0
  */
-public record ModelAssetsEvent(@NotNull ModelRenderer.Type type, @NotNull Set<ModelAsset> assets) implements ModelEvent {
+public record ModelAssetsEvent(ModelRenderer.Type type, Set<ModelAsset> assets) implements ModelEvent {
     /**
      * Adds a model asset to the current load. {@link ModelAsset} identifies assets by their normalized name.
      * <p>Example: {@code event.addAsset(ModelAsset.of("my_model", bytes));}</p>
@@ -34,7 +33,7 @@ public record ModelAssetsEvent(@NotNull ModelRenderer.Type type, @NotNull Set<Mo
      * @since 2.0.0
      */
     @Contract(mutates = "this")
-    public void addAsset(@NotNull ModelAsset asset) {
+    public void addAsset(ModelAsset asset) {
         if (!assets.add(asset)) throw new IllegalArgumentException("Asset " + asset.name() + " already exists.");
     }
 }

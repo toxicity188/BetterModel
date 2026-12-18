@@ -9,14 +9,13 @@ package kr.toxicity.model.api.animation;
 
 import kr.toxicity.model.api.util.InterpolationUtil;
 import kr.toxicity.model.api.util.MathUtil;
-import org.jetbrains.annotations.NotNull;
 
 /**
  * Object with keyframe time
  */
 public interface Timed extends Comparable<Timed> {
 
-    default int compareTo(@NotNull Timed o) {
+    default int compareTo(Timed o) {
         return MathUtil.FRAME_COMPARATOR.compare(second(), o.second());
     }
 

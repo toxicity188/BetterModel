@@ -54,8 +54,8 @@ class MythicMobsCompatibility : Compatibility {
                         args,
                     MythicBukkit.inst().apiHelper.getMythicMobInstance(entity)?.power ?: 1F
                 ) {
-                    name.metadata.toMap().forEach { (key, value) ->
-                        it.parameters[key] = value.toString()
+                    name.metadata.toMap().forEach { (val key, val value) ->
+                        it.parameters[key] = value
                     }
                 }) warn(componentOf(
                     "Unknown MythicMobs skill name: ".toComponent(),

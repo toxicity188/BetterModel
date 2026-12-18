@@ -21,4 +21,9 @@
  *
  * @since 3.2.0
  */
+@NotNullByDefault
+@NullMarked
 package kr.toxicity.model.api.scheduler;
+
+import org.jetbrains.annotations.NotNullByDefault;
+import org.jspecify.annotations.NullMarked;

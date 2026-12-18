@@ -8,6 +8,7 @@
 package kr.toxicity.model.util
 
 import it.unimi.dsi.fastutil.objects.*
+import kr.toxicity.model.api.exception.BetterModelInitializationException
 import kr.toxicity.model.api.util.CollectionUtil
 import java.util.*
 import java.util.concurrent.CompletableFuture
@@ -46,7 +47,7 @@ fun <T> Stream<T>.toMutableSet(): MutableSet<T> = collect(Collectors.toSet())
 fun parallelIOThreadPool() = try {
     ParallelIOThreadPool()
 } catch (error: OutOfMemoryError) {
-    throw RuntimeException("You have to set your Linux max thread limit!", error)
+    throw BetterModelInitializationException("Unable to create the BetterModel I/O thread pool. Check memory and thread limits.", error)
 }
 
 class ParallelIOThreadPool : AutoCloseable {

@@ -7,7 +7,6 @@
 
 package kr.toxicity.model.api.bone;
 
-import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.UUID;
@@ -22,7 +21,7 @@ import java.util.UUID;
  * @since 3.6.0
  */
 public record BoneIKChainConfig(
-    @NotNull UUID ikTarget,
+    UUID ikTarget,
     @Nullable UUID ikSource,
     @Nullable UUID ikPole,
     boolean lockIkTargetRotation

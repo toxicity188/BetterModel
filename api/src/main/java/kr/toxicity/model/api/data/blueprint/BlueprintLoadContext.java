@@ -12,12 +12,13 @@ import io.github.toxicity188.javamesh.MeshTriangleName;
 import kr.toxicity.model.api.BetterModel;
 import kr.toxicity.model.api.config.PackConfig;
 import kr.toxicity.model.api.data.raw.ModelResolution;
+import kr.toxicity.model.api.exception.PackGenerationException;
 import kr.toxicity.model.api.pack.PackObfuscator;
 import kr.toxicity.model.api.texture.TextureIndexer;
 import kr.toxicity.model.api.util.CollectionUtil;
 import kr.toxicity.model.api.util.PackUtil;
 import org.jetbrains.annotations.ApiStatus;
-import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 import org.jetbrains.annotations.Unmodifiable;
 
 import javax.imageio.ImageIO;
@@ -53,7 +54,7 @@ public final class BlueprintLoadContext {
     private final TextureIndexer textureIndexer;
     private final Set<String> groupReferences = ConcurrentHashMap.newKeySet();
 
-    private volatile Map<String, MeshImage> imageRefMap;
+    private volatile @Nullable Map<String, MeshImage> imageRefMap;
 
     private final MeshTriangleName triangleName = new MeshTriangleName(
         BetterModel.config().namespace() + ":" + BlueprintElement.MESH_TRIANGLE_SINGLE,
@@ -63,9 +64,9 @@ public final class BlueprintLoadContext {
     private final Map<String, String> groupJsonNameMap = CollectionUtil.newAddressingMap();
 
     BlueprintLoadContext(
-        @NotNull String name,
-        @NotNull ModelResolution resolution,
-        @NotNull List<BlueprintTexture> textures
+        String name,
+        ModelResolution resolution,
+        List<BlueprintTexture> textures
     ) {
         this.name = name;
         this.resolution = resolution;
@@ -87,7 +88,6 @@ public final class BlueprintLoadContext {
      * @return index shared by this model's groups
      * @since 3.9.0
      */
-    @NotNull
     public TextureIndexer textureIndexer() {
         return textureIndexer;
     }
@@ -98,7 +98,7 @@ public final class BlueprintLoadContext {
      * @return the name
      * @since 3.0.0
      */
-    public @NotNull String name() {
+    public String name() {
         return name;
     }
 
@@ -108,7 +108,7 @@ public final class BlueprintLoadContext {
      * @return the triangle name
      * @since 3.0.0
      */
-    public @NotNull MeshTriangleName triangleName() {
+    public MeshTriangleName triangleName() {
         return triangleName;
     }
 
@@ -118,7 +118,7 @@ public final class BlueprintLoadContext {
      * @return the resolution
      * @since 3.0.0
      */
-    public @NotNull ModelResolution resolution() {
+    public ModelResolution resolution() {
         return resolution;
     }
 
@@ -129,7 +129,7 @@ public final class BlueprintLoadContext {
      * @return the texture
      * @since 3.0.0
      */
-    public @NotNull BlueprintTexture texture(int index) {
+    public BlueprintTexture texture(int index) {
         return Objects.requireNonNull(textureRefs[index]).texture();
     }
 
@@ -140,7 +140,7 @@ public final class BlueprintLoadContext {
      * @return the texture resolution
      * @since 3.7.0
      */
-    public @NotNull ModelResolution resolution(int index) {
+    public ModelResolution resolution(int index) {
         return texture(index).resolution(resolution);
     }
 
@@ -149,15 +149,16 @@ public final class BlueprintLoadContext {
      *
      * @param group the group name
      * @return the sanitized or obfuscated pack name according to the current pack configuration
+     * @throws PackGenerationException if the group name cannot be obfuscated
      */
-    public @NotNull String groupJsonName(@NotNull String group) {
+    public String groupJsonName(String group) {
         return groupJsonNameMap.computeIfAbsent(group, g -> {
             var raw = name() + "_" + g;
             return pack.useObfuscation() ? encode(raw) : PackUtil.toPackName(raw);
         });
     }
 
-    @NotNull PackConfig pack() {
+    PackConfig pack() {
         return pack;
     }
 
@@ -165,23 +166,22 @@ public final class BlueprintLoadContext {
      * Lists renderable textures in a group in source order.
      *
      * @param namespace texture group name, for example {@code skin}
-     * @return textures in the group, or an empty list for an unknown group
+     * @return an unmodifiable list of textures, empty for an unknown group
      * @since 3.9.0
      */
-    public @NotNull List<BlueprintTexture> textureVariation(@NotNull String namespace) {
+    public @Unmodifiable List<BlueprintTexture> textureVariation(String namespace) {
         var get = byNamespace.get(namespace);
         return get == null ? Collections.emptyList() : get;
     }
 
-    private static @NotNull String encode(@NotNull String raw) {
+    private static String encode(String raw) {
         try {
             return new BigInteger(1, MessageDigest.getInstance("MD5").digest(raw.getBytes(StandardCharsets.UTF_8))).toString(36);
         } catch (Exception e) {
-            throw new RuntimeException(e);
+            throw new PackGenerationException("Unable to obfuscate group name: " + raw, e);
         }
     }
 
-    @NotNull
     @Unmodifiable
     Map<String, MeshImage> imageByIndex() {
         Map<String, MeshImage> map;
@@ -191,13 +191,12 @@ public final class BlueprintLoadContext {
             return imageRefMap = Collections.unmodifiableMap(new AbstractMap<>() {
                 @Override
                 public MeshImage get(Object key) {
-                    var get = textureRefs[Integer.parseInt(key.toString())];
-                    return get != null ? get.image() : null;
+                    return textureRefs[Integer.parseInt(key.toString())].image();
                 }
 
                 @Override
                 @Unmodifiable
-                public @NotNull Set<Entry<String, MeshImage>> entrySet() {
+                public Set<Entry<String, MeshImage>> entrySet() {
                     return IntStream.range(0, textureRefs.length)
                         .mapToObj(i -> Map.entry(Integer.toString(i), textureRefs[i].image()))
                         .collect(Collectors.toUnmodifiableSet());
@@ -223,8 +222,7 @@ public final class BlueprintLoadContext {
      * @return a stream of images
      * @since 3.0.0
      */
-    @NotNull
-    public Stream<BlueprintImage> buildImage(@NotNull PackObfuscator obfuscator) {
+    public Stream<BlueprintImage> buildImage(PackObfuscator obfuscator) {
         if (!canBeRendered()) return Stream.empty();
         return Arrays.stream(textureRefs)
             .filter(TextureRef::canBeRendered)
@@ -239,7 +237,7 @@ public final class BlueprintLoadContext {
 
         private final BlueprintTexture texture;
         private final AtomicBoolean referenced = new AtomicBoolean();
-        private volatile MeshImage image;
+        private volatile @Nullable MeshImage image;
 
         private TextureRef(BlueprintTexture texture) {
             this.texture = texture;
@@ -250,7 +248,7 @@ public final class BlueprintLoadContext {
             return (identifier.hasNamespace() ? groupReferences.contains(identifier.namespace()) : referenced.get()) && texture.canBeRendered();
         }
 
-        public @NotNull BlueprintTexture texture() {
+        public BlueprintTexture texture() {
             var identifier = texture.identifier();
             if (identifier.hasNamespace()) {
                 groupReferences.add(texture.identifier().namespace());
@@ -258,7 +256,7 @@ public final class BlueprintLoadContext {
             return texture;
         }
 
-        public @NotNull MeshImage image() {
+        public MeshImage image() {
             MeshImage img;
             if ((img = image) != null) return img;
             synchronized (this) {
@@ -266,7 +264,7 @@ public final class BlueprintLoadContext {
                 try (var input = new ByteArrayInputStream(texture.image())) {
                     return image = MeshImage.from(ImageIO.read(input));
                 } catch (IOException e) {
-                    throw new RuntimeException(e);
+                    throw new PackGenerationException("Unable to read texture " + texture.identifier() + " for model " + name, e);
                 }
             }
         }

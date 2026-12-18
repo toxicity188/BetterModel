@@ -248,11 +248,9 @@ internal class ModelDisplayImpl(
         }
 
         override fun sendTransformation(bundler: PacketBundler) {
-            entityDataLock.accessToLock {
+            bundler += ClientboundSetEntityDataPacket(id, entityDataLock.accessToLock {
                 entityData.pack()
-            }?.run {
-                bundler += ClientboundSetEntityDataPacket(id, this)
-            }
+            })
         }
     }
 }

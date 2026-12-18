@@ -12,7 +12,7 @@ import kr.toxicity.model.api.tracker.Tracker;
 import kr.toxicity.model.api.util.InterpolationUtil;
 import lombok.Value;
 import lombok.experimental.Accessors;
-import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Contract;
 
 /**
  * A script with a relative playback delay.
@@ -31,9 +31,9 @@ public class TimeScript implements AnimationScript, Timed {
 
     float second;
     int tick;
-    @NotNull AnimationScript script;
+    AnimationScript script;
 
-    private TimeScript(float second, int tick, @NotNull AnimationScript script) {
+    private TimeScript(float second, int tick, AnimationScript script) {
         this.second = second;
         this.tick = tick;
         this.script = script;
@@ -50,7 +50,8 @@ public class TimeScript implements AnimationScript, Timed {
      * @return the timed script
      * @since 3.9.0
      */
-    public static @NotNull TimeScript afterSeconds(float seconds, @NotNull AnimationScript script) {
+    @Contract(value = "_, _ -> new", pure = true)
+    public static TimeScript afterSeconds(float seconds, AnimationScript script) {
         return new TimeScript(seconds, InterpolationUtil.secondsToTicks(seconds), script);
     }
 
@@ -65,7 +66,8 @@ public class TimeScript implements AnimationScript, Timed {
      * @return the timed script
      * @since 3.9.0
      */
-    public static @NotNull TimeScript afterTicks(int ticks, @NotNull AnimationScript script) {
+    @Contract(value = "_, _ -> new", pure = true)
+    public static TimeScript afterTicks(int ticks, AnimationScript script) {
         return new TimeScript(InterpolationUtil.ticksToSeconds(ticks), ticks, script);
     }
 
@@ -75,7 +77,7 @@ public class TimeScript implements AnimationScript, Timed {
     }
 
     @Override
-    public void accept(@NotNull Tracker tracker) {
+    public void accept(Tracker tracker) {
         script.accept(tracker);
     }
 }

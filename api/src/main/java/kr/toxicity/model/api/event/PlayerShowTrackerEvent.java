@@ -12,7 +12,6 @@ import kr.toxicity.model.api.tracker.Tracker;
 import lombok.Getter;
 import lombok.Setter;
 import org.jetbrains.annotations.ApiStatus;
-import org.jetbrains.annotations.NotNull;
 
 /**
  * Triggered when a tracker is about to be shown to a specific player.
@@ -39,7 +38,7 @@ public final class PlayerShowTrackerEvent implements CancellableEvent {
      * @since 2.0.0
      */
     @ApiStatus.Internal
-    public PlayerShowTrackerEvent(@NotNull Tracker tracker, @NotNull PlatformPlayer player) {
+    public PlayerShowTrackerEvent(Tracker tracker, PlatformPlayer player) {
         this.tracker = tracker;
         this.player = player;
     }
@@ -50,7 +49,7 @@ public final class PlayerShowTrackerEvent implements CancellableEvent {
      * @return the tracker
      * @since 2.0.0
      */
-    public @NotNull Tracker tracker() {
+    public Tracker tracker() {
         return tracker;
     }
 }

@@ -12,6 +12,7 @@ import kr.toxicity.model.api.BetterModelLogger;
 import kr.toxicity.model.api.BetterModelPlatform;
 import kr.toxicity.model.api.bukkit.BetterModelBukkit;
 import kr.toxicity.model.api.bukkit.platform.BukkitAdapter;
+import kr.toxicity.model.api.exception.BetterModelInitializationException;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.logger.slf4j.ComponentLogger;
 import org.bukkit.plugin.java.JavaPlugin;
@@ -89,7 +90,7 @@ public abstract class AbstractBetterModelPlugin extends JavaPlugin implements Be
             ) {
                 return attributes = new Manifest(stream).getMainAttributes();
             } catch (IOException e) {
-                throw new RuntimeException(e);
+                throw new BetterModelInitializationException("Unable to read the BetterModel plugin manifest.", e);
             }
         }
     }

@@ -8,7 +8,6 @@
 package kr.toxicity.model.api.nms;
 
 import kr.toxicity.model.api.platform.PlatformPlayer;
-import org.jetbrains.annotations.NotNull;
 
 /**
  * A bundler that sends animation data to a player.
@@ -22,7 +21,7 @@ public interface ModAnimationBundler {
      * @since 3.6.0
      * @param channel the channel to receive the animation
      */
-    default void send(@NotNull PlayerChannelHandler channel) {
+    default void send(PlayerChannelHandler channel) {
         send(channel.player());
     }
 
@@ -32,5 +31,5 @@ public interface ModAnimationBundler {
      * @since 2.2.1
      * @param player the player to receive the animation
      */
-    void send(@NotNull PlatformPlayer player);
+    void send(PlatformPlayer player);
 }

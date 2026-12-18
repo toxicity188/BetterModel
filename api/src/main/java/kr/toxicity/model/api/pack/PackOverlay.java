@@ -8,7 +8,7 @@
 package kr.toxicity.model.api.pack;
 
 import kr.toxicity.model.api.util.function.BooleanConstantSupplier;
-import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.Optional;
 import java.util.function.BooleanSupplier;
@@ -25,9 +25,9 @@ import java.util.function.BooleanSupplier;
  * @since 1.15.2
  */
 public record PackOverlay(
-    @NotNull String packName,
-    @NotNull Optional<PackMeta.VersionRange> range,
-    @NotNull BooleanSupplier tester
+    String packName,
+    Optional<PackMeta.VersionRange> range,
+    BooleanSupplier tester
 ) implements Comparable<PackOverlay> {
     /**
      * The default overlay (base pack).
@@ -47,7 +47,7 @@ public record PackOverlay(
      * @return the pack path
      * @since 1.15.2
      */
-    public @NotNull PackPath path(@NotNull String namespace, @NotNull PackObfuscator obfuscator) {
+    public PackPath path(String namespace, PackObfuscator obfuscator) {
         return packName.isEmpty() ? PackPath.EMPTY : new PackPath(namespace + "_" + obfuscator.obfuscate(packName));
     }
 
@@ -62,7 +62,7 @@ public record PackOverlay(
     }
 
     @Override
-    public boolean equals(Object o) {
+    public boolean equals(@Nullable Object o) {
         if (this == o) return true;
         if (!(o instanceof PackOverlay that)) return false;
         return packName.equals(that.packName);
@@ -74,7 +74,7 @@ public record PackOverlay(
     }
 
     @Override
-    public int compareTo(@NotNull PackOverlay o) {
+    public int compareTo(PackOverlay o) {
         return packName.compareTo(o.packName);
     }
 }

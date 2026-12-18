@@ -10,7 +10,7 @@ package kr.toxicity.model.api.data.raw;
 import com.google.gson.JsonElement;
 import kr.toxicity.model.api.data.Float4;
 import kr.toxicity.model.api.data.blueprint.BlueprintUV;
-import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.Objects;
@@ -26,8 +26,9 @@ import java.util.Objects;
  * @param texture the JSON element representing the texture index, can be null
  * @since 1.15.2
  */
+@ApiStatus.Internal
 public record ModelUV(
-    @NotNull Float4 uv,
+    Float4 uv,
     int rotation,
     @Nullable JsonElement texture
 ) {
@@ -39,7 +40,7 @@ public record ModelUV(
      * @return the blueprint UV
      * @since 3.7.0
      */
-    public @NotNull BlueprintUV toBlueprint(@NotNull String faceId) {
+    public BlueprintUV toBlueprint(String faceId) {
         return new BlueprintUV(
             faceId,
             uv(),

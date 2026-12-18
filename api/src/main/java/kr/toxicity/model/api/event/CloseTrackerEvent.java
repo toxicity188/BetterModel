@@ -9,7 +9,6 @@ package kr.toxicity.model.api.event;
 
 import kr.toxicity.model.api.tracker.Tracker;
 import kr.toxicity.model.api.tracker.TrackerCloseReason;
-import org.jetbrains.annotations.NotNull;
 
 /**
  * Triggered when a tracker is closed.
@@ -22,7 +21,7 @@ import org.jetbrains.annotations.NotNull;
  * @since 2.0.0
  */
 public record CloseTrackerEvent(
-    @NotNull Tracker tracker,
-    @NotNull TrackerCloseReason reason
+    Tracker tracker,
+    TrackerCloseReason reason
 ) implements ModelEvent {
 }

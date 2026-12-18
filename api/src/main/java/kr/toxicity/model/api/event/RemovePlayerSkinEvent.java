@@ -10,7 +10,6 @@ package kr.toxicity.model.api.event;
 import kr.toxicity.model.api.profile.ModelProfile;
 import lombok.Getter;
 import lombok.Setter;
-import org.jetbrains.annotations.NotNull;
 
 /**
  * Triggered when a player's skin data is about to be removed from the cache.
@@ -32,7 +31,7 @@ public final class RemovePlayerSkinEvent implements CancellableEvent {
      * @param modelProfile the model profile being removed
      * @since 2.0.0
      */
-    public RemovePlayerSkinEvent(@NotNull ModelProfile modelProfile) {
+    public RemovePlayerSkinEvent(ModelProfile modelProfile) {
         this.modelProfile = modelProfile;
     }
 }

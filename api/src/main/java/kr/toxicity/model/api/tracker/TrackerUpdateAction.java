@@ -14,7 +14,6 @@ import kr.toxicity.model.api.texture.TextureUpdateCommand;
 import kr.toxicity.model.api.util.TransformedItemStack;
 import kr.toxicity.model.api.util.function.BonePredicate;
 import lombok.RequiredArgsConstructor;
-import org.jetbrains.annotations.NotNull;
 
 import java.util.Arrays;
 import java.util.List;
@@ -42,7 +41,7 @@ public sealed interface TrackerUpdateAction extends BiPredicate<RenderedBone, Bo
      * @return the action
      * @since 1.15.2
      */
-    static @NotNull Brightness brightness(int block, int sky) {
+    static Brightness brightness(int block, int sky) {
         return new Brightness(block, sky);
     }
 
@@ -53,7 +52,7 @@ public sealed interface TrackerUpdateAction extends BiPredicate<RenderedBone, Bo
      * @return the action
      * @since 1.15.2
      */
-    static @NotNull Glow glow(boolean glow) {
+    static Glow glow(boolean glow) {
         return glow ? Glow.TRUE : Glow.FALSE;
     }
 
@@ -64,7 +63,7 @@ public sealed interface TrackerUpdateAction extends BiPredicate<RenderedBone, Bo
      * @return the action
      * @since 1.15.2
      */
-    static @NotNull GlowColor glowColor(int glowColor) {
+    static GlowColor glowColor(int glowColor) {
         return new GlowColor(glowColor);
     }
 
@@ -75,7 +74,7 @@ public sealed interface TrackerUpdateAction extends BiPredicate<RenderedBone, Bo
      * @return the action
      * @since 1.15.2
      */
-    static @NotNull ViewRange viewRange(float viewRange) {
+    static ViewRange viewRange(float viewRange) {
         return new ViewRange(viewRange);
     }
 
@@ -86,7 +85,7 @@ public sealed interface TrackerUpdateAction extends BiPredicate<RenderedBone, Bo
      * @return the action
      * @since 1.15.2
      */
-    static @NotNull Tint tint(int rgb) {
+    static Tint tint(int rgb) {
         return new Tint(rgb);
     }
 
@@ -96,7 +95,7 @@ public sealed interface TrackerUpdateAction extends BiPredicate<RenderedBone, Bo
      * @return the action
      * @since 1.15.2
      */
-    static @NotNull PreviousTint previousTint() {
+    static PreviousTint previousTint() {
         return PreviousTint.INSTANCE;
     }
 
@@ -107,7 +106,7 @@ public sealed interface TrackerUpdateAction extends BiPredicate<RenderedBone, Bo
      * @return the action
      * @since 1.15.2
      */
-    static @NotNull Enchant enchant(boolean enchant) {
+    static Enchant enchant(boolean enchant) {
         return enchant ? Enchant.TRUE : Enchant.FALSE;
     }
 
@@ -118,7 +117,7 @@ public sealed interface TrackerUpdateAction extends BiPredicate<RenderedBone, Bo
      * @return the action
      * @since 1.15.2
      */
-    static @NotNull TogglePart togglePart(boolean toggle) {
+    static TogglePart togglePart(boolean toggle) {
         return toggle ? TogglePart.TRUE : TogglePart.FALSE;
     }
 
@@ -129,7 +128,7 @@ public sealed interface TrackerUpdateAction extends BiPredicate<RenderedBone, Bo
      * @return the action
      * @since 1.15.2
      */
-    static @NotNull ItemStack itemStack(@NotNull TransformedItemStack itemStack) {
+    static ItemStack itemStack(TransformedItemStack itemStack) {
         Objects.requireNonNull(itemStack);
         return new ItemStack(itemStack);
     }
@@ -141,7 +140,7 @@ public sealed interface TrackerUpdateAction extends BiPredicate<RenderedBone, Bo
      * @return the action
      * @since 1.15.2
      */
-    static @NotNull Billboard billboard(@NotNull PlatformBillboard billboard) {
+    static Billboard billboard(PlatformBillboard billboard) {
         Objects.requireNonNull(billboard);
         return new Billboard(billboard);
     }
@@ -152,7 +151,7 @@ public sealed interface TrackerUpdateAction extends BiPredicate<RenderedBone, Bo
      * @return the action
      * @since 1.15.2
      */
-    static @NotNull ItemMapping itemMapping() {
+    static ItemMapping itemMapping() {
         return ItemMapping.INSTANCE;
     }
 
@@ -163,7 +162,7 @@ public sealed interface TrackerUpdateAction extends BiPredicate<RenderedBone, Bo
      * @return the action
      * @since 1.15.2
      */
-    static @NotNull MoveDuration moveDuration(int moveDuration) {
+    static MoveDuration moveDuration(int moveDuration) {
         return new MoveDuration(moveDuration);
     }
 
@@ -174,7 +173,7 @@ public sealed interface TrackerUpdateAction extends BiPredicate<RenderedBone, Bo
      * @return the composite action
      * @since 1.15.2
      */
-    static @NotNull TrackerUpdateAction composite(@NotNull TrackerUpdateAction... actions) {
+    static TrackerUpdateAction composite(TrackerUpdateAction... actions) {
         Objects.requireNonNull(actions, "actions must not be null");
         return switch (actions.length) {
             case 0 -> none();
@@ -190,7 +189,7 @@ public sealed interface TrackerUpdateAction extends BiPredicate<RenderedBone, Bo
      * @return the per-bone action
      * @since 1.15.2
      */
-    static @NotNull PerBone perBone(@NotNull Function<RenderedBone, TrackerUpdateAction> builder) {
+    static PerBone perBone(Function<RenderedBone, TrackerUpdateAction> builder) {
         Objects.requireNonNull(builder, "builder must not be null");
         return new PerBone(builder);
     }
@@ -204,7 +203,7 @@ public sealed interface TrackerUpdateAction extends BiPredicate<RenderedBone, Bo
      * @throws NullPointerException if the identifier is null
      * @since 3.9.0
      */
-    static @NotNull Texture texture(@NotNull TextureIdentifier identifier) {
+    static Texture texture(TextureIdentifier identifier) {
         Objects.requireNonNull(identifier, "identifier must not be null");
         return new Texture(identifier);
     }
@@ -219,7 +218,7 @@ public sealed interface TrackerUpdateAction extends BiPredicate<RenderedBone, Bo
      * @throws NullPointerException if the command is null
      * @since 3.9.0
      */
-    static @NotNull UpdateTexture updateTexture(@NotNull TextureUpdateCommand command) {
+    static UpdateTexture updateTexture(TextureUpdateCommand command) {
         return new UpdateTexture(Objects.requireNonNull(command, "command must not be null"));
     }
 
@@ -229,7 +228,7 @@ public sealed interface TrackerUpdateAction extends BiPredicate<RenderedBone, Bo
      * @return the none action
      * @since 1.15.2
      */
-    static @NotNull None none() {
+    static None none() {
         return None.INSTANCE;
     }
 
@@ -242,7 +241,7 @@ public sealed interface TrackerUpdateAction extends BiPredicate<RenderedBone, Bo
      * @since 1.15.2
      */
     @Override
-    boolean test(@NotNull RenderedBone bone, @NotNull BonePredicate predicate);
+    boolean test(RenderedBone bone, BonePredicate predicate);
 
     /**
      * Chains this action with another action.
@@ -251,7 +250,7 @@ public sealed interface TrackerUpdateAction extends BiPredicate<RenderedBone, Bo
      * @return the combined action
      * @since 1.15.2
      */
-    default @NotNull TrackerUpdateAction then(@NotNull TrackerUpdateAction action) {
+    default TrackerUpdateAction then(TrackerUpdateAction action) {
         return composite(this, action);
     }
 
@@ -261,7 +260,7 @@ public sealed interface TrackerUpdateAction extends BiPredicate<RenderedBone, Bo
      * @return the stream
      * @since 1.15.2
      */
-    default @NotNull Stream<TrackerUpdateAction> stream() {
+    default Stream<TrackerUpdateAction> stream() {
         return Stream.of(this);
     }
 
@@ -273,7 +272,7 @@ public sealed interface TrackerUpdateAction extends BiPredicate<RenderedBone, Bo
      */
     record Brightness(int block, int sky) implements TrackerUpdateAction {
         @Override
-        public boolean test(@NotNull RenderedBone bone, @NotNull BonePredicate predicate) {
+        public boolean test(RenderedBone bone, BonePredicate predicate) {
             return bone.applyAtDisplay(predicate, display -> display.brightness(block, sky));
         }
     }
@@ -298,7 +297,7 @@ public sealed interface TrackerUpdateAction extends BiPredicate<RenderedBone, Bo
         private final boolean value;
 
         @Override
-        public boolean test(@NotNull RenderedBone bone, @NotNull BonePredicate predicate) {
+        public boolean test(RenderedBone bone, BonePredicate predicate) {
             return bone.applyAtDisplay(predicate, display -> display.glow(value));
         }
     }
@@ -310,7 +309,7 @@ public sealed interface TrackerUpdateAction extends BiPredicate<RenderedBone, Bo
      */
     record GlowColor(int glowColor) implements TrackerUpdateAction {
         @Override
-        public boolean test(@NotNull RenderedBone bone, @NotNull BonePredicate predicate) {
+        public boolean test(RenderedBone bone, BonePredicate predicate) {
             return bone.applyAtDisplay(predicate, display -> display.glowColor(glowColor));
         }
     }
@@ -322,7 +321,7 @@ public sealed interface TrackerUpdateAction extends BiPredicate<RenderedBone, Bo
      */
     record ViewRange(float viewRange) implements TrackerUpdateAction {
         @Override
-        public boolean test(@NotNull RenderedBone bone, @NotNull BonePredicate predicate) {
+        public boolean test(RenderedBone bone, BonePredicate predicate) {
             return bone.applyAtDisplay(predicate, display -> display.viewRange(viewRange));
         }
     }
@@ -347,7 +346,7 @@ public sealed interface TrackerUpdateAction extends BiPredicate<RenderedBone, Bo
         private final boolean value;
 
         @Override
-        public boolean test(@NotNull RenderedBone bone, @NotNull BonePredicate predicate) {
+        public boolean test(RenderedBone bone, BonePredicate predicate) {
             return bone.enchant(predicate, value);
         }
     }
@@ -359,7 +358,7 @@ public sealed interface TrackerUpdateAction extends BiPredicate<RenderedBone, Bo
      */
     record Tint(int rgb) implements TrackerUpdateAction {
         @Override
-        public boolean test(@NotNull RenderedBone bone, @NotNull BonePredicate predicate) {
+        public boolean test(RenderedBone bone, BonePredicate predicate) {
             return bone.tint(predicate, rgb);
         }
     }
@@ -376,7 +375,7 @@ public sealed interface TrackerUpdateAction extends BiPredicate<RenderedBone, Bo
         INSTANCE
         ;
         @Override
-        public boolean test(@NotNull RenderedBone bone, @NotNull BonePredicate predicate) {
+        public boolean test(RenderedBone bone, BonePredicate predicate) {
             return bone.tint(predicate);
         }
     }
@@ -401,7 +400,7 @@ public sealed interface TrackerUpdateAction extends BiPredicate<RenderedBone, Bo
         private final boolean value;
 
         @Override
-        public boolean test(@NotNull RenderedBone bone, @NotNull BonePredicate predicate) {
+        public boolean test(RenderedBone bone, BonePredicate predicate) {
             return bone.applyAtDisplay(predicate, display -> display.invisible(!value));
         }
     }
@@ -411,9 +410,9 @@ public sealed interface TrackerUpdateAction extends BiPredicate<RenderedBone, Bo
      * @param itemStack the new item stack
      * @since 1.15.2
      */
-    record ItemStack(@NotNull TransformedItemStack itemStack) implements TrackerUpdateAction {
+    record ItemStack(TransformedItemStack itemStack) implements TrackerUpdateAction {
         @Override
-        public boolean test(@NotNull RenderedBone bone, @NotNull BonePredicate predicate) {
+        public boolean test(RenderedBone bone, BonePredicate predicate) {
             return bone.itemStack(predicate, itemStack);
         }
     }
@@ -423,9 +422,9 @@ public sealed interface TrackerUpdateAction extends BiPredicate<RenderedBone, Bo
      * @param billboard the billboard type
      * @since 1.15.2
      */
-    record Billboard(@NotNull PlatformBillboard billboard) implements TrackerUpdateAction {
+    record Billboard(PlatformBillboard billboard) implements TrackerUpdateAction {
         @Override
-        public boolean test(@NotNull RenderedBone bone, @NotNull BonePredicate predicate) {
+        public boolean test(RenderedBone bone, BonePredicate predicate) {
             return bone.applyAtDisplay(predicate, display -> display.billboard(billboard));
         }
     }
@@ -443,7 +442,7 @@ public sealed interface TrackerUpdateAction extends BiPredicate<RenderedBone, Bo
         ;
 
         @Override
-        public boolean test(@NotNull RenderedBone bone, @NotNull BonePredicate predicate) {
+        public boolean test(RenderedBone bone, BonePredicate predicate) {
             return bone.updateItem(predicate);
         }
     }
@@ -455,7 +454,7 @@ public sealed interface TrackerUpdateAction extends BiPredicate<RenderedBone, Bo
      */
     record MoveDuration(int moveDuration) implements TrackerUpdateAction {
         @Override
-        public boolean test(@NotNull RenderedBone bone, @NotNull BonePredicate predicate) {
+        public boolean test(RenderedBone bone, BonePredicate predicate) {
             return bone.applyAtDisplay(predicate, display -> display.moveDuration(moveDuration));
         }
     }
@@ -465,9 +464,9 @@ public sealed interface TrackerUpdateAction extends BiPredicate<RenderedBone, Bo
      * @param actions the list of actions
      * @since 1.15.2
      */
-    record Composite(@NotNull List<TrackerUpdateAction> actions) implements TrackerUpdateAction {
+    record Composite(List<TrackerUpdateAction> actions) implements TrackerUpdateAction {
         @Override
-        public boolean test(@NotNull RenderedBone bone, @NotNull BonePredicate predicate) {
+        public boolean test(RenderedBone bone, BonePredicate predicate) {
             var result = false;
             for (TrackerUpdateAction action : actions) {
                 if (action.test(bone, predicate)) result = true;
@@ -476,7 +475,7 @@ public sealed interface TrackerUpdateAction extends BiPredicate<RenderedBone, Bo
         }
 
         @Override
-        public @NotNull Stream<TrackerUpdateAction> stream() {
+        public Stream<TrackerUpdateAction> stream() {
             return actions.stream().flatMap(TrackerUpdateAction::stream);
         }
     }
@@ -486,9 +485,9 @@ public sealed interface TrackerUpdateAction extends BiPredicate<RenderedBone, Bo
      * @param builder the function to generate actions
      * @since 1.15.2
      */
-    record PerBone(@NotNull Function<RenderedBone, TrackerUpdateAction> builder) implements TrackerUpdateAction {
+    record PerBone(Function<RenderedBone, TrackerUpdateAction> builder) implements TrackerUpdateAction {
         @Override
-        public boolean test(@NotNull RenderedBone bone, @NotNull BonePredicate predicate) {
+        public boolean test(RenderedBone bone, BonePredicate predicate) {
             return builder.apply(bone).test(bone, predicate);
         }
     }
@@ -499,9 +498,9 @@ public sealed interface TrackerUpdateAction extends BiPredicate<RenderedBone, Bo
      * @param identifier group and texture path to select
      * @since 3.9.0
      */
-    record Texture(@NotNull TextureIdentifier identifier) implements TrackerUpdateAction {
+    record Texture(TextureIdentifier identifier) implements TrackerUpdateAction {
         @Override
-        public boolean test(@NotNull RenderedBone bone, @NotNull BonePredicate predicate) {
+        public boolean test(RenderedBone bone, BonePredicate predicate) {
             return bone.setTexture(predicate, identifier);
         }
     }
@@ -512,9 +511,9 @@ public sealed interface TrackerUpdateAction extends BiPredicate<RenderedBone, Bo
      * @param command operation to apply, for example {@link TextureUpdateCommand#INIT}
      * @since 3.9.0
      */
-    record UpdateTexture(@NotNull TextureUpdateCommand command) implements TrackerUpdateAction {
+    record UpdateTexture(TextureUpdateCommand command) implements TrackerUpdateAction {
         @Override
-        public boolean test(@NotNull RenderedBone bone, @NotNull BonePredicate predicate) {
+        public boolean test(RenderedBone bone, BonePredicate predicate) {
             return bone.updateTexture(predicate, command);
         }
     }
@@ -532,12 +531,12 @@ public sealed interface TrackerUpdateAction extends BiPredicate<RenderedBone, Bo
         ;
 
         @Override
-        public boolean test(@NotNull RenderedBone bone, @NotNull BonePredicate predicate) {
+        public boolean test(RenderedBone bone, BonePredicate predicate) {
             return false;
         }
 
         @Override
-        public @NotNull Stream<TrackerUpdateAction> stream() {
+        public Stream<TrackerUpdateAction> stream() {
             return Stream.empty();
         }
     }

@@ -8,18 +8,21 @@
 /**
  * Provides shared utility helpers used by API contracts and implementations.
  * <p>
- * Utilities in this package cover collections, entity math, interpolation,
- * logging, HTTP access, pack helpers, reflection, event dispatch, and transformed
- * item stacks. They are small reusable helpers rather than extension points for
- * platform business logic.
+ * The item mapping API uses {@link kr.toxicity.model.api.util.TransformedItemStack}.
+ * The static utility classes support internal engine operations.
  * </p>
  *
  * <p>Example:</p>
  * <pre>{@code
- * var value = MathUtil.clamp(input, 0.0F, 1.0F);
- * LogUtil.debug("Loaded model data");
+ * var transformed = TransformedItemStack.of(itemStack);
+ * var copy = transformed.copy();
  * }</pre>
  *
  * @since 3.2.0
  */
+@NotNullByDefault
+@NullMarked
 package kr.toxicity.model.api.util;
+
+import org.jetbrains.annotations.NotNullByDefault;
+import org.jspecify.annotations.NullMarked;

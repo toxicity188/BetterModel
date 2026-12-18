@@ -9,7 +9,6 @@ package kr.toxicity.model.api.tracker;
 
 import com.google.gson.*;
 import com.google.gson.annotations.SerializedName;
-import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.Collections;
@@ -33,10 +32,10 @@ import java.util.UUID;
  * @since 1.15.2
  */
 public record TrackerData(
-    @NotNull String id,
+    String id,
     @Nullable ModelScaler scaler,
     @Nullable ModelRotator rotator,
-    @NotNull TrackerModifier modifier,
+    TrackerModifier modifier,
     @Nullable @SerializedName("body-rotator") EntityBodyRotator.RotatorData bodyRotator,
     @Nullable @SerializedName("hide-option") EntityHideOption hideOption,
     @Nullable @SerializedName("mark-for-spawn") Set<UUID> markForSpawn
@@ -62,7 +61,7 @@ public record TrackerData(
      * @param tracker the target tracker
      * @since 1.15.2
      */
-    public void applyAs(@NotNull EntityTracker tracker) {
+    public void applyAs(EntityTracker tracker) {
         tracker.markPlayerForSpawn(markForSpawn());
         tracker.hideOption(hideOption());
         tracker.scaler(scaler());
@@ -76,7 +75,7 @@ public record TrackerData(
      * @return the JSON element
      * @since 1.15.2
      */
-    public @NotNull JsonElement serialize() {
+    public JsonElement serialize() {
         return PARSER.toJsonTree(this);
     }
 
@@ -87,7 +86,7 @@ public record TrackerData(
      * @return the tracker data
      * @since 1.15.2
      */
-    public static @NotNull TrackerData deserialize(@NotNull JsonElement element) {
+    public static TrackerData deserialize(JsonElement element) {
         return element.isJsonPrimitive() ? new TrackerData(
             element.getAsString(),
             ModelScaler.entity(),
@@ -106,7 +105,7 @@ public record TrackerData(
      * @since 1.15.2
      */
     @Override
-    public @NotNull ModelScaler scaler() {
+    public ModelScaler scaler() {
         return scaler != null ? scaler : ModelScaler.entity();
     }
 
@@ -117,7 +116,7 @@ public record TrackerData(
      * @since 1.15.2
      */
     @Override
-    public @NotNull ModelRotator rotator() {
+    public ModelRotator rotator() {
         return rotator != null ? rotator : ModelRotator.YAW;
     }
 
@@ -128,7 +127,7 @@ public record TrackerData(
      * @since 1.15.2
      */
     @Override
-    public @NotNull EntityHideOption hideOption() {
+    public EntityHideOption hideOption() {
         return hideOption != null ? hideOption : EntityHideOption.DEFAULT;
     }
 
@@ -139,7 +138,7 @@ public record TrackerData(
      * @since 1.15.2
      */
     @Override
-    public @NotNull Set<UUID> markForSpawn() {
+    public Set<UUID> markForSpawn() {
         return markForSpawn != null ? markForSpawn : Collections.emptySet();
     }
 
@@ -150,7 +149,7 @@ public record TrackerData(
      * @since 1.15.2
      */
     @Override
-    public @NotNull EntityBodyRotator.RotatorData bodyRotator() {
+    public EntityBodyRotator.RotatorData bodyRotator() {
         return bodyRotator != null ? bodyRotator : EntityBodyRotator.defaultData();
     }
 
@@ -160,7 +159,6 @@ public record TrackerData(
      * @return a JSON string representation of this object
      * @since 1.15.2
      */
-    @NotNull
     @Override
     public String toString() {
         return serialize().toString();

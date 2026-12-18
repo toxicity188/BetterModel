@@ -8,7 +8,6 @@
 package kr.toxicity.model.api.event;
 
 import kr.toxicity.model.api.tracker.EntityTracker;
-import org.jetbrains.annotations.NotNull;
 
 /**
  * Triggered when a new {@link EntityTracker} is created.
@@ -20,6 +19,6 @@ import org.jetbrains.annotations.NotNull;
  * @since 2.0.0
  */
 public record CreateEntityTrackerEvent(
-    @NotNull EntityTracker tracker
+    EntityTracker tracker
 ) implements ModelEvent {
 }

@@ -11,7 +11,6 @@ import kr.toxicity.model.api.BetterModel;
 import kr.toxicity.model.api.BetterModelPlatform;
 import kr.toxicity.model.api.bukkit.platform.BukkitAdapter;
 import kr.toxicity.model.api.bukkit.scheduler.BukkitModelScheduler;
-import org.jetbrains.annotations.NotNull;
 
 import static kr.toxicity.model.api.util.ReflectionUtil.classExists;
 
@@ -59,7 +58,7 @@ public interface BetterModelBukkit extends BetterModelPlatform {
      * @throws ClassCastException if BetterModel is running on another platform
      * @since 2.0.0
      */
-    static @NotNull BetterModelBukkit platform() {
+    static BetterModelBukkit platform() {
         return (BetterModelBukkit) BetterModel.platform();
     }
 
@@ -70,7 +69,7 @@ public interface BetterModelBukkit extends BetterModelPlatform {
      * @since 2.0.0
      */
     @Override
-    @NotNull BukkitModelScheduler scheduler();
+    BukkitModelScheduler scheduler();
 
     /**
      * Returns the Bukkit-specific adapter.
@@ -79,7 +78,7 @@ public interface BetterModelBukkit extends BetterModelPlatform {
      * @since 2.0.0
      */
     @Override
-    @NotNull BukkitAdapter adapter();
+    BukkitAdapter adapter();
 
     /**
      * Returns the Bukkit-specific event bus.
@@ -88,5 +87,5 @@ public interface BetterModelBukkit extends BetterModelPlatform {
      * @since 2.0.0
      */
     @Override
-    @NotNull BukkitModelEventBus eventBus();
+    BukkitModelEventBus eventBus();
 }

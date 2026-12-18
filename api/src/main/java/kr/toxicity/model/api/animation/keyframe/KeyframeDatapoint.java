@@ -9,7 +9,6 @@ package kr.toxicity.model.api.animation.keyframe;
 
 import com.google.gson.JsonPrimitive;
 import kr.toxicity.model.api.BetterModel;
-import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.Map;
@@ -67,7 +66,7 @@ public sealed interface KeyframeDatapoint {
      * @throws RuntimeException if the string transformation throws
      * @since 3.7.0
      */
-    static @NotNull KeyframeDatapoint fromJson(@Nullable JsonPrimitive primitive, @NotNull Function<String, String> stringFunction) {
+    static KeyframeDatapoint fromJson(@Nullable JsonPrimitive primitive, Function<String, String> stringFunction) {
         return fromJson(primitive, ZERO, stringFunction);
     }
 
@@ -85,7 +84,7 @@ public sealed interface KeyframeDatapoint {
      * @throws RuntimeException if the string transformation throws
      * @since 3.7.0
      */
-    static @NotNull KeyframeDatapoint fromJson(@Nullable JsonPrimitive primitive, @NotNull KeyframeDatapoint defDatapoint, @NotNull Function<String, String> stringFunction) {
+    static KeyframeDatapoint fromJson(@Nullable JsonPrimitive primitive, KeyframeDatapoint defDatapoint, Function<String, String> stringFunction) {
         if (primitive == null) return defDatapoint;
         if (primitive.isNumber()) return of(primitive.getAsFloat());
         var string = primitive.getAsString().trim();
@@ -107,7 +106,7 @@ public sealed interface KeyframeDatapoint {
      * @return the numeric datapoint
      * @since 3.7.0
      */
-    static @NotNull KeyframeDatapoint of(float value) {
+    static KeyframeDatapoint of(float value) {
         return new Constant(value);
     }
 
@@ -121,7 +120,7 @@ public sealed interface KeyframeDatapoint {
      * @return the expression datapoint
      * @since 3.7.0
      */
-    static @NotNull KeyframeDatapoint of(@NotNull String expression) {
+    static KeyframeDatapoint of(String expression) {
         return new Expression(expression);
     }
 
@@ -137,7 +136,7 @@ public sealed interface KeyframeDatapoint {
      * @throws RuntimeException if the evaluator fails during compilation
      * @since 3.7.0
      */
-    @NotNull Keyframe compile(@NotNull KeyframeCompileContext context);
+    Keyframe compile(KeyframeCompileContext context);
 
     /**
      * A numeric datapoint that compiles to a constant scalar keyframe.
@@ -150,12 +149,12 @@ public sealed interface KeyframeDatapoint {
      */
     record Constant(float value) implements KeyframeDatapoint {
         @Override
-        public @NotNull Keyframe compile(@NotNull KeyframeCompileContext context) {
+        public Keyframe compile(KeyframeCompileContext context) {
             return Keyframe.of(value);
         }
 
         @Override
-        public @NotNull String toString() {
+        public String toString() {
             return Float.toString(value);
         }
     }
@@ -171,7 +170,7 @@ public sealed interface KeyframeDatapoint {
      * @param expression the Molang source expression
      * @since 3.7.0
      */
-    record Expression(@NotNull String expression) implements KeyframeDatapoint {
+    record Expression(String expression) implements KeyframeDatapoint {
 
         private static final Pattern QUERY_PATTERN = Pattern.compile("\\b(?:q|query)\\.([a-zA-Z_][a-zA-Z0-9_]*)\\b");
         private static final Map<String, Function<KeyframeCompileContext, Object>> QUERIES =
@@ -181,7 +180,7 @@ public sealed interface KeyframeDatapoint {
             );
 
         @Override
-        public @NotNull Keyframe compile(@NotNull KeyframeCompileContext context) {
+        public Keyframe compile(KeyframeCompileContext context) {
             return BetterModel.platform().evaluator().compile(QUERY_PATTERN.matcher(expression).replaceAll(result -> {
                 var query = QUERIES.get(result.group(1));
                 return query != null ? Matcher.quoteReplacement(String.valueOf(query.apply(context))) : Matcher.quoteReplacement(result.group());
@@ -189,7 +188,7 @@ public sealed interface KeyframeDatapoint {
         }
 
         @Override
-        public @NotNull String toString() {
+        public String toString() {
             return expression;
         }
     }

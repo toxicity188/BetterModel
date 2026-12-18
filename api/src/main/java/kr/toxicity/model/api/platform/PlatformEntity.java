@@ -11,7 +11,6 @@ import kr.toxicity.model.api.BetterModel;
 import kr.toxicity.model.api.scheduler.ModelTask;
 import kr.toxicity.model.api.tracker.EntityTracker;
 import kr.toxicity.model.api.tracker.EntityTrackerRegistry;
-import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.Optional;
@@ -34,7 +33,7 @@ public interface PlatformEntity extends PlatformRegionHolder {
      * @return the UUID
      * @since 2.0.0
      */
-    @NotNull UUID uuid();
+    UUID uuid();
 
     /**
      * Returns the current location of the entity.
@@ -42,15 +41,15 @@ public interface PlatformEntity extends PlatformRegionHolder {
      * @return the location
      * @since 2.0.0
      */
-    @NotNull PlatformLocation location();
+    PlatformLocation location();
 
     @Override
-    default @Nullable ModelTask task(@NotNull Runnable runnable) {
+    default @Nullable ModelTask task(Runnable runnable) {
         return location().task(runnable);
     }
 
     @Override
-    default @Nullable ModelTask taskLater(long delay, @NotNull Runnable runnable) {
+    default @Nullable ModelTask taskLater(long delay, Runnable runnable) {
         return location().taskLater(delay, runnable);
     }
 
@@ -60,7 +59,7 @@ public interface PlatformEntity extends PlatformRegionHolder {
      * @return an optional containing the registry if it exists
      * @since 2.0.0
      */
-    default @NotNull Optional<EntityTrackerRegistry> registry() {
+    default Optional<EntityTrackerRegistry> registry() {
         return BetterModel.registry(uuid());
     }
 
@@ -71,7 +70,7 @@ public interface PlatformEntity extends PlatformRegionHolder {
      * @return an optional containing the tracker if found
      * @since 2.0.0
      */
-    default @NotNull Optional<EntityTracker> tracker(@NotNull String name) {
+    default Optional<EntityTracker> tracker(String name) {
         return registry().map(registry -> registry.tracker(name));
     }
 }

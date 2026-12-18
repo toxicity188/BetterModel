@@ -13,7 +13,6 @@ import kr.toxicity.model.api.event.ModelAssetsEvent;
 import kr.toxicity.model.api.event.ModelEvent;
 import kr.toxicity.model.api.event.ModelEventListener;
 import org.bukkit.plugin.Plugin;
-import org.jetbrains.annotations.NotNull;
 
 import java.util.function.Consumer;
 
@@ -46,8 +45,7 @@ public interface BukkitModelEventBus extends BetterModelEventBus {
      * if the plugin is disabled
      * @since 2.0.0
      */
-    @NotNull
-    default <T extends ModelEvent> ModelEventListener subscribe(@NotNull Plugin plugin, @NotNull Class<T> eventClass, @NotNull Consumer<T> consumer) {
+    default <T extends ModelEvent> ModelEventListener subscribe(Plugin plugin, Class<T> eventClass, Consumer<T> consumer) {
         return subscribe(BukkitEventApplication.of(plugin), eventClass, consumer);
     }
 }

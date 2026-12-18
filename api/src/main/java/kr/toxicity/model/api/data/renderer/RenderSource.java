@@ -19,7 +19,6 @@ import kr.toxicity.model.api.player.PlayerSkinParts;
 import kr.toxicity.model.api.profile.ModelProfile;
 import kr.toxicity.model.api.tracker.*;
 import org.jetbrains.annotations.ApiStatus;
-import org.jetbrains.annotations.NotNull;
 
 import java.util.concurrent.CompletableFuture;
 import java.util.function.Consumer;
@@ -45,7 +44,7 @@ public sealed interface RenderSource<T extends Tracker> {
      * @since 1.15.2
      */
     @ApiStatus.Internal
-    static @NotNull RenderSource.Dummy of(@NotNull PlatformLocation location) {
+    static RenderSource.Dummy of(PlatformLocation location) {
         return new DelegatedDummy(location);
     }
 
@@ -58,7 +57,7 @@ public sealed interface RenderSource<T extends Tracker> {
      * @since 1.15.2
      */
     @ApiStatus.Internal
-    static @NotNull RenderSource.Dummy of(@NotNull PlatformLocation location, @NotNull ModelProfile.Uncompleted profile) {
+    static RenderSource.Dummy of(PlatformLocation location, ModelProfile.Uncompleted profile) {
         return new ProfiledDummy(location, profile);
     }
 
@@ -71,7 +70,7 @@ public sealed interface RenderSource<T extends Tracker> {
      * @since 1.15.2
      */
     @ApiStatus.Internal
-    static @NotNull RenderSource.Entity of(@NotNull BaseEntity entity, @NotNull ModelProfile.Uncompleted profile) {
+    static RenderSource.Entity of(BaseEntity entity, ModelProfile.Uncompleted profile) {
         return entity instanceof BasePlayer player ? new ProfiledPlayer(player, profile) : new ProfiledEntity(entity, profile);
     }
 
@@ -83,7 +82,7 @@ public sealed interface RenderSource<T extends Tracker> {
      * @since 1.15.2
      */
     @ApiStatus.Internal
-    static @NotNull RenderSource.Entity of(@NotNull BaseEntity entity) {
+    static RenderSource.Entity of(BaseEntity entity) {
         return entity instanceof BasePlayer player ? new DelegatedPlayer(player) : new DelegatedEntity(entity);
     }
 
@@ -93,7 +92,7 @@ public sealed interface RenderSource<T extends Tracker> {
      * @return the location
      * @since 1.15.2
      */
-    @NotNull PlatformLocation location();
+    PlatformLocation location();
 
     /**
      * Creates a new tracker for this render source.
@@ -104,7 +103,7 @@ public sealed interface RenderSource<T extends Tracker> {
      * @return the created tracker
      * @since 1.15.2
      */
-    T create(@NotNull RenderPipeline pipeline, @NotNull TrackerModifier modifier, @NotNull Consumer<T> preUpdateConsumer);
+    T create(RenderPipeline pipeline, TrackerModifier modifier, Consumer<T> preUpdateConsumer);
 
     /**
      * Asynchronously completes the bone render context for this source.
@@ -115,7 +114,7 @@ public sealed interface RenderSource<T extends Tracker> {
      * @return a future completing with the bone render context
      * @since 1.15.2
      */
-    @NotNull CompletableFuture<BoneRenderContext> completeContext();
+    CompletableFuture<BoneRenderContext> completeContext();
 
     /**
      * Returns a fallback bone render context.
@@ -142,16 +141,15 @@ public sealed interface RenderSource<T extends Tracker> {
          * @return the entity
          * @since 1.15.2
          */
-        @NotNull BaseEntity entity();
+        BaseEntity entity();
 
         @Override
-        default @NotNull PlatformLocation location() {
+        default PlatformLocation location() {
             return entity().location();
         }
 
-        @NotNull
         @Override
-        default EntityTracker create(@NotNull RenderPipeline pipeline, @NotNull TrackerModifier modifier, @NotNull Consumer<EntityTracker> preUpdateConsumer) {
+        default EntityTracker create(RenderPipeline pipeline, TrackerModifier modifier, Consumer<EntityTracker> preUpdateConsumer) {
             return EntityTrackerRegistry.getOrCreate(entity()).create(pipeline.name(), r -> new EntityTracker(r, pipeline, modifier, preUpdateConsumer));
         }
 
@@ -165,7 +163,7 @@ public sealed interface RenderSource<T extends Tracker> {
          * @return the entity tracker
          * @since 1.15.2
          */
-        default @NotNull EntityTracker getOrCreate(@NotNull String name, @NotNull Function<RenderSource.Entity, RenderPipeline> function, @NotNull TrackerModifier modifier, @NotNull Consumer<EntityTracker> preUpdateConsumer) {
+        default EntityTracker getOrCreate(String name, Function<RenderSource.Entity, RenderPipeline> function, TrackerModifier modifier, Consumer<EntityTracker> preUpdateConsumer) {
             return EntityTrackerRegistry.getOrCreate(entity()).getOrCreate(name, r -> new EntityTracker(r, function.apply(this), modifier, preUpdateConsumer));
         }
     }
@@ -177,32 +175,30 @@ public sealed interface RenderSource<T extends Tracker> {
      */
     sealed interface Player extends Entity, Profiled {
         @Override
-        @NotNull BasePlayer entity();
+        BasePlayer entity();
 
-        @NotNull
         @Override
-        default EntityTracker create(@NotNull RenderPipeline pipeline, @NotNull TrackerModifier modifier, @NotNull Consumer<EntityTracker> preUpdateConsumer) {
+        default EntityTracker create(RenderPipeline pipeline, TrackerModifier modifier, Consumer<EntityTracker> preUpdateConsumer) {
             return EntityTrackerRegistry.getOrCreate(entity()).create(pipeline.name(), r -> new PlayerTracker(r, pipeline, modifier, preUpdateConsumer));
         }
 
         @Override
-        @NotNull
-        default EntityTracker getOrCreate(@NotNull String name, @NotNull Function<Entity, RenderPipeline> function, @NotNull TrackerModifier modifier, @NotNull Consumer<EntityTracker> preUpdateConsumer) {
+        default EntityTracker getOrCreate(String name, Function<Entity, RenderPipeline> function, TrackerModifier modifier, Consumer<EntityTracker> preUpdateConsumer) {
             return EntityTrackerRegistry.getOrCreate(entity()).getOrCreate(name, r -> new PlayerTracker(r, function.apply(this), modifier, preUpdateConsumer));
         }
 
         @Override
-        default @NotNull ModelProfile profile() {
+        default ModelProfile profile() {
             return entity().profile();
         }
 
         @Override
-        default @NotNull PlayerArmor armors() {
+        default PlayerArmor armors() {
             return entity().armors();
         }
 
         @Override
-        default @NotNull PlayerSkinParts skinParts() {
+        default PlayerSkinParts skinParts() {
             return entity().skinParts();
         }
     }
@@ -213,9 +209,8 @@ public sealed interface RenderSource<T extends Tracker> {
      * @since 1.15.2
      */
     sealed interface Dummy extends RenderSource<DummyTracker> {
-        @NotNull
         @Override
-        default DummyTracker create(@NotNull RenderPipeline pipeline, @NotNull TrackerModifier modifier, @NotNull Consumer<DummyTracker> preUpdateConsumer) {
+        default DummyTracker create(RenderPipeline pipeline, TrackerModifier modifier, Consumer<DummyTracker> preUpdateConsumer) {
             return new DummyTracker(location(), pipeline, modifier, preUpdateConsumer);
         }
     }
@@ -227,9 +222,9 @@ public sealed interface RenderSource<T extends Tracker> {
      * @param location the location
      * @since 1.15.2
      */
-    record DelegatedDummy(@NotNull PlatformLocation location) implements Dummy {
+    record DelegatedDummy(PlatformLocation location) implements Dummy {
         @Override
-        public @NotNull CompletableFuture<BoneRenderContext> completeContext() {
+        public CompletableFuture<BoneRenderContext> completeContext() {
             return CompletableFuture.completedFuture(fallbackContext());
         }
     }
@@ -241,9 +236,9 @@ public sealed interface RenderSource<T extends Tracker> {
      * @param profile the model profile
      * @since 1.15.2
      */
-    record ProfiledDummy(@NotNull PlatformLocation location, @NotNull ModelProfile.Uncompleted profile) implements Dummy {
+    record ProfiledDummy(PlatformLocation location, ModelProfile.Uncompleted profile) implements Dummy {
         @Override
-        public @NotNull CompletableFuture<BoneRenderContext> completeContext() {
+        public CompletableFuture<BoneRenderContext> completeContext() {
             return BetterModel.platform().manager(SkinManager.class).complete(profile).thenApply(skin -> new BoneRenderContext(this, skin));
         }
     }
@@ -254,10 +249,10 @@ public sealed interface RenderSource<T extends Tracker> {
      * @param entity the entity
      * @since 1.15.2
      */
-    record DelegatedEntity(@NotNull BaseEntity entity) implements Entity {
+    record DelegatedEntity(BaseEntity entity) implements Entity {
 
         @Override
-        public @NotNull CompletableFuture<BoneRenderContext> completeContext() {
+        public CompletableFuture<BoneRenderContext> completeContext() {
             return CompletableFuture.completedFuture(fallbackContext());
         }
     }
@@ -269,10 +264,10 @@ public sealed interface RenderSource<T extends Tracker> {
      * @param profile the model profile
      * @since 1.15.2
      */
-    record ProfiledEntity(@NotNull BaseEntity entity, @NotNull ModelProfile.Uncompleted profile) implements Entity {
+    record ProfiledEntity(BaseEntity entity, ModelProfile.Uncompleted profile) implements Entity {
 
         @Override
-        public @NotNull CompletableFuture<BoneRenderContext> completeContext() {
+        public CompletableFuture<BoneRenderContext> completeContext() {
             return BetterModel.platform().manager(SkinManager.class).complete(profile).thenApply(skin -> new BoneRenderContext(this, skin));
         }
     }
@@ -283,10 +278,10 @@ public sealed interface RenderSource<T extends Tracker> {
      * @param entity the player entity
      * @since 1.15.2
      */
-    record DelegatedPlayer(@NotNull BasePlayer entity) implements Player {
+    record DelegatedPlayer(BasePlayer entity) implements Player {
 
         @Override
-        public @NotNull CompletableFuture<BoneRenderContext> completeContext() {
+        public CompletableFuture<BoneRenderContext> completeContext() {
             return BetterModel.platform().manager(SkinManager.class).complete(profile().asUncompleted()).thenApply(skin -> new BoneRenderContext(this, skin));
         }
     }
@@ -298,10 +293,10 @@ public sealed interface RenderSource<T extends Tracker> {
      * @param externalProfile the external model profile
      * @since 1.15.2
      */
-    record ProfiledPlayer(@NotNull BasePlayer entity, @NotNull ModelProfile.Uncompleted externalProfile) implements Player {
+    record ProfiledPlayer(BasePlayer entity, ModelProfile.Uncompleted externalProfile) implements Player {
 
         @Override
-        public @NotNull CompletableFuture<BoneRenderContext> completeContext() {
+        public CompletableFuture<BoneRenderContext> completeContext() {
             return BetterModel.platform().manager(SkinManager.class).complete(externalProfile).thenApply(skin -> new BoneRenderContext(this, skin));
         }
     }

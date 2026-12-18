@@ -18,8 +18,9 @@ import kr.toxicity.model.api.texture.TextureModelData;
 import kr.toxicity.model.api.util.MathUtil;
 import kr.toxicity.model.api.util.TransformedItemStack;
 import lombok.Getter;
+import lombok.NonNull;
 import lombok.RequiredArgsConstructor;
-import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Contract;
 import org.jetbrains.annotations.Nullable;
 import org.jetbrains.annotations.Unmodifiable;
 import org.joml.Vector3f;
@@ -50,13 +51,13 @@ public final class RendererGroup {
     @Getter
     private final @Nullable ModelBoundingBox hitBox;
     @Getter
-    private final @NotNull BonePosition hitboxPosition;
+    private final @NonNull BonePosition hitboxPosition;
 
     @Getter
-    private final @NotNull BoneItemMapper itemMapper;
+    private final @NonNull BoneItemMapper itemMapper;
 
     @Getter
-    private final @NotNull MountController mountController;
+    private final @NonNull MountController mountController;
 
     /**
      * Creates group instance.
@@ -69,10 +70,10 @@ public final class RendererGroup {
      */
     public RendererGroup(
         float scale,
-        @NotNull TextureModelData textureModelData,
+        TextureModelData textureModelData,
         @Nullable PlatformItemStack itemStack,
-        @NotNull BlueprintElement.Bone group,
-        @NotNull SequencedMap<BoneName, RendererGroup> children,
+        BlueprintElement.Bone group,
+        SequencedMap<BoneName, RendererGroup> children,
         @Nullable ModelBoundingBox box
     ) {
         this.parent = group;
@@ -101,7 +102,7 @@ public final class RendererGroup {
      *
      * @return a stream starting with this group
      */
-    public @NotNull Stream<RendererGroup> flatten() {
+    public Stream<RendererGroup> flatten() {
         return children.isEmpty() ? Stream.of(this) : Stream.concat(
             Stream.of(this),
             children.values().stream().flatMap(RendererGroup::flatten)
@@ -109,31 +110,32 @@ public final class RendererGroup {
     }
 
     /**
-     * Gets name
-     * @return name
+     * Returns the name of the source bone.
+     * @return the bone name, including its tags
      */
-    public @NotNull BoneName name() {
+    public BoneName name() {
         return parent.name();
     }
 
     /**
-     * Gets uuid
-     * @return uuid
+     * Returns the identifier of the source bone.
+     * @return the bone UUID shared by instances of this group
      */
-    public @NotNull UUID uuid() {
+    public UUID uuid() {
         return parent.uuid();
     }
 
     /**
-     * Creates entity.
-     * @param context context
-     * @return entity
+     * Creates a root bone and its descendants for a new render pipeline.
+     * @param context the source and skin data used to initialize the bones
+     * @return the new root of the rendered subtree
      */
-    public @NotNull RenderedBone create(@NotNull BoneRenderContext context) {
+    @Contract("_ -> new")
+    public RenderedBone create(BoneRenderContext context) {
         return create(context, null);
     }
 
-    private @NotNull RenderedBone create(@NotNull BoneRenderContext context, @Nullable RenderedBone parentBone) {
+    private RenderedBone create(BoneRenderContext context, @Nullable RenderedBone parentBone) {
         return new RenderedBone(
             this,
             parentBone,
@@ -154,21 +156,21 @@ public final class RendererGroup {
      * @return this group's texture model data
      * @since 3.9.0
      */
-    @NotNull
     public TextureModelData textureModelData() {
         return textureModelData;
     }
 
     /**
-     * Gets display item.
-     * @return item
+     * Copies the display item and its transform vectors.
+     * @return a copy that can be modified independently of the group
      */
-    public @NotNull TransformedItemStack getItemStack() {
+    @Contract("-> new")
+    public TransformedItemStack getItemStack() {
         return itemStack.copy();
     }
 
     @Override
-    public boolean equals(Object o) {
+    public boolean equals(@Nullable Object o) {
         if (this == o) return true;
         if (!(o instanceof RendererGroup that)) return false;
         return uuid().equals(that.uuid());

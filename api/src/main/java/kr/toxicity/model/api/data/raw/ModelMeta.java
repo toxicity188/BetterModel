@@ -10,7 +10,7 @@ package kr.toxicity.model.api.data.raw;
 import com.google.gson.JsonDeserializer;
 import kr.toxicity.model.api.animation.keyframe.KeyframeAxis;
 import lombok.RequiredArgsConstructor;
-import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.ApiStatus;
 import org.semver4j.Semver;
 
 import java.util.Arrays;
@@ -25,8 +25,9 @@ import java.util.Objects;
  * @param formatVersion the detected format version of the model file
  * @since 1.15.2
  */
+@ApiStatus.Internal
 public record ModelMeta(
-    @NotNull FormatVersion formatVersion
+    FormatVersion formatVersion
 ) {
     /**
      * A JSON deserializer for parsing {@link ModelMeta} from the "meta" object in a .bbmodel file.
@@ -61,12 +62,12 @@ public record ModelMeta(
             );
 
             @Override
-            public @NotNull KeyframeAxis positionAxis() {
+            public KeyframeAxis positionAxis() {
                 return pos;
             }
 
             @Override
-            public @NotNull KeyframeAxis rotationAxis() {
+            public KeyframeAxis rotationAxis() {
                 return rot;
             }
         },
@@ -89,12 +90,12 @@ public record ModelMeta(
             );
 
             @Override
-            public @NotNull KeyframeAxis positionAxis() {
+            public KeyframeAxis positionAxis() {
                 return pos;
             }
 
             @Override
-            public @NotNull KeyframeAxis rotationAxis() {
+            public KeyframeAxis rotationAxis() {
                 return rot;
             }
         },
@@ -110,7 +111,7 @@ public record ModelMeta(
          * @throws java.util.NoSuchElementException if no matching version is found
          * @since 1.15.2
          */
-        public static @NotNull FormatVersion find(int major) {
+        public static FormatVersion find(int major) {
             return Arrays.stream(values())
                 .filter(v -> v.major <= major)
                 .findFirst()
@@ -123,21 +124,21 @@ public record ModelMeta(
          *
          * @return the position axis conversion
          */
-        public abstract @NotNull KeyframeAxis positionAxis();
+        public abstract KeyframeAxis positionAxis();
 
         /**
          * Returns the coordinate conversion for rotation keyframes.
          *
          * @return the rotation axis conversion
          */
-        public abstract @NotNull KeyframeAxis rotationAxis();
+        public abstract KeyframeAxis rotationAxis();
 
         /**
          * Returns the coordinate conversion for scale keyframes.
          *
          * @return the scale axis conversion
          */
-        public @NotNull KeyframeAxis scaleAxis() {
+        public KeyframeAxis scaleAxis() {
             return KeyframeAxis.SCALE;
         }
     }

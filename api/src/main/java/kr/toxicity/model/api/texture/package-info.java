@@ -28,4 +28,9 @@
  *
  * @since 3.9.0
  */
+@NotNullByDefault
+@NullMarked
 package kr.toxicity.model.api.texture;
+
+import org.jetbrains.annotations.NotNullByDefault;
+import org.jspecify.annotations.NullMarked;

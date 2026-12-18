@@ -7,7 +7,7 @@
 
 package kr.toxicity.model.api.platform;
 
-import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Contract;
 
 import java.util.EnumSet;
 import java.util.Locale;
@@ -75,7 +75,7 @@ public enum PlatformItemTransform {
      */
     ON_SHELF;
 
-    private final @NotNull String key = name().toLowerCase(Locale.ROOT);
+    private final String key = name().toLowerCase(Locale.ROOT);
 
     /**
      * Selects model display transforms by their Minecraft keys, excluding {@link #NONE}.
@@ -87,7 +87,8 @@ public enum PlatformItemTransform {
      * @return a new set of enabled transforms
      * @since 3.9.0
      */
-    public static @NotNull Set<PlatformItemTransform> from(@NotNull Predicate<String> enabled) {
+    @Contract("_ -> new")
+    public static Set<PlatformItemTransform> from(Predicate<String> enabled) {
         var contexts = EnumSet.noneOf(PlatformItemTransform.class);
         for (var context : values()) {
             if (context != NONE && enabled.test(context.key)) contexts.add(context);
@@ -105,7 +106,7 @@ public enum PlatformItemTransform {
      * @return the lowercase context name
      * @since 3.9.0
      */
-    public @NotNull String key() {
+    public String key() {
         return key;
     }
 }

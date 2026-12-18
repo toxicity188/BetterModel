@@ -8,7 +8,6 @@
 package kr.toxicity.model.api.texture;
 
 import kr.toxicity.model.api.util.PackUtil;
-import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -20,7 +19,7 @@ import org.jetbrains.annotations.Nullable;
  * @param path texture name within the group
  * @since 3.9.0
  */
-public record TextureIdentifier(@NotNull String namespace, @Nullable String parent, @NotNull String path) {
+public record TextureIdentifier(String namespace, @Nullable String parent, String path) {
 
     /**
      * Separates the texture group from the path, as in {@code skin:winter}.
@@ -50,7 +49,7 @@ public record TextureIdentifier(@NotNull String namespace, @Nullable String pare
      * @return identifier without an owning model
      * @since 3.9.0
      */
-    public static @NotNull TextureIdentifier of(@NotNull String raw) {
+    public static TextureIdentifier of(String raw) {
         return of(null, raw);
     }
 
@@ -62,7 +61,7 @@ public record TextureIdentifier(@NotNull String namespace, @Nullable String pare
      * @return identifier with the supplied parent
      * @since 3.9.0
      */
-    public static @NotNull TextureIdentifier of(@Nullable String parent, @NotNull String raw) {
+    public static TextureIdentifier of(@Nullable String parent, String raw) {
         var split = raw.split(DELIMITER, 2);
         return split.length == 1 ? new TextureIdentifier(DEFAULT_NAMESPACE, parent, split[0]) : new TextureIdentifier(split[0], parent, split[1]);
     }
@@ -84,7 +83,7 @@ public record TextureIdentifier(@NotNull String namespace, @Nullable String pare
      * @return sanitized pack name
      * @since 3.9.0
      */
-    public @NotNull String packName() {
+    public String packName() {
         return PackUtil.toPackName(parent == null || path.startsWith(GLOBAL_TAG) ? path : parent + "_" + path);
     }
 }

@@ -12,7 +12,6 @@ import kr.toxicity.model.api.platform.PlatformLocation;
 import net.minecraft.world.entity.LivingEntity;
 import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.Contract;
-import org.jetbrains.annotations.NotNull;
 
 import java.util.UUID;
 
@@ -22,7 +21,7 @@ import java.util.UUID;
  * @param source the source NMS living entity
  * @since 2.0.0
  */
-public record ModLivingEntity(@NotNull LivingEntity source) implements PlatformLivingEntity {
+public record ModLivingEntity(LivingEntity source) implements PlatformLivingEntity {
     /**
      * Wraps the supplied Minecraft living entity. Prefer {@link #of} when adapting platform objects.
      */
@@ -38,22 +37,22 @@ public record ModLivingEntity(@NotNull LivingEntity source) implements PlatformL
      * @since 2.0.0
      */
     @Contract(value = "_ -> new", pure = true)
-    public static @NotNull ModLivingEntity of(@NotNull LivingEntity source) {
+    public static ModLivingEntity of(LivingEntity source) {
         return new ModLivingEntity(source);
     }
 
     @Override
-    public @NotNull UUID uuid() {
+    public UUID uuid() {
         return source.getUUID();
     }
 
     @Override
-    public @NotNull PlatformLocation location() {
+    public PlatformLocation location() {
         return ModLocation.of(source);
     }
 
     @Override
-    public @NotNull PlatformLocation eyeLocation() {
+    public PlatformLocation eyeLocation() {
         return ModLocation.ofEye(source);
     }
 }

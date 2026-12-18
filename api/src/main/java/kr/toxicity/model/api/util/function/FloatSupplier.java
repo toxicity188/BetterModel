@@ -7,7 +7,7 @@
 
 package kr.toxicity.model.api.util.function;
 
-import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Contract;
 
 /**
  * Float supplier
@@ -25,7 +25,8 @@ public interface FloatSupplier {
      * @param value val ue
      * @return supplier
      */
-    static @NotNull FloatConstantSupplier of(float value) {
+    @Contract(value = "_ -> new", pure = true)
+    static FloatConstantSupplier of(float value) {
         return new FloatConstantSupplier(value);
     }
 }

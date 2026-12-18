@@ -9,7 +9,6 @@ package kr.toxicity.model.api.tracker;
 
 import kr.toxicity.model.api.animation.AnimationIterator;
 import kr.toxicity.model.api.animation.AnimationModifier;
-import org.jetbrains.annotations.NotNull;
 
 import java.util.Map;
 import java.util.SortedSet;
@@ -36,20 +35,20 @@ public final class TrackerBuiltInAnimation {
      * @param <T>              the tracker type
      * @return the registered animation
      */
-    public static <T extends Tracker> @NotNull TrackerAnimation<T> register(@NotNull String name, @NotNull Function<TrackerAnimation.Builder<Tracker>, TrackerAnimation.Builder<T>> builderFunction) {
+    public static <T extends Tracker> TrackerAnimation<T> register(String name, Function<TrackerAnimation.Builder<Tracker>, TrackerAnimation.Builder<T>> builderFunction) {
         var animation = builderFunction.apply(TrackerAnimation.builder(name)).build();
         register(animation);
         return animation;
     }
 
-    private static void register(@NotNull TrackerAnimation<?> animation) {
+    private static void register(TrackerAnimation<?> animation) {
         synchronized (BY_NAME) {
             if (BY_NAME.put(animation.name(), animation) != null) throw new IllegalStateException("Duplicate animation name: " + animation.name());
             BY_PRIORITY.add(animation);
         }
     }
 
-    static void play(@NotNull Tracker tracker) {
+    static void play(Tracker tracker) {
         BY_PRIORITY.forEach(animation -> animation.play(tracker));
     }
 

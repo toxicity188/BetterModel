@@ -9,7 +9,6 @@ package kr.toxicity.model.api.bukkit.platform;
 
 import kr.toxicity.model.api.platform.PlatformOfflinePlayer;
 import org.bukkit.OfflinePlayer;
-import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.UUID;
@@ -20,9 +19,9 @@ import java.util.UUID;
  * @param source the source Bukkit offline player
  * @since 2.0.0
  */
-public record BukkitOfflinePlayer(@NotNull OfflinePlayer source) implements PlatformOfflinePlayer {
+public record BukkitOfflinePlayer(OfflinePlayer source) implements PlatformOfflinePlayer {
     @Override
-    public @NotNull UUID uuid() {
+    public UUID uuid() {
         return source.getUniqueId();
     }
 

@@ -7,8 +7,6 @@
 
 package kr.toxicity.model.api.platform;
 
-import org.jetbrains.annotations.NotNull;
-
 import static java.lang.Math.fma;
 import static java.lang.Math.sqrt;
 
@@ -31,7 +29,7 @@ public interface PlatformLocation extends PlatformRegionHolder {
      * @throws IllegalStateException if the location cannot resolve an associated world
      * @since 2.0.0
      */
-    @NotNull PlatformWorld world();
+    PlatformWorld world();
 
     /**
      * Returns the X coordinate.
@@ -82,7 +80,7 @@ public interface PlatformLocation extends PlatformRegionHolder {
      * @return the new location with the same rotation and world association
      * @since 2.0.0
      */
-    @NotNull PlatformLocation add(double x, double y, double z);
+    PlatformLocation add(double x, double y, double z);
 
     /**
      * Calculates the Euclidean distance from the coordinates of both locations.
@@ -91,7 +89,7 @@ public interface PlatformLocation extends PlatformRegionHolder {
      * @return the distance
      * @since 2.1.0
      */
-    default double distance(@NotNull PlatformLocation other) {
+    default double distance(PlatformLocation other) {
         return sqrt(distanceSquared(other));
     }
 
@@ -103,7 +101,7 @@ public interface PlatformLocation extends PlatformRegionHolder {
      * @return the squared distance
      * @since 2.1.0
      */
-    default double distanceSquared(@NotNull PlatformLocation other) {
+    default double distanceSquared(PlatformLocation other) {
         var x = x() - other.x();
         var y = y() - other.y();
         var z = z() - other.z();

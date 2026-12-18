@@ -9,8 +9,8 @@ package kr.toxicity.model.api.bukkit.event;
 
 import kr.toxicity.model.api.event.ModelEventApplication;
 import org.bukkit.plugin.Plugin;
+import org.jetbrains.annotations.Contract;
 import org.jetbrains.annotations.Nullable;
-import org.jetbrains.annotations.NotNull;
 
 import java.lang.ref.WeakReference;
 
@@ -26,7 +26,7 @@ import java.lang.ref.WeakReference;
  * @param pluginRef a weak reference to the plugin instance
  * @since 2.0.0
  */
-public record BukkitEventApplication(@NotNull String name, @NotNull WeakReference<Plugin> pluginRef) implements ModelEventApplication {
+public record BukkitEventApplication(String name, WeakReference<Plugin> pluginRef) implements ModelEventApplication {
 
     /**
      * Creates a new BukkitEventApplication for the given plugin.
@@ -35,7 +35,8 @@ public record BukkitEventApplication(@NotNull String name, @NotNull WeakReferenc
      * @return the event application wrapper
      * @since 2.0.0
      */
-    public static @NotNull BukkitEventApplication of(@NotNull Plugin plugin) {
+    @Contract("_ -> new")
+    public static BukkitEventApplication of(Plugin plugin) {
         return new BukkitEventApplication(plugin.getName(), new WeakReference<>(plugin));
     }
 

@@ -10,7 +10,6 @@ package kr.toxicity.model.api.animation;
 import com.google.gson.annotations.SerializedName;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
-import org.jetbrains.annotations.NotNull;
 
 import java.util.Iterator;
 
@@ -38,7 +37,7 @@ public sealed interface AnimationIterator<T extends Timed> extends Iterator<T> {
      * @return the animation type
      * @since 1.15.2
      */
-    @NotNull Type type();
+    Type type();
 
     /**
      * Defines the behavior of the animation iterator.
@@ -53,7 +52,7 @@ public sealed interface AnimationIterator<T extends Timed> extends Iterator<T> {
         @SerializedName("once")
         PLAY_ONCE {
             @Override
-            public @NotNull <T extends Timed> AnimationIterator<T> create(@NotNull TimedStorage<T> keyframes) {
+            public <T extends Timed> AnimationIterator<T> create(TimedStorage<T> keyframes) {
                 return new PlayOnce<>(keyframes);
             }
         },
@@ -64,7 +63,7 @@ public sealed interface AnimationIterator<T extends Timed> extends Iterator<T> {
         @SerializedName("loop")
         LOOP {
             @Override
-            public @NotNull <T extends Timed> AnimationIterator<T> create(@NotNull TimedStorage<T> keyframes) {
+            public <T extends Timed> AnimationIterator<T> create(TimedStorage<T> keyframes) {
                 return new Loop<>(keyframes);
             }
         },
@@ -75,7 +74,7 @@ public sealed interface AnimationIterator<T extends Timed> extends Iterator<T> {
         @SerializedName("hold")
         HOLD_ON_LAST {
             @Override
-            public @NotNull <T extends Timed> AnimationIterator<T> create(@NotNull TimedStorage<T> keyframes) {
+            public <T extends Timed> AnimationIterator<T> create(TimedStorage<T> keyframes) {
                 return new HoldOnLast<>(keyframes);
             }
         }
@@ -89,7 +88,7 @@ public sealed interface AnimationIterator<T extends Timed> extends Iterator<T> {
          * @return a new animation iterator
          * @since 1.15.2
          */
-        public abstract <T extends Timed> @NotNull AnimationIterator<T> create(@NotNull TimedStorage<T> keyframes);
+        public abstract <T extends Timed> AnimationIterator<T> create(TimedStorage<T> keyframes);
     }
 
     /**
@@ -114,12 +113,10 @@ public sealed interface AnimationIterator<T extends Timed> extends Iterator<T> {
         }
 
         @Override
-        @NotNull
         public T next() {
             return keyframe.get(index++);
         }
 
-        @NotNull
         @Override
         public Type type() {
             return Type.PLAY_ONCE;
@@ -148,13 +145,11 @@ public sealed interface AnimationIterator<T extends Timed> extends Iterator<T> {
         }
 
         @Override
-        @NotNull
         public T next() {
             if (index >= keyframe.size()) return keyframe.getLast();
             return keyframe.get(index++);
         }
 
-        @NotNull
         @Override
         public Type type() {
             return Type.HOLD_ON_LAST;
@@ -183,13 +178,11 @@ public sealed interface AnimationIterator<T extends Timed> extends Iterator<T> {
         }
 
         @Override
-        @NotNull
         public T next() {
             if (index >= keyframe.size()) index = 0;
             return keyframe.get(index++);
         }
 
-        @NotNull
         @Override
         public Type type() {
             return Type.LOOP;

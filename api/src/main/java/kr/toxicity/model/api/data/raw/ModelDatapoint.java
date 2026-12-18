@@ -11,7 +11,6 @@ import com.google.gson.JsonPrimitive;
 import kr.toxicity.model.api.animation.keyframe.KeyframeDatapoint;
 import kr.toxicity.model.api.animation.keyframe.KeyframeDatapointVector;
 import org.jetbrains.annotations.ApiStatus;
-import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.Objects;
@@ -54,7 +53,7 @@ public record ModelDatapoint(
      * @since 1.15.2
      */
     @Override
-    public @NotNull String script() {
+    public String script() {
         return Objects.requireNonNull(script);
     }
 
@@ -69,7 +68,7 @@ public record ModelDatapoint(
      * @return the coordinate datapoints
      * @since 3.7.0
      */
-    public @NotNull KeyframeDatapointVector toVector(@NotNull ModelLoadContext context) {
+    public KeyframeDatapointVector toVector(ModelLoadContext context) {
         return KeyframeDatapointVector.of(
             KeyframeDatapoint.fromJson(x, context.placeholder),
             KeyframeDatapoint.fromJson(y, context.placeholder),

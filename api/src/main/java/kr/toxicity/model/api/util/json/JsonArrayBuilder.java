@@ -10,7 +10,6 @@ package kr.toxicity.model.api.util.json;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import org.jetbrains.annotations.Contract;
-import org.jetbrains.annotations.NotNull;
 
 import java.util.Objects;
 import java.util.function.Consumer;
@@ -32,7 +31,8 @@ public final class JsonArrayBuilder {
      * Creates builder
      * @return builder
      */
-    public static @NotNull JsonArrayBuilder builder() {
+    @Contract(value = "-> new", pure = true)
+    public static JsonArrayBuilder builder() {
         return new JsonArrayBuilder();
     }
 
@@ -43,7 +43,7 @@ public final class JsonArrayBuilder {
      * @return this builder
      */
     @Contract("_ -> this")
-    public @NotNull JsonArrayBuilder jsonObject(@NotNull Consumer<JsonObjectBuilder> consumer) {
+    public JsonArrayBuilder jsonObject(Consumer<JsonObjectBuilder> consumer) {
         var builder = JsonObjectBuilder.builder();
         Objects.requireNonNull(consumer).accept(builder);
         var json = builder.build();
@@ -59,7 +59,7 @@ public final class JsonArrayBuilder {
      * @since 3.9.0
      */
     @Contract("_ -> this")
-    public @NotNull JsonArrayBuilder jsonObject(@NotNull JsonObject object) {
+    public JsonArrayBuilder jsonObject(JsonObject object) {
         if (!object.isEmpty()) array.add(object);
         return this;
     }
@@ -70,7 +70,7 @@ public final class JsonArrayBuilder {
      * @return the accumulated JSON array
      */
     @Contract(pure = true)
-    public @NotNull JsonArray build() {
+    public JsonArray build() {
         return array;
     }
 }

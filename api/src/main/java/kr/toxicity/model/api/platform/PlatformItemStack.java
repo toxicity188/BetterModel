@@ -8,7 +8,6 @@
 package kr.toxicity.model.api.platform;
 
 import org.jetbrains.annotations.Contract;
-import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -42,7 +41,7 @@ public interface PlatformItemStack {
      * @since 2.0.0
      */
     @Contract(value = "_ -> this", mutates = "this")
-    @NotNull PlatformItemStack enchant(boolean enchant);
+    PlatformItemStack enchant(boolean enchant);
 
     /**
      * Sets the resource-pack item model on this stack.
@@ -52,7 +51,7 @@ public interface PlatformItemStack {
      * @since 3.4.0
      */
     @Contract(value = "_ -> this", mutates = "this")
-    @NotNull PlatformItemStack itemModel(@Nullable PlatformNamespace namespace);
+    PlatformItemStack itemModel(@Nullable PlatformNamespace namespace);
 
     /**
      * Creates a copy of this item stack.
@@ -60,5 +59,5 @@ public interface PlatformItemStack {
      * @return the cloned item stack
      * @since 2.0.0
      */
-    @NotNull PlatformItemStack clone();
+    PlatformItemStack clone();
 }

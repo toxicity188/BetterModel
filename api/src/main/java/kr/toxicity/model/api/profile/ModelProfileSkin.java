@@ -7,23 +7,22 @@
 
 package kr.toxicity.model.api.profile;
 
-import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import java.net.URI;
 
 /**
- * Profile skin
- * @param skin skin
- * @param cape cape
- * @param slim is slim model
+ * Textures and arm geometry for a player profile.
+ * @param skin the skin URI, or {@code null} when no custom skin is available
+ * @param cape the cape URI, or {@code null} if absent
+ * @param slim whether to use slim arms
  * @param raw raw textures
  */
 public record ModelProfileSkin(
     @Nullable URI skin,
     @Nullable URI cape,
     boolean slim,
-    @NotNull String raw
+    String raw
 ) {
 
     /**

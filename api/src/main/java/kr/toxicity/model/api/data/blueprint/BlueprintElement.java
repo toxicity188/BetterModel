@@ -21,7 +21,7 @@ import kr.toxicity.model.api.pack.PackObfuscator;
 import kr.toxicity.model.api.platform.PlatformItemTransform;
 import kr.toxicity.model.api.util.MathUtil;
 import kr.toxicity.model.api.util.json.JsonObjectBuilder;
-import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.Nullable;
 import org.jetbrains.annotations.Unmodifiable;
 import org.joml.Quaternionf;
@@ -70,7 +70,7 @@ public sealed interface BlueprintElement {
          * @return the UUID
          * @since 1.15.2
          */
-        @NotNull UUID uuid();
+        UUID uuid();
 
         /**
          * Returns the name of the bone.
@@ -78,7 +78,7 @@ public sealed interface BlueprintElement {
          * @return the bone name
          * @since 1.15.2
          */
-        @NotNull BoneName name();
+        BoneName name();
 
         /**
          * Returns the origin (pivot point) of the bone.
@@ -86,7 +86,7 @@ public sealed interface BlueprintElement {
          * @return the origin
          * @since 1.15.2
          */
-        default @NotNull Float3 origin() {
+        default Float3 origin() {
             return Float3.ZERO;
         }
 
@@ -107,7 +107,7 @@ public sealed interface BlueprintElement {
      * @return the rotation, defaulting to zero
      * @since 1.15.2
      */
-    default @NotNull Float3 rotation() {
+    default Float3 rotation() {
         return Float3.ZERO;
     }
 
@@ -133,11 +133,11 @@ public sealed interface BlueprintElement {
      * @since 1.15.2
      */
     record Group(
-        @NotNull UUID uuid,
-        @NotNull BoneName name,
-        @NotNull Float3 origin,
-        @NotNull Float3 rotation,
-        @NotNull List<BlueprintElement> children,
+        UUID uuid,
+        BoneName name,
+        Float3 origin,
+        Float3 rotation,
+        List<BlueprintElement> children,
         boolean visibility
     ) implements Bone {
 
@@ -148,7 +148,6 @@ public sealed interface BlueprintElement {
          * @since 1.15.2
          */
         @Override
-        @NotNull
         public Float3 origin() {
             return origin.invertXZ();
         }
@@ -158,7 +157,8 @@ public sealed interface BlueprintElement {
          * @param context context
          * @return the JSON name
          */
-        public @NotNull String jsonName(@NotNull BlueprintLoadContext context) {
+        @ApiStatus.Internal
+        public String jsonName(BlueprintLoadContext context) {
             return context.groupJsonName(name.rawName());
         }
 
@@ -173,11 +173,11 @@ public sealed interface BlueprintElement {
          * @return generated models and dispatch tree, or null if neither textured cubes nor meshes exist
          * @since 1.15.2
          */
+        @ApiStatus.Internal
         @Nullable
-        @Unmodifiable
         public BlueprintBuildResult buildModernJson(
-            @NotNull PackObfuscator.Pair obfuscator,
-            @NotNull BlueprintLoadContext context
+            PackObfuscator.Pair obfuscator,
+            BlueprintLoadContext context
         ) {
             var scale = scale();
             var mode = context.pack().rotationMode();
@@ -206,8 +206,9 @@ public sealed interface BlueprintElement {
          * @return the generated mesh JSON, or null if no meshes are present
          * @since 3.0.0
          */
+        @ApiStatus.Internal
         public @Nullable JsonObject buildMeshItemModel(
-            @NotNull BlueprintLoadContext context
+            BlueprintLoadContext context
         ) {
             var meshes = filterIsInstance(children, Mesh.class).toList();
             if (meshes.isEmpty()) return null;
@@ -219,10 +220,10 @@ public sealed interface BlueprintElement {
             return builder.toJson();
         }
 
-        private @NotNull BlueprintVariationDispatch createVariation(
-            @NotNull PackObfuscator.Pair obfuscator,
-            @NotNull BlueprintLoadContext context,
-            @NotNull List<BaseModel> baseModels
+        private BlueprintVariationDispatch createVariation(
+            PackObfuscator.Pair obfuscator,
+            BlueprintLoadContext context,
+            List<BaseModel> baseModels
         ) {
             var indexer = context.textureIndexer();
             return BlueprintVariationDispatch.parse(
@@ -253,13 +254,13 @@ public sealed interface BlueprintElement {
             );
         }
 
-        private @NotNull BaseModel buildJson(
+        private BaseModel buildJson(
             int index,
             float scale,
-            @NotNull PackObfuscator.Pair obfuscator,
-            @NotNull BlueprintLoadContext context,
-            @NotNull BlueprintRotationMode.Model model,
-            @NotNull Set<PlatformItemTransform> displayContext
+            PackObfuscator.Pair obfuscator,
+            BlueprintLoadContext context,
+            BlueprintRotationMode.Model model,
+            Set<PlatformItemTransform> displayContext
         ) {
             var selectedTextures = model.elements().stream()
                 .flatMapToInt(element -> element.cube().faces().textures())
@@ -296,13 +297,13 @@ public sealed interface BlueprintElement {
         }
 
         private record BaseModel(
-            @NotNull String name,
-            @NotNull List<IndexedTexture> textures,
-            @NotNull Supplier<JsonElement> supplier
+            String name,
+            List<IndexedTexture> textures,
+            Supplier<JsonElement> supplier
         ) {
         }
 
-        private record IndexedTexture(int index, @NotNull BlueprintTexture texture) {
+        private record IndexedTexture(int index, BlueprintTexture texture) {
         }
 
         /**
@@ -344,9 +345,9 @@ public sealed interface BlueprintElement {
      * @since 1.15.2
      */
     record Locator(
-        @NotNull UUID uuid,
-        @NotNull BoneName name,
-        @NotNull Float3 origin
+        UUID uuid,
+        BoneName name,
+        Float3 origin
     ) implements Bone {
         /**
          * Returns the origin with inverted X and Z axes.
@@ -355,7 +356,6 @@ public sealed interface BlueprintElement {
          * @since 1.15.2
          */
         @Override
-        @NotNull
         public Float3 origin() {
             return origin.invertXZ();
         }
@@ -368,7 +368,7 @@ public sealed interface BlueprintElement {
      * @since 1.15.2
      */
     record Camera(
-        @NotNull UUID uuid
+        UUID uuid
     ) implements BlueprintElement {
     }
 
@@ -382,10 +382,10 @@ public sealed interface BlueprintElement {
      * @since 1.15.2
      */
     record NullObject(
-        @NotNull UUID uuid,
-        @NotNull BoneName name,
+        UUID uuid,
+        BoneName name,
         @Nullable BoneIKChainConfig config,
-        @NotNull Float3 origin
+        Float3 origin
     ) implements Bone {
         /**
          * Returns the origin with inverted X and Z axes.
@@ -394,7 +394,6 @@ public sealed interface BlueprintElement {
          * @since 1.15.2
          */
         @Override
-        @NotNull
         public Float3 origin() {
             return origin.invertXZ();
         }
@@ -414,32 +413,33 @@ public sealed interface BlueprintElement {
      * @param visibility whether the cube is visible
      * @since 1.15.2
      */
+    @ApiStatus.Internal
     record Cube(
-        @NotNull String name,
-        @NotNull Float3 from,
-        @NotNull Float3 to,
+        String name,
+        Float3 from,
+        Float3 to,
         float inflate,
-        @NotNull Float3 rotation,
-        @NotNull Float3 origin,
-        @NotNull BlueprintFace faces,
+        Float3 rotation,
+        Float3 origin,
+        BlueprintFace faces,
         @Nullable Integer lightEmission,
         boolean visibility
     ) implements BlueprintElement {
 
-        private static @NotNull Float3 centralize(@NotNull Float3 target, @NotNull Float3 groupOrigin, float scale) {
+        private static Float3 centralize(Float3 target, Float3 groupOrigin, float scale) {
             return target.minus(groupOrigin).div(scale);
         }
 
-        private static @NotNull Float3 translatedOrigin(@NotNull Float3 origin, @NotNull Quaternionf inverseIdentifier) {
+        private static Float3 translatedOrigin(Float3 origin, Quaternionf inverseIdentifier) {
             return origin.rotate(inverseIdentifier).minus(origin).plus(Float3.CENTER);
         }
 
-        private @NotNull Stream<JsonObject> buildJson(
-            @NotNull BlueprintLoadContext context,
+        private Stream<JsonObject> buildJson(
+            BlueprintLoadContext context,
             float scale,
-            @NotNull Float3 groupOrigin,
+            Float3 groupOrigin,
             @Nullable Quaternionf inverseIdentifier,
-            @NotNull Float3 relativeRotation,
+            Float3 relativeRotation,
             boolean forceGlow
         ) {
             var centerOrigin = centralize(origin(), groupOrigin, scale);
@@ -484,7 +484,7 @@ public sealed interface BlueprintElement {
          * @return the maximum length
          * @since 1.15.2
          */
-        public float max(@NotNull Float3 origin) {
+        public float max(Float3 origin) {
             var f = from().minus(origin);
             var t = to().minus(origin);
             var max = 0F;
@@ -507,10 +507,11 @@ public sealed interface BlueprintElement {
      * @param visibility whether the mesh is visible
      * @since 3.0.0
      */
+    @ApiStatus.Internal
     record Mesh(
-        @NotNull Float3 origin,
-        @NotNull Float3 rotation,
-        @NotNull List<Face> faces,
+        Float3 origin,
+        Float3 rotation,
+        List<Face> faces,
         boolean visibility
     ) implements BlueprintElement {
 
@@ -521,9 +522,8 @@ public sealed interface BlueprintElement {
          * @return an unmodifiable list of mesh shapes
          * @since 3.0.0
          */
-        @NotNull
         @Unmodifiable
-        public List<MeshShape> toShape(@NotNull Float3 parentOrigin) {
+        public List<MeshShape> toShape(Float3 parentOrigin) {
             var deltaOrigin = origin().minus(parentOrigin).toVector();
             var pointRotation = rotation().toQuaternionXYZ();
             return faces.stream()
@@ -551,7 +551,7 @@ public sealed interface BlueprintElement {
          * @param texture the index of the texture used by this face
          * @since 3.0.0
          */
-        public record Face(@NotNull List<Point> points, int texture) {}
+        public record Face(List<Point> points, int texture) {}
 
         /**
          * Represents a single point (vertex) in a mesh face.
@@ -560,7 +560,7 @@ public sealed interface BlueprintElement {
          * @param uv the 2D UV coordinates for texture mapping
          * @since 3.0.0
          */
-        public record Point(@NotNull Float3 vertices, @NotNull Float2 uv) {}
+        public record Point(Float3 vertices, Float2 uv) {}
     }
 
     /**
@@ -572,9 +572,9 @@ public sealed interface BlueprintElement {
      * @since 3.6.0
      */
     record BoundingBox(
-        @NotNull UUID uuid,
-        @NotNull BoneName name,
-        @NotNull ModelBoundingBox hitbox
+        UUID uuid,
+        BoneName name,
+        ModelBoundingBox hitbox
     ) implements Bone {
     }
 }

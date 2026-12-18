@@ -8,7 +8,6 @@
 package kr.toxicity.model.api.event;
 
 import kr.toxicity.model.api.BetterModelPlatform;
-import org.jetbrains.annotations.NotNull;
 
 /**
  * Triggered when the BetterModel platform finishes reloading.
@@ -20,6 +19,6 @@ import org.jetbrains.annotations.NotNull;
  * @since 2.0.0
  */
 public record PluginEndReloadEvent(
-    @NotNull BetterModelPlatform.ReloadResult result
+    BetterModelPlatform.ReloadResult result
 ) implements ModelEvent {
 }

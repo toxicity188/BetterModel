@@ -9,7 +9,6 @@ package kr.toxicity.model.api.manager;
 
 import kr.toxicity.model.api.nms.PlayerChannelHandler;
 import kr.toxicity.model.api.platform.PlatformPlayer;
-import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.UUID;
@@ -31,7 +30,7 @@ public interface PlayerManager extends Manager {
      * @return the channel handler, or null if not found
      * @since 1.15.2
      */
-    @Nullable PlayerChannelHandler player(@NotNull UUID uuid);
+    @Nullable PlayerChannelHandler player(UUID uuid);
 
     /**
      * Gets or creates the channel handler for a player.
@@ -43,5 +42,5 @@ public interface PlayerManager extends Manager {
      * @return the channel handler
      * @since 1.15.2
      */
-    @NotNull PlayerChannelHandler player(@NotNull PlatformPlayer player);
+    PlayerChannelHandler player(PlatformPlayer player);
 }

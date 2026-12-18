@@ -11,7 +11,6 @@ import kr.toxicity.model.api.nms.Profiled;
 import kr.toxicity.model.api.player.PlayerLimb;
 import kr.toxicity.model.api.profile.ModelProfile;
 import kr.toxicity.model.api.util.TransformedItemStack;
-import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -23,7 +22,7 @@ public interface SkinData {
      * Gets model skin
      * @return skin
      */
-    @NotNull ModelProfile profile();
+    ModelProfile profile();
 
     /**
      * Returns one item with the skin and all applicable equipment, or air for a hidden part.
@@ -36,5 +35,5 @@ public interface SkinData {
      * @return the joint item
      * @since 3.9.0
      */
-    @NotNull TransformedItemStack item(@NotNull PlayerLimb limb, @Nullable Profiled player);
+    TransformedItemStack item(PlayerLimb limb, @Nullable Profiled player);
 }

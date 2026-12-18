@@ -14,7 +14,6 @@ import it.unimi.dsi.fastutil.objects.Object2IntMap;
 import it.unimi.dsi.fastutil.objects.Object2IntMaps;
 import it.unimi.dsi.fastutil.objects.Object2IntOpenHashMap;
 import lombok.RequiredArgsConstructor;
-import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import org.jetbrains.annotations.Unmodifiable;
 import org.jetbrains.annotations.UnmodifiableView;
@@ -32,7 +31,7 @@ import static kr.toxicity.model.api.util.CollectionUtil.associate;
  * @param indexMap texture groups keyed by namespace
  * @since 3.9.0
  */
-public record TextureIndexer(@NotNull @Unmodifiable Map<String, Index> indexMap) {
+public record TextureIndexer(@Unmodifiable Map<String, Index> indexMap) {
 
     /**
      * Indexes groups and paths in encounter order, skipping the default namespace.
@@ -43,7 +42,7 @@ public record TextureIndexer(@NotNull @Unmodifiable Map<String, Index> indexMap)
      * @return index for the model
      * @since 3.9.0
      */
-    public static <T> @NotNull TextureIndexer of(@NotNull Collection<T> collection, @NotNull Function<T, TextureIdentifier> function) {
+    public static <T> TextureIndexer of(Collection<T> collection, Function<T, TextureIdentifier> function) {
         var map = new HashMap<String, IndexBuilder>();
         var index = new AtomicInteger();
         for (T t : collection) {
@@ -64,7 +63,7 @@ public record TextureIndexer(@NotNull @Unmodifiable Map<String, Index> indexMap)
      * @return group index, or {@code null} for an unknown group
      * @since 3.9.0
      */
-    public @Nullable Index index(@NotNull String namespace) {
+    public @Nullable Index index(String namespace) {
         return indexMap.get(namespace);
     }
 
@@ -84,7 +83,7 @@ public record TextureIndexer(@NotNull @Unmodifiable Map<String, Index> indexMap)
      * @return independent, mutable selection
      * @since 3.9.0
      */
-    public @NotNull TextureModelData newModelData() {
+    public TextureModelData newModelData() {
         return new TextureModelData(
             maxIndexes(),
             (identifier, list) -> {
@@ -101,10 +100,10 @@ public record TextureIndexer(@NotNull @Unmodifiable Map<String, Index> indexMap)
     /**
      * Collects group sizes in map iteration order.
      *
-     * @return exclusive upper bounds for texture indexes
+     * @return an unmodifiable snapshot of the exclusive upper bounds for texture indexes
      * @since 3.9.0
      */
-    public @NotNull @UnmodifiableView IntList maxIndexes() {
+    public @Unmodifiable IntList maxIndexes() {
         var list = new IntArrayList(size());
         for (Index value : indexMap.values()) {
             list.add(value.size());
@@ -119,7 +118,7 @@ public record TextureIndexer(@NotNull @Unmodifiable Map<String, Index> indexMap)
      * @return selection vectors, or an empty collection when no groups exist
      * @since 3.9.0
      */
-    public @NotNull Collection<IntList> cartesian() {
+    public Collection<IntList> cartesian() {
         if (indexMap.isEmpty()) return Collections.emptyList();
         var size = indexMap.size();
         var max = new int[size];
@@ -143,15 +142,15 @@ public record TextureIndexer(@NotNull @Unmodifiable Map<String, Index> indexMap)
     @RequiredArgsConstructor
     private static final class IndexBuilder {
         final int sequence;
-        @NotNull final Object2IntMap<String> indexer = new Object2IntOpenHashMap<>();
+        final Object2IntMap<String> indexer = new Object2IntOpenHashMap<>();
 
         private int counter;
 
-        void add(@NotNull String path) {
+        void add(String path) {
             indexer.put(path, counter++);
         }
 
-        @NotNull Index build() {
+        Index build() {
             indexer.defaultReturnValue(-1);
             return new Index(sequence, Object2IntMaps.unmodifiable(indexer));
         }
@@ -166,7 +165,7 @@ public record TextureIndexer(@NotNull @Unmodifiable Map<String, Index> indexMap)
      */
     public record Index(
         int sequence,
-        @NotNull @UnmodifiableView Object2IntMap<String> indexer
+        @UnmodifiableView Object2IntMap<String> indexer
     ) {
         /**
          * Looks up a texture path.
@@ -175,7 +174,7 @@ public record TextureIndexer(@NotNull @Unmodifiable Map<String, Index> indexMap)
          * @return mapped value, or the mapping's default return value for an absent path
          * @since 3.9.0
          */
-        public int value(@NotNull String path) {
+        public int value(String path) {
             return indexer.getInt(path);
         }
 

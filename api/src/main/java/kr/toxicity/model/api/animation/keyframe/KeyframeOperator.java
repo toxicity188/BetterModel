@@ -7,7 +7,6 @@
 
 package kr.toxicity.model.api.animation.keyframe;
 
-import org.jetbrains.annotations.NotNull;
 import org.joml.Vector3f;
 
 /**
@@ -51,5 +50,5 @@ public interface KeyframeOperator {
      * @throws RuntimeException if the destination operation fails
      * @since 3.7.0
      */
-    @NotNull Vector3f operate(float x, float y, float z, @NotNull Vector3f dest);
+    Vector3f operate(float x, float y, float z, Vector3f dest);
 }

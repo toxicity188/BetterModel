@@ -14,7 +14,6 @@ import kr.toxicity.model.api.tracker.EntityTracker;
 import lombok.Getter;
 import lombok.Setter;
 import org.jetbrains.annotations.ApiStatus;
-import org.jetbrains.annotations.NotNull;
 
 /**
  * Triggered when an entity mounts a model's hitbox.
@@ -44,7 +43,7 @@ public final class MountModelEvent implements CancellableEvent {
      * @since 2.0.0
      */
     @ApiStatus.Internal
-    public MountModelEvent(@NotNull EntityTracker tracker, @NotNull RenderedBone bone, @NotNull HitBox hitBox, @NotNull PlatformEntity entity) {
+    public MountModelEvent(EntityTracker tracker, RenderedBone bone, HitBox hitBox, PlatformEntity entity) {
         this.tracker = tracker;
         this.bone = bone;
         this.hitBox = hitBox;
@@ -57,7 +56,7 @@ public final class MountModelEvent implements CancellableEvent {
      * @return the entity tracker
      * @since 2.0.0
      */
-    public @NotNull EntityTracker tracker() {
+    public EntityTracker tracker() {
         return tracker;
     }
 
@@ -67,7 +66,7 @@ public final class MountModelEvent implements CancellableEvent {
      * @return the rendered bone
      * @since 2.0.0
      */
-    public @NotNull RenderedBone bone() {
+    public RenderedBone bone() {
         return bone;
     }
 
@@ -77,7 +76,7 @@ public final class MountModelEvent implements CancellableEvent {
      * @return the hitbox
      * @since 2.0.0
      */
-    public @NotNull HitBox hitbox() {
+    public HitBox hitbox() {
         return hitBox;
     }
 

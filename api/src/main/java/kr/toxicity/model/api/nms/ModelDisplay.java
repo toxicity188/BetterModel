@@ -13,7 +13,6 @@ import kr.toxicity.model.api.platform.PlatformItemStack;
 import kr.toxicity.model.api.platform.PlatformItemTransform;
 import kr.toxicity.model.api.platform.PlatformLocation;
 import kr.toxicity.model.api.tracker.ModelRotation;
-import org.jetbrains.annotations.NotNull;
 
 /**
  * Represents an item display entity used for rendering model parts.
@@ -49,7 +48,7 @@ public interface ModelDisplay extends Identifiable {
      * @param bundler the packet bundler to use
      * @since 1.15.2
      */
-    void rotate(@NotNull ModelRotation rotation, @NotNull PacketBundler bundler);
+    void rotate(ModelRotation rotation, PacketBundler bundler);
 
     /**
      * Synchronizes the potion effect (glowing, etc.) from the base entity to this display.
@@ -57,7 +56,7 @@ public interface ModelDisplay extends Identifiable {
      * @param entity the source entity
      * @since 2.2.0
      */
-    void syncPotionEffect(@NotNull BaseEntity entity);
+    void syncPotionEffect(BaseEntity entity);
 
     /**
      * Synchronizes this display's position with a location.
@@ -65,7 +64,7 @@ public interface ModelDisplay extends Identifiable {
      * @param location the target location
      * @since 1.15.2
      */
-    void syncPosition(@NotNull PlatformLocation location);
+    void syncPosition(PlatformLocation location);
 
     /**
      * Sets the duration for position/rotation interpolation.
@@ -81,7 +80,7 @@ public interface ModelDisplay extends Identifiable {
      * @param transform the transform type
      * @since 1.15.2
      */
-    void display(@NotNull PlatformItemTransform transform);
+    void display(PlatformItemTransform transform);
 
     /**
      * Spawns this display using the provided packet bundler.
@@ -89,7 +88,7 @@ public interface ModelDisplay extends Identifiable {
      * @param bundler the packet bundler
      * @since 1.15.2
      */
-    default void spawn(@NotNull PacketBundler bundler) {
+    default void spawn(PacketBundler bundler) {
         spawn(!invisible(), bundler);
     }
 
@@ -99,7 +98,7 @@ public interface ModelDisplay extends Identifiable {
      * @param bundler the packet bundler
      * @since 1.15.2
      */
-    default void spawnWithEntityData(@NotNull PacketBundler bundler) {
+    default void spawnWithEntityData(PacketBundler bundler) {
         var visible = !invisible();
         spawn(visible, bundler);
         sendEntityData(visible, bundler);
@@ -112,7 +111,7 @@ public interface ModelDisplay extends Identifiable {
      * @param bundler the packet bundler
      * @since 1.15.2
      */
-    void spawn(boolean showItem, @NotNull PacketBundler bundler);
+    void spawn(boolean showItem, PacketBundler bundler);
 
     /**
      * Removes this display.
@@ -120,7 +119,7 @@ public interface ModelDisplay extends Identifiable {
      * @param bundler the packet bundler
      * @since 1.15.2
      */
-    void remove(@NotNull PacketBundler bundler);
+    void remove(PacketBundler bundler);
 
     /**
      * Teleports this display to a new location.
@@ -129,7 +128,7 @@ public interface ModelDisplay extends Identifiable {
      * @param bundler the packet bundler
      * @since 1.15.2
      */
-    void teleport(@NotNull PlatformLocation location, @NotNull PacketBundler bundler);
+    void teleport(PlatformLocation location, PacketBundler bundler);
 
     /**
      * Sets the item stack to be displayed.
@@ -137,7 +136,7 @@ public interface ModelDisplay extends Identifiable {
      * @param itemStack the item stack
      * @since 1.15.2
      */
-    void item(@NotNull PlatformItemStack itemStack);
+    void item(PlatformItemStack itemStack);
 
     /**
      * Creates a transformer for animating this display.
@@ -145,7 +144,7 @@ public interface ModelDisplay extends Identifiable {
      * @return the display transformer
      * @since 1.15.2
      */
-    @NotNull DisplayTransformer createTransformer();
+    DisplayTransformer createTransformer();
 
     /**
      * Sends updated entity data if it has changed.
@@ -153,7 +152,7 @@ public interface ModelDisplay extends Identifiable {
      * @param bundler the packet bundler
      * @since 1.15.2
      */
-    void sendDirtyEntityData(@NotNull PacketBundler bundler);
+    void sendDirtyEntityData(PacketBundler bundler);
 
     /**
      * Sends entity data, optionally showing the item.
@@ -162,7 +161,7 @@ public interface ModelDisplay extends Identifiable {
      * @param bundler the packet bundler
      * @since 1.15.2
      */
-    void sendEntityData(boolean showItem, @NotNull PacketBundler bundler);
+    void sendEntityData(boolean showItem, PacketBundler bundler);
 
     /**
      * Sets the brightness override for the display.
@@ -196,7 +195,7 @@ public interface ModelDisplay extends Identifiable {
      * @param bundler the packet bundler
      * @since 1.15.2
      */
-    void sendPosition(@NotNull BaseEntity adapter, @NotNull PacketBundler bundler);
+    void sendPosition(BaseEntity adapter, PacketBundler bundler);
 
     /**
      * Toggles the glowing effect.
@@ -220,5 +219,5 @@ public interface ModelDisplay extends Identifiable {
      * @param billboard the billboard type
      * @since 1.15.2
      */
-    void billboard(@NotNull PlatformBillboard billboard);
+    void billboard(PlatformBillboard billboard);
 }

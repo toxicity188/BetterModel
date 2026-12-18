@@ -10,7 +10,9 @@ package kr.toxicity.model.api.data;
 import com.google.gson.JsonParseException;
 import kr.toxicity.model.api.data.raw.ModelData;
 import kr.toxicity.model.api.data.raw.ModelLoadResult;
-import org.jetbrains.annotations.NotNull;
+import kr.toxicity.model.api.exception.ModelParseException;
+import kr.toxicity.model.api.exception.ModelReadException;
+import kr.toxicity.model.api.exception.UnsupportedModelElementException;
 
 import java.io.IOException;
 import java.io.InputStreamReader;
@@ -41,9 +43,9 @@ public interface ModelImporter {
             result.assertSupported();
             return result.loadBlueprint(asset.name());
         } catch (IOException e) {
-            throw new RuntimeException("Unable to load this asset: " + asset, e);
+            throw new ModelReadException("Unable to load this asset: " + asset, e);
         } catch (JsonParseException e) {
-            throw new RuntimeException("Unable to parse this json asset: " + asset, e);
+            throw new ModelParseException("Unable to parse this json asset: " + asset, e);
         }
     };
 
@@ -53,8 +55,10 @@ public interface ModelImporter {
      *
      * @param asset the source asset
      * @return the processed blueprint and loading errors
-     * @throws RuntimeException if reading or parsing the asset fails
+     * @throws ModelReadException if the built-in importer cannot read the asset
+     * @throws ModelParseException if the built-in importer cannot parse the JSON
+     * @throws UnsupportedModelElementException if the built-in importer finds an unsupported element
      * @since 3.7.0
      */
-    @NotNull ModelLoadResult load(@NotNull ModelAsset asset);
+    ModelLoadResult load(ModelAsset asset);
 }

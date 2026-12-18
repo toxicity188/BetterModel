@@ -13,7 +13,7 @@ import kr.toxicity.model.api.BetterModel;
 import kr.toxicity.model.api.nms.NMSVersion;
 import lombok.AccessLevel;
 import lombok.NoArgsConstructor;
-import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Contract;
 import org.jetbrains.annotations.Nullable;
 
 import java.nio.charset.StandardCharsets;
@@ -33,7 +33,7 @@ import java.util.Objects;
  * @since 1.15.2
  */
 public record PackMeta(
-    @NotNull Pack pack,
+    Pack pack,
     @Nullable Overlay overlays
 ) {
 
@@ -73,7 +73,8 @@ public record PackMeta(
      * @return a new builder instance
      * @since 1.15.2
      */
-    public static @NotNull Builder builder() {
+    @Contract("-> new")
+    public static Builder builder() {
         return new Builder();
     }
 
@@ -83,7 +84,7 @@ public record PackMeta(
      * @return the JSON representation
      * @since 1.15.2
      */
-    public @NotNull JsonElement toJson() {
+    public JsonElement toJson() {
         return GSON.toJsonTree(this);
     }
 
@@ -93,7 +94,7 @@ public record PackMeta(
      * @return the pack resource containing the JSON data
      * @since 1.15.2
      */
-    public @NotNull PackResource toResource() {
+    public PackResource toResource() {
         var json = GSON.toJson(this);
         return PackResource.of(PATH, 2L * json.length(), () -> json.getBytes(StandardCharsets.UTF_8));
     }
@@ -110,10 +111,10 @@ public record PackMeta(
      */
     public record Pack(
         @SerializedName("pack_format") int packFormat,
-        @SerializedName("description") @NotNull String description,
-        @SerializedName("supported_formats") @NotNull VersionRange supportedFormats,
-        @SerializedName("min_format") @NotNull PackVersion minFormat, //>=1.21.9
-        @SerializedName("max_format") @NotNull PackVersion maxFormat
+        @SerializedName("description") String description,
+        @SerializedName("supported_formats") VersionRange supportedFormats,
+        @SerializedName("min_format") PackVersion minFormat, //>=1.21.9
+        @SerializedName("max_format") PackVersion maxFormat
     ) {
     }
 
@@ -144,7 +145,7 @@ public record PackMeta(
          * @return the JSON representation (primitive int or array)
          * @since 1.15.2
          */
-        public @NotNull JsonElement toJson() {
+        public JsonElement toJson() {
             if (minor <= 0) {
                 return new JsonPrimitive(major);
             } else {
@@ -175,10 +176,10 @@ public record PackMeta(
      * @since 1.15.2
      */
     public record OverlayEntry(
-        @NotNull VersionRange formats, //Removed in 1.21.9
-        @NotNull String directory,
-        @SerializedName("min_format") @NotNull PackVersion minFormat, //>=1.21.9
-        @SerializedName("max_format") @NotNull PackVersion maxFormat
+        VersionRange formats, //Removed in 1.21.9
+        String directory,
+        @SerializedName("min_format") PackVersion minFormat, //>=1.21.9
+        @SerializedName("max_format") PackVersion maxFormat
     ) {
         /**
          * Creates an overlay entry with a format range and directory.
@@ -188,8 +189,8 @@ public record PackMeta(
          * @since 1.15.2
          */
         public OverlayEntry(
-            @NotNull VersionRange formats, //Removed in 1.21.9
-            @NotNull String directory
+            VersionRange formats, //Removed in 1.21.9
+            String directory
         ) {
             this(
                 formats,
@@ -228,7 +229,7 @@ public record PackMeta(
          * @return the JSON representation (primitive int or array)
          * @since 1.15.2
          */
-        public @NotNull JsonElement toJson() {
+        public JsonElement toJson() {
             if (minInclusive == maxInclusive) return new JsonPrimitive(minInclusive);
             var arr = new JsonArray(2);
             arr.add(minInclusive);
@@ -261,7 +262,8 @@ public record PackMeta(
          * @return this builder
          * @since 1.15.2
          */
-        public @NotNull Builder description(@NotNull String description) {
+        @Contract(value = "_ -> this", mutates = "this")
+        public Builder description(String description) {
             this.description = Objects.requireNonNull(description, "description");
             return this;
         }
@@ -273,7 +275,8 @@ public record PackMeta(
          * @return this builder
          * @since 1.15.2
          */
-        public @NotNull Builder format(int format) {
+        @Contract(value = "_ -> this", mutates = "this")
+        public Builder format(int format) {
             this.format = format;
             return this;
         }
@@ -285,7 +288,8 @@ public record PackMeta(
          * @return this builder
          * @since 1.15.2
          */
-        public @NotNull Builder overlayEntry(@NotNull OverlayEntry overlayEntry) {
+        @Contract(value = "_ -> this", mutates = "this")
+        public Builder overlayEntry(OverlayEntry overlayEntry) {
             entries.add(overlayEntry);
             return this;
         }
@@ -297,7 +301,8 @@ public record PackMeta(
          * @return this builder
          * @since 1.15.2
          */
-        public @NotNull Builder supportedFormats(@NotNull VersionRange range) {
+        @Contract(value = "_ -> this", mutates = "this")
+        public Builder supportedFormats(VersionRange range) {
             supportedFormats = Objects.requireNonNull(range);
             return this;
         }
@@ -309,7 +314,8 @@ public record PackMeta(
          * @return this builder
          * @since 1.15.2
          */
-        public @NotNull Builder minFormat(@NotNull PackVersion version) {
+        @Contract(value = "_ -> this", mutates = "this")
+        public Builder minFormat(PackVersion version) {
             minFormat = Objects.requireNonNull(version);
             return this;
         }
@@ -321,7 +327,8 @@ public record PackMeta(
          * @return this builder
          * @since 1.15.2
          */
-        public @NotNull Builder maxFormat(@NotNull PackVersion version) {
+        @Contract(value = "_ -> this", mutates = "this")
+        public Builder maxFormat(PackVersion version) {
             maxFormat = Objects.requireNonNull(version);
             return this;
         }
@@ -332,7 +339,8 @@ public record PackMeta(
          * @return the created pack meta
          * @since 1.15.2
          */
-        public @NotNull PackMeta build() {
+        @Contract("-> new")
+        public PackMeta build() {
             return new PackMeta(
                 new Pack(
                     format,

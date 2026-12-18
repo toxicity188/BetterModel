@@ -8,7 +8,6 @@
 package kr.toxicity.model.api.data.raw;
 
 import kr.toxicity.model.api.data.blueprint.ModelBlueprint;
-import org.jetbrains.annotations.NotNull;
 
 import java.util.List;
 
@@ -23,5 +22,5 @@ import java.util.List;
  * @param errors a list of error or warning messages generated during loading (retained by reference)
  * @since 1.15.2
  */
-public record ModelLoadResult(@NotNull ModelBlueprint blueprint, @NotNull List<String> errors) {
+public record ModelLoadResult(ModelBlueprint blueprint, List<String> errors) {
 }

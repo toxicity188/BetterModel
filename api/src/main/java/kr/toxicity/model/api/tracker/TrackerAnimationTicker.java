@@ -14,7 +14,6 @@ import kr.toxicity.model.api.data.renderer.RenderPipeline;
 import kr.toxicity.model.api.nms.AnimationBundler;
 import kr.toxicity.model.api.nms.PlayerChannelHandler;
 import lombok.RequiredArgsConstructor;
-import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.*;
@@ -57,8 +56,8 @@ final class TrackerAnimationTicker {
      * @since 3.7.0
      */
     TrackerAnimationTicker(
-        @NotNull RenderPipeline pipeline,
-        @NotNull KeyframeRuntimeContext context
+        RenderPipeline pipeline,
+        KeyframeRuntimeContext context
     ) {
         this.pipeline = Objects.requireNonNull(pipeline, "pipeline");
         this.context = context;
@@ -100,17 +99,17 @@ final class TrackerAnimationTicker {
         sendPerPlayerAnimation();
     }
 
-    void forceUpdateToIfNeeded(@NotNull PlayerChannelHandler channel) {
+    void forceUpdateToIfNeeded(PlayerChannelHandler channel) {
         if (hasPendingAnimation(channel.uuid())) return;
         forceUpdateTo(channel);
     }
 
-    void forceUpdateTo(@NotNull PlayerChannelHandler channel) {
+    void forceUpdateTo(PlayerChannelHandler channel) {
         var uuid = channel.uuid();
         forceUpdateTo(perPlayerAnimationCache.containsKey(uuid) ? uuid : null, channel);
     }
 
-    private void forceUpdateTo(@Nullable UUID uuid, @NotNull PlayerChannelHandler channel) {
+    private void forceUpdateTo(@Nullable UUID uuid, PlayerChannelHandler channel) {
         var bundler = pipeline.createBundler();
         pipeline.forEach(bone -> bone.forceTransformation(uuid, bundler));
         bundler.send(channel);
@@ -132,7 +131,7 @@ final class TrackerAnimationTicker {
         pendingPlayerAnimation.values().forEach(PerPlayerCache::send);
     }
 
-    boolean hasPendingAnimation(@NotNull UUID uuid) {
+    boolean hasPendingAnimation(UUID uuid) {
         return perPlayerAnimationCache.containsKey(uuid) ? pendingPlayerAnimation.containsKey(uuid) : pendingAnimation;
     }
 
@@ -146,7 +145,7 @@ final class TrackerAnimationTicker {
      * @param startConsumer the callback invoked when the per-player animation starts
      * @since 3.7.0
      */
-    void countAdd(@NotNull UUID uuid, @NotNull Consumer<PlayerChannelHandler> startConsumer) {
+    void countAdd(UUID uuid, Consumer<PlayerChannelHandler> startConsumer) {
         perPlayerAnimationCache
             .computeIfAbsent(uuid, PerPlayerCache::new)
             .add(startConsumer);
@@ -163,7 +162,7 @@ final class TrackerAnimationTicker {
      * @param endConsumer the callback invoked when the per-player animation ends
      * @since 3.7.0
      */
-    void countRemove(@NotNull UUID uuid, @NotNull Consumer<PlayerChannelHandler> endConsumer) {
+    void countRemove(UUID uuid, Consumer<PlayerChannelHandler> endConsumer) {
         var get = perPlayerAnimationCache.get(uuid);
         if (get != null) get.remove(endConsumer);
     }
@@ -178,11 +177,11 @@ final class TrackerAnimationTicker {
         private final AtomicInteger counter = new AtomicInteger();
         private AnimationBundler bundler = pipeline.createAnimationBundler();
 
-        private @NotNull Optional<PlayerChannelHandler> channel() {
+        private Optional<PlayerChannelHandler> channel() {
             return Optional.ofNullable(pipeline.channel(uuid));
         }
 
-        public void add(@NotNull Consumer<PlayerChannelHandler> consumer) {
+        public void add(Consumer<PlayerChannelHandler> consumer) {
             if (counter.getAndIncrement() == 0) {
                 channel().ifPresent(consumer);
             }
@@ -192,7 +191,7 @@ final class TrackerAnimationTicker {
             return pipeline.tick(uuid);
         }
 
-        public void remove(@NotNull Consumer<PlayerChannelHandler> consumer) {
+        public void remove(Consumer<PlayerChannelHandler> consumer) {
             if (counter.decrementAndGet() == 0) {
                 perPlayerAnimationCache.remove(uuid);
                 channel().ifPresent(channel -> {

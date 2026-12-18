@@ -8,7 +8,6 @@
 package kr.toxicity.model.api.event;
 
 import kr.toxicity.model.api.armor.EquipmentSlot;
-import org.jetbrains.annotations.NotNull;
 
 import java.util.List;
 import java.util.Map;
@@ -46,7 +45,7 @@ public interface ArmorAssetsEvent extends ModelEvent {
      * @param overwrite allow replacing matching paths including built-in and local files
      * @since 3.9.0
      */
-    void vanilla(@NotNull Map<String, byte[]> files, boolean overwrite);
+    void vanilla(Map<String, byte[]> files, boolean overwrite);
 
     /**
      * Adds a self-contained armor BBModel with embedded textures.
@@ -56,7 +55,7 @@ public interface ArmorAssetsEvent extends ModelEvent {
      * @param overwrite replace an earlier external BBModel with this ID
      * @since 3.9.0
      */
-    void equipment(@NotNull String asset, byte @NotNull [] model, boolean overwrite);
+    void equipment(String asset, byte[] model, boolean overwrite);
 
     /**
      * Adds a texture variant to an existing asset and slot.
@@ -69,7 +68,7 @@ public interface ArmorAssetsEvent extends ModelEvent {
      * @param overwrite replace an earlier external variant for this binding
      * @since 3.9.0
      */
-    void texture(@NotNull String asset, @NotNull EquipmentSlot slot, @NotNull String variant, int binding, byte @NotNull [] png, boolean overwrite);
+    void texture(String asset, EquipmentSlot slot, String variant, int binding, byte[] png, boolean overwrite);
 
     /**
      * Adds a trim pattern to an existing asset and slot.
@@ -82,7 +81,7 @@ public interface ArmorAssetsEvent extends ModelEvent {
      * @param overwrite replace an earlier external pattern for this binding
      * @since 3.9.0
      */
-    void trimTexture(@NotNull String asset, @NotNull EquipmentSlot slot, @NotNull String pattern, int binding, byte @NotNull [] png, boolean overwrite);
+    void trimTexture(String asset, EquipmentSlot slot, String pattern, int binding, byte[] png, boolean overwrite);
 
     /**
      * Adds an eight-shade trim material.
@@ -92,5 +91,5 @@ public interface ArmorAssetsEvent extends ModelEvent {
      * @param overwrite replace an earlier external material with this ID
      * @since 3.9.0
      */
-    void trimPalette(@NotNull String material, @NotNull List<Integer> colors, boolean overwrite);
+    void trimPalette(String material, List<Integer> colors, boolean overwrite);
 }

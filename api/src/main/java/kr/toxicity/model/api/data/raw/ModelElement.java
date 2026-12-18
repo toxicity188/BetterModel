@@ -17,7 +17,6 @@ import kr.toxicity.model.api.data.blueprint.BlueprintElement;
 import kr.toxicity.model.api.data.blueprint.BlueprintFace;
 import kr.toxicity.model.api.data.blueprint.ModelBoundingBox;
 import org.jetbrains.annotations.ApiStatus;
-import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.*;
@@ -89,7 +88,7 @@ public sealed interface ModelElement {
      * @return the UUID string
      * @since 1.15.2
      */
-    @NotNull String uuid();
+    String uuid();
 
     /**
      * Returns the type identifier of this element (e.g., "cube", "locator").
@@ -97,7 +96,7 @@ public sealed interface ModelElement {
      * @return the type string
      * @since 1.15.2
      */
-    @NotNull String type();
+    String type();
 
     /**
      * Converts this raw element into a processed {@link BlueprintElement}.
@@ -105,7 +104,7 @@ public sealed interface ModelElement {
      * @return the blueprint element
      * @since 1.15.2
      */
-    @NotNull BlueprintElement toBlueprint();
+    BlueprintElement toBlueprint();
 
     /**
      * Checks if this element type is supported by the engine.
@@ -126,12 +125,12 @@ public sealed interface ModelElement {
      * @since 1.15.2
      */
     record Locator(
-        @NotNull String name,
-        @NotNull String uuid,
+        String name,
+        String uuid,
         @Nullable Float3 position
     ) implements ModelElement {
         @Override
-        public @NotNull String type() {
+        public String type() {
             return LOCATOR;
         }
         /**
@@ -141,12 +140,12 @@ public sealed interface ModelElement {
          * @since 1.15.2
          */
         @Override
-        public @NotNull Float3 position() {
+        public Float3 position() {
             return position != null ? position : Float3.ZERO;
         }
 
         @Override
-        public @NotNull BlueprintElement toBlueprint() {
+        public BlueprintElement toBlueprint() {
             return new BlueprintElement.Locator(
                 UUID.fromString(uuid),
                 BoneName.of(name()),
@@ -162,15 +161,15 @@ public sealed interface ModelElement {
      * @since 1.15.2
      */
     record Camera(
-        @NotNull String uuid
+        String uuid
     ) implements ModelElement {
         @Override
-        public @NotNull String type() {
+        public String type() {
             return CAMERA;
         }
 
         @Override
-        public @NotNull BlueprintElement toBlueprint() {
+        public BlueprintElement toBlueprint() {
             return new BlueprintElement.Camera(
                 UUID.fromString(uuid)
             );
@@ -190,8 +189,8 @@ public sealed interface ModelElement {
      * @since 1.15.2
      */
     record NullObject(
-        @NotNull String name,
-        @NotNull String uuid,
+        String name,
+        String uuid,
         @Nullable @SerializedName("ik_target") String ikTarget,
         @Nullable @SerializedName("ik_source") String ikSource,
         @Nullable @SerializedName("ik_pole") String ikPole,
@@ -199,7 +198,7 @@ public sealed interface ModelElement {
         @Nullable Float3 position
     ) implements ModelElement {
         @Override
-        public @NotNull String type() {
+        public String type() {
             return NULL_OBJECT;
         }
 
@@ -210,12 +209,12 @@ public sealed interface ModelElement {
          * @since 1.15.2
          */
         @Override
-        public @NotNull Float3 position() {
+        public Float3 position() {
             return position != null ? position : Float3.ZERO;
         }
 
         @Override
-        public @NotNull BlueprintElement toBlueprint() {
+        public BlueprintElement toBlueprint() {
             return new BlueprintElement.NullObject(
                 UUID.fromString(uuid),
                 BoneName.of(name()),
@@ -246,10 +245,10 @@ public sealed interface ModelElement {
      * @param type the unsupported type string
      * @since 1.15.2
      */
-    record Unsupported(@NotNull String type) implements ModelElement {
+    record Unsupported(String type) implements ModelElement {
 
         @Override
-        public @NotNull String uuid() {
+        public String uuid() {
             throw new UnsupportedOperationException(type());
         }
 
@@ -259,7 +258,7 @@ public sealed interface ModelElement {
         }
 
         @Override
-        public @NotNull BlueprintElement toBlueprint() {
+        public BlueprintElement toBlueprint() {
             throw new UnsupportedOperationException(type());
         }
     }
@@ -280,20 +279,20 @@ public sealed interface ModelElement {
      * @since 1.15.2
      */
     record Cube(
-        @NotNull String name,
-        @NotNull String uuid,
+        String name,
+        String uuid,
         @Nullable Float3 from,
         @Nullable Float3 to,
         float inflate,
         @Nullable Float3 rotation,
-        @NotNull Float3 origin,
+        Float3 origin,
         @Nullable ModelFace faces,
         @SerializedName("light_emission") int lightEmission,
         @SerializedName("visibility") @Nullable Boolean _visibility
     ) implements ModelElement {
 
         @Override
-        public @NotNull String type() {
+        public String type() {
             return CUBE;
         }
 
@@ -304,7 +303,7 @@ public sealed interface ModelElement {
          * @since 1.15.2
          */
         @Override
-        public @NotNull Float3 from() {
+        public Float3 from() {
             return from != null ? from : Float3.ZERO;
         }
 
@@ -315,7 +314,7 @@ public sealed interface ModelElement {
          * @since 1.15.2
          */
         @Override
-        public @NotNull Float3 to() {
+        public Float3 to() {
             return to != null ? to : Float3.ZERO;
         }
 
@@ -336,7 +335,7 @@ public sealed interface ModelElement {
          * @since 1.15.2
          */
         @Override
-        public @NotNull Float3 rotation() {
+        public Float3 rotation() {
             return rotation != null ? rotation : Float3.ZERO;
         }
 
@@ -352,7 +351,7 @@ public sealed interface ModelElement {
         }
 
         @Override
-        public @NotNull BlueprintElement toBlueprint() {
+        public BlueprintElement toBlueprint() {
             return new BlueprintElement.Cube(
                 name(),
                 from(),
@@ -379,11 +378,11 @@ public sealed interface ModelElement {
      * @since 3.0.0
      */
     record Mesh(
-        @NotNull String uuid,
+        String uuid,
         @Nullable Float3 origin,
         @Nullable Float3 rotation,
-        @NotNull Map<String, Float3> vertices,
-        @NotNull Map<String, Face> faces,
+        Map<String, Float3> vertices,
+        Map<String, Face> faces,
         @SerializedName("visibility") @Nullable Boolean _visibility
     ) implements ModelElement {
         /**
@@ -393,7 +392,7 @@ public sealed interface ModelElement {
          * @since 3.0.0
          */
         @Override
-        public @NotNull Float3 origin() {
+        public Float3 origin() {
             return origin != null ? origin : Float3.ZERO;
         }
 
@@ -404,7 +403,7 @@ public sealed interface ModelElement {
          * @since 3.0.0
          */
         @Override
-        public @NotNull Float3 rotation() {
+        public Float3 rotation() {
             return rotation != null ? rotation : Float3.ZERO;
         }
 
@@ -415,7 +414,7 @@ public sealed interface ModelElement {
          * @since 3.0.0
          */
         @Override
-        public @NotNull String type() {
+        public String type() {
             return MESH;
         }
 
@@ -429,7 +428,7 @@ public sealed interface ModelElement {
         }
 
         @Override
-        public @NotNull BlueprintElement toBlueprint() {
+        public BlueprintElement toBlueprint() {
             return new BlueprintElement.Mesh(
                 origin(),
                 rotation(),
@@ -457,7 +456,7 @@ public sealed interface ModelElement {
          * @param texture the index of the texture used by this face
          * @since 3.0.0
          */
-        public record Face(@NotNull Map<String, Float2> uv, @NotNull Set<String> vertices, int texture) {}
+        public record Face(Map<String, Float2> uv, Set<String> vertices, int texture) {}
     }
 
     /**
@@ -470,19 +469,19 @@ public sealed interface ModelElement {
      * @since 3.6.0
      */
     record BoundingBox(
-        @NotNull String name,
-        @NotNull String uuid,
+        String name,
+        String uuid,
         @Nullable Float3 from,
         @Nullable Float3 to
     ) implements ModelElement {
 
         @Override
-        public @NotNull String type() {
+        public String type() {
             return BOUNDING_BOX;
         }
 
         @Override
-        public @NotNull BlueprintElement toBlueprint() {
+        public BlueprintElement toBlueprint() {
             return new BlueprintElement.BoundingBox(
                 UUID.fromString(uuid()),
                 BoneName.of(name()),
@@ -497,7 +496,7 @@ public sealed interface ModelElement {
          * @since 3.6.0
          */
         @Override
-        public @NotNull Float3 from() {
+        public Float3 from() {
             return from != null ? from : Float3.ZERO;
         }
 
@@ -508,7 +507,7 @@ public sealed interface ModelElement {
          * @since 3.6.0
          */
         @Override
-        public @NotNull Float3 to() {
+        public Float3 to() {
             return to != null ? to : Float3.ZERO;
         }
 

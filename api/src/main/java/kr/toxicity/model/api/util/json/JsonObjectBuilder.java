@@ -9,8 +9,7 @@ package kr.toxicity.model.api.util.json;
 
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
-import org.jetbrains.annotations.ApiStatus;
-import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Contract;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.Map;
@@ -20,7 +19,6 @@ import java.util.function.Consumer;
 /**
  * JSON object builder
  */
-@ApiStatus.Internal
 public final class JsonObjectBuilder {
     private final JsonObject object = new JsonObject();
 
@@ -34,7 +32,8 @@ public final class JsonObjectBuilder {
      * Creates builder
      * @return builder
      */
-    public static @NotNull JsonObjectBuilder builder() {
+    @Contract(value = "-> new", pure = true)
+    public static JsonObjectBuilder builder() {
         return new JsonObjectBuilder();
     }
 
@@ -42,7 +41,8 @@ public final class JsonObjectBuilder {
      * Builds JSON object
      * @return build
      */
-    public @NotNull JsonObject build() {
+    @Contract(pure = true)
+    public JsonObject build() {
         return object;
     }
 
@@ -52,7 +52,8 @@ public final class JsonObjectBuilder {
      * @param consumer builder
      * @return self
      */
-    public @NotNull JsonObjectBuilder jsonObject(@NotNull String name, @NotNull Consumer<JsonObjectBuilder> consumer) {
+    @Contract("_, _ -> this")
+    public JsonObjectBuilder jsonObject(String name, Consumer<JsonObjectBuilder> consumer) {
         var builder = builder();
         Objects.requireNonNull(consumer).accept(builder);
         if (builder.object.isEmpty()) return this;
@@ -66,7 +67,8 @@ public final class JsonObjectBuilder {
      * @param jsonObject object
      * @return self
      */
-    public @NotNull JsonObjectBuilder jsonObject(@NotNull String name, @Nullable JsonObject jsonObject) {
+    @Contract("_, _ -> this")
+    public JsonObjectBuilder jsonObject(String name, @Nullable JsonObject jsonObject) {
         if (jsonObject != null) object.add(name, jsonObject);
         return this;
     }
@@ -77,7 +79,8 @@ public final class JsonObjectBuilder {
      * @param array array
      * @return self
      */
-    public @NotNull JsonObjectBuilder jsonArray(@NotNull String name, @Nullable JsonArray array) {
+    @Contract("_, _ -> this")
+    public JsonObjectBuilder jsonArray(String name, @Nullable JsonArray array) {
         if (array != null) object.add(name, array);
         return this;
     }
@@ -88,7 +91,8 @@ public final class JsonObjectBuilder {
      * @param consumer consumer
      * @return self
      */
-    public @NotNull JsonObjectBuilder jsonArray(@NotNull String name, @NotNull Consumer<JsonArrayBuilder> consumer) {
+    @Contract("_, _ -> this")
+    public JsonObjectBuilder jsonArray(String name, Consumer<JsonArrayBuilder> consumer) {
         var builder = JsonArrayBuilder.builder();
         Objects.requireNonNull(consumer).accept(builder);
         var json = builder.build();
@@ -102,7 +106,8 @@ public final class JsonObjectBuilder {
      * @param property property
      * @return self
      */
-    public @NotNull JsonObjectBuilder property(@NotNull String name, @NotNull String property) {
+    @Contract("_, _ -> this")
+    public JsonObjectBuilder property(String name, String property) {
         object.addProperty(name, property);
         return this;
     }
@@ -113,7 +118,8 @@ public final class JsonObjectBuilder {
      * @param property property
      * @return self
      */
-    public @NotNull JsonObjectBuilder property(@NotNull String name, @NotNull Boolean property) {
+    @Contract("_, _ -> this")
+    public JsonObjectBuilder property(String name, Boolean property) {
         object.addProperty(name, property);
         return this;
     }
@@ -124,7 +130,8 @@ public final class JsonObjectBuilder {
      * @param property property
      * @return self
      */
-    public @NotNull JsonObjectBuilder property(@NotNull String name, @Nullable Number property) {
+    @Contract("_, _ -> this")
+    public JsonObjectBuilder property(String name, @Nullable Number property) {
         if (property != null) object.addProperty(name, property);
         return this;
     }
@@ -134,7 +141,8 @@ public final class JsonObjectBuilder {
      * @param entries entries
      * @return self
      */
-    public @NotNull JsonObjectBuilder stringProperties(@NotNull Iterable<Map.Entry<String, String>> entries) {
+    @Contract("_ -> this")
+    public JsonObjectBuilder stringProperties(Iterable<Map.Entry<String, String>> entries) {
         for (var entry : entries) {
             property(entry.getKey(), entry.getValue());
         }
@@ -146,7 +154,8 @@ public final class JsonObjectBuilder {
      * @param entries entries
      * @return self
      */
-    public @NotNull JsonObjectBuilder booleanProperties(@NotNull Iterable<Map.Entry<String, Boolean>> entries) {
+    @Contract("_ -> this")
+    public JsonObjectBuilder booleanProperties(Iterable<Map.Entry<String, Boolean>> entries) {
         for (var entry : entries) {
             property(entry.getKey(), entry.getValue());
         }
@@ -158,7 +167,8 @@ public final class JsonObjectBuilder {
      * @param entries entries
      * @return self
      */
-    public @NotNull JsonObjectBuilder numberProperties(@NotNull Iterable<Map.Entry<String, Number>> entries) {
+    @Contract("_ -> this")
+    public JsonObjectBuilder numberProperties(Iterable<Map.Entry<String, Number>> entries) {
         for (var entry : entries) {
             property(entry.getKey(), entry.getValue());
         }

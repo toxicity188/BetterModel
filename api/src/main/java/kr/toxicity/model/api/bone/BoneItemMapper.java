@@ -12,7 +12,7 @@ import kr.toxicity.model.api.entity.BaseEntity;
 import kr.toxicity.model.api.platform.PlatformItemTransform;
 import kr.toxicity.model.api.platform.PlatformPlayer;
 import kr.toxicity.model.api.util.TransformedItemStack;
-import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.function.BiFunction;
 import java.util.function.Function;
@@ -23,44 +23,42 @@ import java.util.function.Function;
 public interface BoneItemMapper extends BiFunction<BoneRenderContext, TransformedItemStack, TransformedItemStack> {
 
     @Override
-    @NotNull TransformedItemStack apply(@NotNull BoneRenderContext context, @NotNull TransformedItemStack transformedItemStack);
+    TransformedItemStack apply(BoneRenderContext context, TransformedItemStack transformedItemStack);
 
     /**
      * Empty
      */
     BoneItemMapper EMPTY = new BoneItemMapper() {
-        @NotNull
         @Override
         public PlatformItemTransform transform() {
             return PlatformItemTransform.FIXED;
         }
 
         @Override
-        @NotNull
-        public TransformedItemStack apply(@NotNull BoneRenderContext context, @NotNull TransformedItemStack transformedItemStack) {
+        public TransformedItemStack apply(BoneRenderContext context, TransformedItemStack transformedItemStack) {
             return transformedItemStack;
         }
     };
 
     /**
-     * Mapped if a render source is player
-     * @param transform transformation
-     * @param mapper mapper
-     * @return bone item mapper
+     * Maps the item for a player and keeps the original item for other render sources.
+     *
+     * @param transform the display transform
+     * @param mapper returns the replacement item, or {@code null} to display air
+     * @return a mapper that always produces an item
      */
-    static @NotNull BoneItemMapper player(@NotNull PlatformItemTransform transform, @NotNull Function<PlatformPlayer, TransformedItemStack> mapper) {
+    static BoneItemMapper player(PlatformItemTransform transform, Function<PlatformPlayer, @Nullable TransformedItemStack> mapper) {
         return new BoneItemMapper() {
 
             private static final TransformedItemStack AIR = TransformedItemStack.empty();
 
-            @NotNull
             @Override
             public PlatformItemTransform transform() {
                 return transform;
             }
 
             @Override
-            public @NotNull TransformedItemStack apply(@NotNull BoneRenderContext context, @NotNull TransformedItemStack transformedItemStack) {
+            public TransformedItemStack apply(BoneRenderContext context, TransformedItemStack transformedItemStack) {
                 if (context.source() instanceof RenderSource.Player player) {
                     var get = mapper.apply(player.entity().platform());
                     return get == null ? AIR : get;
@@ -71,24 +69,24 @@ public interface BoneItemMapper extends BiFunction<BoneRenderContext, Transforme
     }
 
     /**
-     * Mapped if a render source is entity
-     * @param transform transformation
-     * @param mapper mapper
-     * @return bone item mapper
+     * Maps the item for an entity and keeps the original item for other render sources.
+     *
+     * @param transform the display transform
+     * @param mapper returns the replacement item, or {@code null} to display air
+     * @return a mapper that always produces an item
      */
-    static @NotNull BoneItemMapper entity(@NotNull PlatformItemTransform transform, @NotNull Function<BaseEntity, TransformedItemStack> mapper) {
+    static BoneItemMapper entity(PlatformItemTransform transform, Function<BaseEntity, @Nullable TransformedItemStack> mapper) {
         return new BoneItemMapper() {
 
             private static final TransformedItemStack AIR = TransformedItemStack.empty();
 
-            @NotNull
             @Override
             public PlatformItemTransform transform() {
                 return transform;
             }
 
             @Override
-            public @NotNull TransformedItemStack apply(@NotNull BoneRenderContext context, @NotNull TransformedItemStack transformedItemStack) {
+            public TransformedItemStack apply(BoneRenderContext context, TransformedItemStack transformedItemStack) {
                 if (context.source() instanceof RenderSource.Entity entity) {
                     var get = mapper.apply(entity.entity());
                     return get == null ? AIR : get;
@@ -110,5 +108,5 @@ public interface BoneItemMapper extends BiFunction<BoneRenderContext, Transforme
      * Gets item display transformation
      * @return transformation
      */
-    @NotNull PlatformItemTransform transform();
+    PlatformItemTransform transform();
 }

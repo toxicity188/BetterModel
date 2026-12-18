@@ -13,13 +13,13 @@ package kr.toxicity.model.api.scheduler;
 public interface ModelTask {
 
     /**
-     * Checks this task is canceled
-     * @return whether to cancel
+     * Checks whether cancellation has been requested.
+     * @return {@code true} if the task was cancelled
      */
     boolean isCancelled();
 
     /**
-     * Cancels this task
+     * Requests cancellation of future executions.
      */
     void cancel();
 }

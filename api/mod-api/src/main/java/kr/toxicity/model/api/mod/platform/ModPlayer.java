@@ -12,7 +12,6 @@ import kr.toxicity.model.api.platform.PlatformPlayer;
 import net.minecraft.server.network.ServerPlayerConnection;
 import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.Contract;
-import org.jetbrains.annotations.NotNull;
 
 import java.util.UUID;
 
@@ -22,7 +21,7 @@ import java.util.UUID;
  * @param source the source NMS player connection
  * @since 2.0.0
  */
-public record ModPlayer(@NotNull ServerPlayerConnection source) implements PlatformPlayer {
+public record ModPlayer(ServerPlayerConnection source) implements PlatformPlayer {
     /**
      * Wraps the connection of a server player. Prefer {@link #of} when adapting platform objects.
      */
@@ -38,27 +37,27 @@ public record ModPlayer(@NotNull ServerPlayerConnection source) implements Platf
      * @since 2.0.0
      */
     @Contract(value = "_ -> new", pure = true)
-    public static @NotNull ModPlayer of(@NotNull ServerPlayerConnection source) {
+    public static ModPlayer of(ServerPlayerConnection source) {
         return new ModPlayer(source);
     }
 
     @Override
-    public @NotNull UUID uuid() {
+    public UUID uuid() {
         return source.getPlayer().getUUID();
     }
 
     @Override
-    public @NotNull PlatformLocation location() {
+    public PlatformLocation location() {
         return ModLocation.of(source.getPlayer());
     }
 
     @Override
-    public @NotNull PlatformLocation eyeLocation() {
+    public PlatformLocation eyeLocation() {
         return ModLocation.ofEye(source.getPlayer());
     }
 
     @Override
-    public @NotNull String name() {
+    public String name() {
         return source.getPlayer().getPlainTextName();
     }
 }

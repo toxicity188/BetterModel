@@ -13,7 +13,6 @@ import kr.toxicity.model.api.util.InterpolationUtil;
 import kr.toxicity.model.api.util.MathUtil;
 import lombok.RequiredArgsConstructor;
 import org.jetbrains.annotations.ApiStatus;
-import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
@@ -43,7 +42,7 @@ public final class BoneIKSolver {
      * @param config ik chain config
      * @param locator locator bone
      */
-    public void addLocator(@NotNull BoneIKChainConfig config, @NotNull RenderedBone locator) {
+    public void addLocator(BoneIKChainConfig config, RenderedBone locator) {
         var target = boneMap.get(config.ikTarget());
         if (target == null) return;
         var ikSource = config.ikSource();
@@ -61,7 +60,7 @@ public final class BoneIKSolver {
      *
      * @param context the keyframe runtime context
      */
-    public void solve(@NotNull KeyframeRuntimeContext context) {
+    public void solve(KeyframeRuntimeContext context) {
         solve(context, null);
     }
 
@@ -71,7 +70,7 @@ public final class BoneIKSolver {
      * @param context the keyframe runtime context
      * @param uuid the viewer UUID, or {@code null} for the shared state
      */
-    public void solve(@NotNull KeyframeRuntimeContext context, @Nullable UUID uuid) {
+    public void solve(KeyframeRuntimeContext context, @Nullable UUID uuid) {
         if (locators.isEmpty()) return;
         locators.object2ObjectEntrySet().fastForEach(entry -> {
             var locator = entry.getKey();
@@ -90,31 +89,31 @@ public final class BoneIKSolver {
         });
     }
 
-    private record IKChain(@Nullable RenderedBone pole, @NotNull RenderedBone[] bones, boolean lockIkTargetRotation, @NotNull IKCache cache) {
+    private record IKChain(@Nullable RenderedBone pole, RenderedBone[] bones, boolean lockIkTargetRotation, IKCache cache) {
 
-        private IKChain(@Nullable RenderedBone pole, @NotNull RenderedBone[] bones, boolean lockIkTargetRotation) {
+        private IKChain(@Nullable RenderedBone pole, RenderedBone[] bones, boolean lockIkTargetRotation) {
             this(pole, bones, lockIkTargetRotation, new IKCache(bones.length));
         }
 
-        private @Nullable Vector3f pole(@NotNull KeyframeRuntimeContext context, @Nullable UUID uuid) {
+        private @Nullable Vector3f pole(KeyframeRuntimeContext context, @Nullable UUID uuid) {
             return pole != null ? pole.state(uuid).after(context).position().get(cache.pole)
                 .add(pole.rootPosition())
                 .sub(rootPosition()): null;
         }
 
-        private @NotNull RenderedBone first() {
+        private RenderedBone first() {
             return bones[0];
         }
 
-        private @NotNull Vector3f rootPosition() {
+        private Vector3f rootPosition() {
             return first().rootPosition();
         }
 
-        private @NotNull Quaternionf invertedFirstRotation(@NotNull KeyframeRuntimeContext context, @Nullable UUID uuid) {
+        private Quaternionf invertedFirstRotation(KeyframeRuntimeContext context, @Nullable UUID uuid) {
             return first().state(uuid).after(context).rotation().invert(cache.rotation);
         }
 
-        private @NotNull BoneMovement[] movements(@NotNull KeyframeRuntimeContext context, @Nullable UUID uuid) {
+        private BoneMovement[] movements(KeyframeRuntimeContext context, @Nullable UUID uuid) {
             var movements = cache.movements;
             for (int i = 0; i < bones.length; i++) {
                 movements[i] = bones[i].state(uuid).after(context);
@@ -124,11 +123,11 @@ public final class BoneIKSolver {
     }
 
     private record IKCache(
-        @NotNull BoneMovement[] movements,
+        BoneMovement[] movements,
         float[] lengths,
-        @NotNull Vector3f destination,
-        @NotNull Vector3f pole,
-        @NotNull Quaternionf rotation
+        Vector3f destination,
+        Vector3f pole,
+        Quaternionf rotation
     ) {
         private IKCache(int length) {
             this(new BoneMovement[length], new float[length - 1], new Vector3f(), new Vector3f(), new Quaternionf());
@@ -136,12 +135,12 @@ public final class BoneIKSolver {
     }
 
     private record FabrikCache(
-        @NotNull Vector3f position,
-        @NotNull Quaternionf rotation,
-        @NotNull Vector3f chain,
-        @NotNull Vector3f blend,
-        @NotNull Vector3f destination,
-        @NotNull Vector3f temp
+        Vector3f position,
+        Quaternionf rotation,
+        Vector3f chain,
+        Vector3f blend,
+        Vector3f destination,
+        Vector3f temp
     ) {
         private FabrikCache() {
             this(
@@ -157,12 +156,12 @@ public final class BoneIKSolver {
 
     private static void fabrik(
         @Nullable Vector3f pole,
-        @NotNull BoneMovement[] bones,
-        @NotNull Quaternionf firstRot,
+        BoneMovement[] bones,
+        Quaternionf firstRot,
         float[] lengths,
-        @NotNull Vector3f target,
+        Vector3f target,
         boolean lockIkTargetRotation,
-        @NotNull FabrikCache cache
+        FabrikCache cache
     ) {
         var first = bones[0].position();
         var last = bones[bones.length - 1].position();
@@ -218,7 +217,7 @@ public final class BoneIKSolver {
         cache.rotation.mul(lastRot, lastRot);
     }
 
-    private static void pole(@NotNull Vector3f polePosition, @NotNull BoneMovement[] bones, @NotNull FabrikCache cache) {
+    private static void pole(Vector3f polePosition, BoneMovement[] bones, FabrikCache cache) {
         var rootPos = bones[0].position();
         var endPos = bones[bones.length - 1].position();
 
@@ -245,7 +244,7 @@ public final class BoneIKSolver {
         }
     }
 
-    private static @NotNull Vector3f projectOntoPlane(@NotNull Vector3f root, @NotNull Vector3f target, @NotNull Vector3f chain, @NotNull Vector3f dest) {
+    private static Vector3f projectOntoPlane(Vector3f root, Vector3f target, Vector3f chain, Vector3f dest) {
         var dx = target.x - root.x;
         var dy = target.y - root.y;
         var dz = target.z - root.z;

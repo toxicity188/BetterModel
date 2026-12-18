@@ -25,7 +25,6 @@ import kr.toxicity.model.api.script.BlueprintScript;
 import kr.toxicity.model.api.script.TimeScript;
 import kr.toxicity.model.api.util.InterpolationUtil;
 import org.jetbrains.annotations.ApiStatus;
-import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.*;
@@ -50,10 +49,10 @@ import static kr.toxicity.model.api.util.CollectionUtil.associate;
  */
 @ApiStatus.Internal
 public record ModelAnimation(
-    @NotNull String name,
+    String name,
     @Nullable AnimationIterator.Type loop,
     boolean override,
-    @NotNull String uuid,
+    String uuid,
     @SerializedName("length") float second,
     @Nullable @SerializedName("blend_weight") JsonPrimitive blendWeight,
     @Nullable Map<String, ModelAnimator> animators
@@ -70,8 +69,8 @@ public record ModelAnimation(
      * @since 3.7.0
      */
     public record AnimationContext(
-        @NotNull ModelLoadContext model,
-        @NotNull KeyframeDatapoint blendWeight
+        ModelLoadContext model,
+        KeyframeDatapoint blendWeight
     ) {}
 
     /**
@@ -87,9 +86,9 @@ public record ModelAnimation(
      * @return the blueprint animation
      * @since 1.15.2
      */
-    public @NotNull BlueprintAnimation toBlueprint(
-        @NotNull ModelLoadContext context,
-        @NotNull List<BlueprintElement> elements
+    public BlueprintAnimation toBlueprint(
+        ModelLoadContext context,
+        List<BlueprintElement> elements
     ) {
         var ctx = new AnimationContext(context, KeyframeDatapoint.fromJson(blendWeight(), KeyframeDatapoint.ONE, context.placeholder));
         var lengthTicks = InterpolationUtil.secondsToTicks(second);
@@ -127,9 +126,9 @@ public record ModelAnimation(
      * @param lengthTicks the animation end tick
      * @return the effect script with its original duration metadata
      */
-    private @NotNull BlueprintScript toScript(
-        @NotNull ModelAnimator animator,
-        @NotNull ModelPlaceholder placeholder,
+    private BlueprintScript toScript(
+        ModelAnimator animator,
+        ModelPlaceholder placeholder,
         int lengthTicks
     ) {
         var scripts = new Int2ObjectAVLTreeMap<List<AnimationScript>>();
@@ -168,7 +167,7 @@ public record ModelAnimation(
      * @since 1.15.2
      */
     @Override
-    public @NotNull AnimationIterator.Type loop() {
+    public AnimationIterator.Type loop() {
         return loop != null ? loop : AnimationIterator.Type.PLAY_ONCE;
     }
 
@@ -179,13 +178,11 @@ public record ModelAnimation(
      * @since 1.15.2
      */
     @Override
-    @NotNull
     public Map<String, ModelAnimator> animators() {
         return animators != null ? animators : Collections.emptyMap();
     }
 
-    @NotNull
-    private BlueprintAnimator.AnimatorData buildAnimationData(@NotNull AnimationContext context, @NotNull ModelAnimator animator) {
+    private BlueprintAnimator.AnimatorData buildAnimationData(AnimationContext context, ModelAnimator animator) {
         var position = new ArrayList<KeyframePoint>();
         var rotation = new ArrayList<KeyframePoint>();
         var scale = new ArrayList<KeyframePoint>();

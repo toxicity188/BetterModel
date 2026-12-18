@@ -11,7 +11,6 @@ import kr.toxicity.model.api.armor.ArmorItem;
 import kr.toxicity.model.api.armor.ArmorItemProvider;
 import kr.toxicity.model.api.profile.ModelProfile;
 import kr.toxicity.model.api.skin.SkinData;
-import org.jetbrains.annotations.NotNull;
 
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
@@ -43,7 +42,7 @@ public interface SkinManager extends Manager {
      * @return an idempotent removal handle for this call only, inactive if the provider was disabled
      * @since 3.9.0
      */
-    @NotNull ArmorItemProvider.Registration addArmorProvider(@NotNull ArmorItemProvider provider);
+    ArmorItemProvider.Registration addArmorProvider(ArmorItemProvider provider);
 
     /**
      * Expires the player's cached slot answers before the next item mapping.
@@ -56,7 +55,7 @@ public interface SkinManager extends Manager {
      * @param player player UUID
      * @since 3.9.0
      */
-    void invalidateArmor(@NotNull UUID player);
+    void invalidateArmor(UUID player);
 
     /**
      * Returns the fallback skin data used when a skin cannot be resolved.
@@ -64,7 +63,7 @@ public interface SkinManager extends Manager {
      * @return the fallback skin data
      * @since 1.15.2
      */
-    @NotNull SkinData fallback();
+    SkinData fallback();
 
     /**
      * Asynchronously completes an uncompleted model profile to retrieve its skin data.
@@ -73,7 +72,7 @@ public interface SkinManager extends Manager {
      * @return a future that completes with the skin data
      * @since 1.15.2
      */
-    @NotNull CompletableFuture<? extends SkinData> complete(@NotNull ModelProfile.Uncompleted profile);
+    CompletableFuture<? extends SkinData> complete(ModelProfile.Uncompleted profile);
 
     /**
      * Removes a specific profile from the skin cache.
@@ -81,5 +80,5 @@ public interface SkinManager extends Manager {
      * @param profile the profile to remove
      * @since 1.15.2
      */
-    void removeCache(@NotNull ModelProfile profile);
+    void removeCache(ModelProfile profile);
 }

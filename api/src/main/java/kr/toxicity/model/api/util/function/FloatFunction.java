@@ -7,9 +7,7 @@
 
 package kr.toxicity.model.api.util.function;
 
-import it.unimi.dsi.fastutil.ints.Int2ReferenceOpenHashMap;
-import kr.toxicity.model.api.util.MathUtil;
-import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Contract;
 
 import java.util.Objects;
 import java.util.function.Function;
@@ -26,7 +24,7 @@ public interface FloatFunction<T> {
      * @param value float value
      * @return applied value
      */
-    @NotNull T apply(float value);
+    T apply(float value);
 
     /**
      * Creates constant function by given value
@@ -34,7 +32,8 @@ public interface FloatFunction<T> {
      * @return constant function
      * @param <T> type
      */
-    static <T> @NotNull FloatConstantFunction<T> of(@NotNull T t) {
+    @Contract(value = "_ -> new", pure = true)
+    static <T> FloatConstantFunction<T> of(T t) {
         return new FloatConstantFunction<>(Objects.requireNonNull(t));
     }
 
@@ -44,16 +43,7 @@ public interface FloatFunction<T> {
      * @return mapped function
      * @param <R> return type
      */
-    default <R> @NotNull FloatFunction<R> map(@NotNull Function<T, R> mapper) {
+    default <R> FloatFunction<R> map(Function<T, R> mapper) {
         return f -> mapper.apply(apply(f));
-    }
-
-    /**
-     * Memoize this function
-     * @return memoized function
-     */
-    default @NotNull FloatFunction<T> memoize() {
-        var map = new Int2ReferenceOpenHashMap<T>();
-        return f -> map.computeIfAbsent(MathUtil.similarHashCode(f), _ -> apply(f));
     }
 }

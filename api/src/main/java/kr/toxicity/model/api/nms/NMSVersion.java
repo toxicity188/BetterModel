@@ -9,7 +9,6 @@ package kr.toxicity.model.api.nms;
 
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
-import org.jetbrains.annotations.NotNull;
 
 /**
  * Enumerates supported Minecraft server versions and their associated metadata.
@@ -74,7 +73,7 @@ public enum NMSVersion {
      * @return the first version enum
      * @since 1.15.2
      */
-    public static @NotNull NMSVersion first() {
+    public static NMSVersion first() {
         return values()[0];
     }
 
@@ -84,7 +83,7 @@ public enum NMSVersion {
      * @return the last version enum
      * @since 1.15.2
      */
-    public static @NotNull NMSVersion latest() {
+    public static NMSVersion latest() {
         var entries = values();
         return entries[entries.length - 1];
     }

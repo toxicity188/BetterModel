@@ -10,7 +10,7 @@ package kr.toxicity.model.api.data.blueprint;
 import com.google.gson.JsonObject;
 import kr.toxicity.model.api.data.Float4;
 import kr.toxicity.model.api.data.raw.ModelResolution;
-import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
@@ -25,9 +25,10 @@ import java.util.function.Function;
  * @param texture the resolved index of the texture referenced by this face
  * @since 3.7.0
  */
+@ApiStatus.Internal
 public record BlueprintUV(
-    @NotNull String faceId,
-    @NotNull Float4 uv,
+    String faceId,
+    Float4 uv,
     int rotation,
     int texture
 ) {
@@ -73,7 +74,7 @@ public record BlueprintUV(
      * @return the serialized JSON representation of this face, or {@code null} if the UV is invalid
      * @since 3.7.0
      */
-    public @Nullable JsonObject toJson(@NotNull ModelResolution resolution) {
+    public @Nullable JsonObject toJson(ModelResolution resolution) {
         var div = uv.div(resolution);
         if (!div.isValid()) return null;
         var object = new JsonObject();
@@ -94,7 +95,7 @@ public record BlueprintUV(
      *         or {@code null} if all mappings are omitted or invalid
      * @since 3.7.0
      */
-    public static @Nullable JsonObject toJson(@NotNull List<BlueprintUV> uvs, @NotNull Function<BlueprintUV, ModelResolution> function) {
+    public static @Nullable JsonObject toJson(List<BlueprintUV> uvs, Function<BlueprintUV, ModelResolution> function) {
         var object = new JsonObject();
         for (BlueprintUV uv : uvs) {
             var json = uv.toJson(function.apply(uv));

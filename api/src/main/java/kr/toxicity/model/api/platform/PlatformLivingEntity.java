@@ -7,8 +7,6 @@
 
 package kr.toxicity.model.api.platform;
 
-import org.jetbrains.annotations.NotNull;
-
 /**
  * Represents a living entity in the underlying platform.
  * <p>
@@ -26,5 +24,5 @@ public interface PlatformLivingEntity extends PlatformEntity {
      * @return the eye location
      * @since 2.0.0
      */
-    @NotNull PlatformLocation eyeLocation();
+    PlatformLocation eyeLocation();
 }

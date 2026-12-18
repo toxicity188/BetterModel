@@ -17,7 +17,6 @@ import kr.toxicity.model.api.platform.PlatformPlayer;
 import kr.toxicity.model.api.tracker.EntityTrackerRegistry;
 import kr.toxicity.model.api.util.TransformedItemStack;
 import net.kyori.adventure.text.Component;
-import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Vector3f;
 
@@ -34,7 +33,7 @@ public interface BaseEntity extends Identifiable {
      * @param entity platform entity
      * @return base entity
      */
-    static @NotNull BaseEntity of(@NotNull PlatformEntity entity) {
+    static BaseEntity of(PlatformEntity entity) {
         if (entity instanceof PlatformPlayer player) {
             var channel = BetterModel.platform().manager(PlayerManager.class).player(player.uuid());
             return channel != null ? channel.base() : BetterModel.nms().adapt(player);
@@ -47,14 +46,14 @@ public interface BaseEntity extends Identifiable {
      * @since 2.0.0
      * @return The platform entity.
      */
-    @NotNull PlatformEntity platform();
+    PlatformEntity platform();
 
     /**
      * Gets the current location of the entity.
      * @since 2.0.0
      * @return The entity's location.
      */
-    default @NotNull PlatformLocation location() {
+    default PlatformLocation location() {
         return platform().location();
     }
 
@@ -68,7 +67,7 @@ public interface BaseEntity extends Identifiable {
      * Gets vanilla entity
      * @return vanilla entity
      */
-    @NotNull Object handle();
+    Object handle();
 
     /**
      * Gets entity id
@@ -159,31 +158,31 @@ public interface BaseEntity extends Identifiable {
      * @param dest destination vector
      * @return passenger point
      */
-    @NotNull Vector3f passengerPosition(@NotNull Vector3f dest);
+    Vector3f passengerPosition(Vector3f dest);
 
     /**
      * Gets tracked player set
      * @return tracked player set
      */
-    @NotNull Stream<PlatformPlayer> trackedBy();
+    Stream<PlatformPlayer> trackedBy();
 
     /**
      * Gets main hand item
      * @return main hand
      */
-    @NotNull TransformedItemStack mainHand();
+    TransformedItemStack mainHand();
 
     /**
      * Gets offhand item
      * @return offhand
      */
-    @NotNull TransformedItemStack offHand();
+    TransformedItemStack offHand();
 
     /**
      * Gets tracker registry of this adapter
      * @return optional tracker registry
      */
-    default @NotNull Optional<EntityTrackerRegistry> registry() {
+    default Optional<EntityTrackerRegistry> registry() {
         return BetterModel.registry(uuid());
     }
 
@@ -227,7 +226,7 @@ public interface BaseEntity extends Identifiable {
      * @param context the runtime context that receives the entity queries
      * @since 3.7.0
      */
-    default void updateTo(@NotNull KeyframeRuntimeContext context) {
+    default void updateTo(KeyframeRuntimeContext context) {
 
     }
 }

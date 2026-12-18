@@ -12,7 +12,6 @@ import kr.toxicity.model.api.platform.PlatformLocation;
 import net.minecraft.world.entity.Entity;
 import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.Contract;
-import org.jetbrains.annotations.NotNull;
 
 import java.util.UUID;
 
@@ -22,7 +21,7 @@ import java.util.UUID;
  * @param source the source NMS entity
  * @since 2.0.0
  */
-public record ModEntity(@NotNull Entity source) implements PlatformEntity {
+public record ModEntity(Entity source) implements PlatformEntity {
     /**
      * Wraps the supplied Minecraft entity. Prefer {@link #of} when adapting platform objects.
      */
@@ -38,17 +37,17 @@ public record ModEntity(@NotNull Entity source) implements PlatformEntity {
      * @since 2.0.0
      */
     @Contract(value = "_ -> new", pure = true)
-    public static @NotNull ModEntity of(@NotNull Entity source) {
+    public static ModEntity of(Entity source) {
         return new ModEntity(source);
     }
 
     @Override
-    public @NotNull UUID uuid() {
+    public UUID uuid() {
         return source.getUUID();
     }
 
     @Override
-    public @NotNull PlatformLocation location() {
+    public PlatformLocation location() {
         return ModLocation.of(source);
     }
 }

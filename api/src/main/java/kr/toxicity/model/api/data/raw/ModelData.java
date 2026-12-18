@@ -17,8 +17,8 @@ import kr.toxicity.model.api.data.Float3;
 import kr.toxicity.model.api.data.Float4;
 import kr.toxicity.model.api.data.blueprint.BlueprintAnimation;
 import kr.toxicity.model.api.data.blueprint.ModelBlueprint;
+import kr.toxicity.model.api.exception.UnsupportedModelElementException;
 import org.jetbrains.annotations.ApiStatus;
-import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.Collections;
@@ -45,11 +45,11 @@ import static kr.toxicity.model.api.util.CollectionUtil.*;
  */
 @ApiStatus.Internal
 public record ModelData(
-    @NotNull ModelMeta meta,
-    @NotNull ModelResolution resolution,
-    @NotNull List<ModelElement> elements,
-    @NotNull List<ModelOutliner> outliner,
-    @NotNull List<ModelTexture> textures,
+    ModelMeta meta,
+    ModelResolution resolution,
+    List<ModelElement> elements,
+    List<ModelOutliner> outliner,
+    List<ModelTexture> textures,
     @Nullable List<ModelAnimation> animations,
     @Nullable List<ModelGroup> groups,
     @Nullable @SerializedName("animation_variable_placeholders") ModelPlaceholder placeholder
@@ -76,7 +76,7 @@ public record ModelData(
      * @return the result of the loading process, containing the blueprint and any errors
      * @since 1.15.2
      */
-    public @NotNull ModelLoadResult loadBlueprint(@NotNull String name) {
+    public ModelLoadResult loadBlueprint(String name) {
         return loadBlueprint(name, BetterModel.config().enableStrictLoading());
     }
 
@@ -88,7 +88,7 @@ public record ModelData(
      * @return the result of the loading process, containing the blueprint and any errors
      * @since 1.15.2
      */
-    public @NotNull ModelLoadResult loadBlueprint(@NotNull String name, boolean strict) {
+    public ModelLoadResult loadBlueprint(String name, boolean strict) {
         var context = new ModelLoadContext(
             name,
             placeholder(),
@@ -119,7 +119,7 @@ public record ModelData(
     /**
      * Asserts that the model does not contain any unsupported element types.
      *
-     * @throws RuntimeException if an unsupported element is found
+     * @throws UnsupportedModelElementException if an unsupported element is found
      * @since 1.15.2
      */
     public void assertSupported() {
@@ -127,7 +127,7 @@ public record ModelData(
             .filter(e -> !e.isSupported())
             .findFirst()
             .ifPresent(e -> {
-                throw new RuntimeException("This model file has unsupported element type: " + e.type());
+                throw new UnsupportedModelElementException("This model file has unsupported element type: " + e.type());
             });
     }
 
@@ -138,7 +138,7 @@ public record ModelData(
      * @since 1.15.2
      */
     @Override
-    public @NotNull ModelPlaceholder placeholder() {
+    public ModelPlaceholder placeholder() {
         return placeholder != null ? placeholder : ModelPlaceholder.EMPTY;
     }
 
@@ -149,7 +149,6 @@ public record ModelData(
      * @since 1.15.2
      */
     @Override
-    @NotNull
     public List<ModelAnimation> animations() {
         return animations != null ? animations : Collections.emptyList();
     }
@@ -161,7 +160,7 @@ public record ModelData(
      * @since 1.15.2
      */
     @Override
-    public @NotNull List<ModelGroup> groups() {
+    public List<ModelGroup> groups() {
         return groups != null ? groups : Collections.emptyList();
     }
 }

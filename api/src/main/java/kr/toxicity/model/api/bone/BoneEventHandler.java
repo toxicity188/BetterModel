@@ -7,8 +7,6 @@
 
 package kr.toxicity.model.api.bone;
 
-import org.jetbrains.annotations.NotNull;
-
 /**
  * Exposes the dispatcher used to register and forward bone events.
  */
@@ -18,14 +16,14 @@ public interface BoneEventHandler {
      *
      * @return the dispatcher used by this handler
      */
-    @NotNull BoneEventDispatcher eventDispatcher();
+    BoneEventDispatcher eventDispatcher();
 
     /**
      * Adds the other handler’s dispatcher to this handler.
      *
      * @param eventHandler supplies the dispatcher to attach
      */
-    default void extend(@NotNull BoneEventHandler eventHandler) {
+    default void extend(BoneEventHandler eventHandler) {
         eventDispatcher().extend(eventHandler.eventDispatcher());
     }
 }

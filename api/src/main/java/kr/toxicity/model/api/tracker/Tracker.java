@@ -32,7 +32,6 @@ import kr.toxicity.model.api.util.function.BonePredicate;
 import kr.toxicity.model.api.util.function.FloatSupplier;
 import lombok.Getter;
 import org.jetbrains.annotations.ApiStatus;
-import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import org.jetbrains.annotations.Unmodifiable;
 
@@ -59,7 +58,7 @@ public sealed abstract class Tracker implements AutoCloseable permits EntityTrac
         private final AtomicInteger integer = new AtomicInteger();
 
         @Override
-        public Thread newThread(@NotNull Runnable r) {
+        public Thread newThread(Runnable r) {
             var thread = new Thread(r);
             thread.setDaemon(true);
             thread.setName("BetterModel-Worker-" + integer.getAndIncrement());
@@ -114,7 +113,7 @@ public sealed abstract class Tracker implements AutoCloseable permits EntityTrac
             } else b.accept(this);
         }
     );
-    private volatile ScheduledFuture<?> task;
+    private volatile @Nullable ScheduledFuture<?> task;
     /**
      * The strategy used to derive model rotation.
      */
@@ -128,7 +127,7 @@ public sealed abstract class Tracker implements AutoCloseable permits EntityTrac
 
     private final KeyframeRuntimeContext keyframeContext;
     private volatile List<Consumer<TrackerBundlerSet>> tickHandlers = new ObjectArrayList<>();
-    private BiConsumer<Tracker, PlatformPlayer> perPlayerHandler = null;
+    private @Nullable BiConsumer<Tracker, PlatformPlayer> perPlayerHandler = null;
 
     /**
      * Creates a new tracker with the context used for runtime animation evaluation.
@@ -144,7 +143,7 @@ public sealed abstract class Tracker implements AutoCloseable permits EntityTrac
      * @param keyframeContext the runtime context for this tracker's Molang queries
      * @since 3.7.0
      */
-    public Tracker(@NotNull RenderPipeline pipeline, @NotNull TrackerModifier modifier, @NotNull KeyframeRuntimeContext keyframeContext) {
+    public Tracker(RenderPipeline pipeline, TrackerModifier modifier, KeyframeRuntimeContext keyframeContext) {
         this.pipeline = pipeline;
         this.modifier = modifier;
         this.keyframeContext = keyframeContext;
@@ -184,7 +183,10 @@ public sealed abstract class Tracker implements AutoCloseable permits EntityTrac
      * @since 1.15.2
      */
     public boolean isScheduled() {
-        var currentTask = task;
+        return isScheduled(task);
+    }
+
+    private boolean isScheduled(@Nullable ScheduledFuture<?> currentTask) {
         return currentTask != null && !currentTask.isCancelled();
     }
 
@@ -211,8 +213,9 @@ public sealed abstract class Tracker implements AutoCloseable permits EntityTrac
     private void shutdown() {
         if (!isScheduled()) return;
         synchronized (this) {
-            if (!isScheduled()) return;
-            task.cancel(true);
+            var currentTask = task;
+            if (!isScheduled(currentTask)) return;
+            currentTask.cancel(true);
             task = null;
             frame = 0;
             LogUtil.debug(DebugConfig.DebugOption.TRACKER, () -> getClass().getSimpleName() + " scheduler shutdown: " + name());
@@ -248,7 +251,7 @@ public sealed abstract class Tracker implements AutoCloseable permits EntityTrac
      * @return the model rotation
      * @since 1.15.2
      */
-    public @NotNull ModelRotation rotation() {
+    public ModelRotation rotation() {
         return rotator.apply(this, rotationSupplier.get());
     }
 
@@ -258,7 +261,7 @@ public sealed abstract class Tracker implements AutoCloseable permits EntityTrac
      * @param supplier the rotation supplier
      * @since 1.15.2
      */
-    public final void rotation(@NotNull Supplier<ModelRotation> supplier) {
+    public final void rotation(Supplier<ModelRotation> supplier) {
         this.rotationSupplier = Objects.requireNonNull(supplier);
     }
 
@@ -268,7 +271,7 @@ public sealed abstract class Tracker implements AutoCloseable permits EntityTrac
      * @param rotator the rotator strategy
      * @since 1.15.2
      */
-    public final void rotator(@NotNull ModelRotator rotator) {
+    public final void rotator(ModelRotator rotator) {
         this.rotator = Objects.requireNonNull(rotator);
     }
 
@@ -278,7 +281,7 @@ public sealed abstract class Tracker implements AutoCloseable permits EntityTrac
      * @return the scaler
      * @since 1.15.2
      */
-    public @NotNull ModelScaler scaler() {
+    public ModelScaler scaler() {
         return scaler;
     }
 
@@ -288,7 +291,7 @@ public sealed abstract class Tracker implements AutoCloseable permits EntityTrac
      * @param scaler the new scaler
      * @since 1.15.2
      */
-    public void scaler(@NotNull ModelScaler scaler) {
+    public void scaler(ModelScaler scaler) {
         this.scaler = Objects.requireNonNull(scaler);
     }
 
@@ -298,7 +301,7 @@ public sealed abstract class Tracker implements AutoCloseable permits EntityTrac
      * @param runnable the task to run
      * @since 1.15.2
      */
-    public void task(@NotNull Runnable runnable) {
+    public void task(Runnable runnable) {
         queuedTask.add(Objects.requireNonNull(runnable));
     }
 
@@ -312,7 +315,7 @@ public sealed abstract class Tracker implements AutoCloseable permits EntityTrac
      * @throws NullPointerException if the handler is null
      * @since 1.15.2
      */
-    public synchronized void frame(@NotNull Consumer<TrackerBundlerSet> handler) {
+    public synchronized void frame(Consumer<TrackerBundlerSet> handler) {
         Objects.requireNonNull(handler);
         var get = tickHandlers;
         if (!isScheduled()) {
@@ -334,7 +337,7 @@ public sealed abstract class Tracker implements AutoCloseable permits EntityTrac
      * @throws NullPointerException if the handler is null
      * @since 1.15.2
      */
-    public void tick(@NotNull Consumer<TrackerBundlerSet> handler) {
+    public void tick(Consumer<TrackerBundlerSet> handler) {
         schedule(1, handler);
     }
 
@@ -344,7 +347,7 @@ public sealed abstract class Tracker implements AutoCloseable permits EntityTrac
      * @param perPlayerHandler the per-player handler
      * @since 1.15.2
      */
-    public synchronized void perPlayerTick(@NotNull BiConsumer<Tracker, PlatformPlayer> perPlayerHandler) {
+    public synchronized void perPlayerTick(BiConsumer<Tracker, PlatformPlayer> perPlayerHandler) {
         var previous = this.perPlayerHandler;
         this.perPlayerHandler = previous == null ? perPlayerHandler : previous.andThen(perPlayerHandler);
     }
@@ -358,7 +361,7 @@ public sealed abstract class Tracker implements AutoCloseable permits EntityTrac
      * @since 1.15.2
      */
     @Deprecated
-    public void tick(long tick, @NotNull Consumer<TrackerBundlerSet> handler) {
+    public void tick(long tick, Consumer<TrackerBundlerSet> handler) {
         schedule(tick, handler);
     }
 
@@ -372,12 +375,12 @@ public sealed abstract class Tracker implements AutoCloseable permits EntityTrac
      * @param period the positive period in Minecraft ticks
      * @param handler the packet handler
      * @throws NullPointerException if the handler is null
-     * @throws RuntimeException if the period is zero or negative
+     * @throws IllegalArgumentException if the period is zero or negative
      * @since 1.15.2
      */
-    public void schedule(long period, @NotNull Consumer<TrackerBundlerSet> handler) {
+    public void schedule(long period, Consumer<TrackerBundlerSet> handler) {
         Objects.requireNonNull(handler);
-        if (period <= 0) throw new RuntimeException("period cannot be <= 0");
+        if (period <= 0) throw new IllegalArgumentException("period cannot be <= 0");
         frame(period == 1 ? handler : set -> {
             if (frame % period == 0) handler.accept(set);
         });
@@ -389,7 +392,7 @@ public sealed abstract class Tracker implements AutoCloseable permits EntityTrac
      * @return the model name
      * @since 1.15.2
      */
-    public @NotNull String name() {
+    public String name() {
         return pipeline.name();
     }
 
@@ -413,6 +416,13 @@ public sealed abstract class Tracker implements AutoCloseable permits EntityTrac
         return isClosed.get();
     }
 
+    /**
+     * Stops updates and removes the model for all viewers. Repeated calls have no effect.
+     * Use {@link #despawn()} to remove the model temporarily.
+     * <pre>{@code
+     * tracker.close();
+     * }</pre>
+     */
     @Override
     public void close() {
         close(TrackerCloseReason.REMOVE);
@@ -423,7 +433,7 @@ public sealed abstract class Tracker implements AutoCloseable permits EntityTrac
      *
      * @param reason the reason passed to the close event
      */
-    protected void close(@NotNull TrackerCloseReason reason) {
+    protected void close(TrackerCloseReason reason) {
         if (isClosed.compareAndSet(false, true)) {
             closeEventHandler.accept(this, reason);
             shutdown();
@@ -450,7 +460,7 @@ public sealed abstract class Tracker implements AutoCloseable permits EntityTrac
      * @return the modifier
      * @since 1.15.2
      */
-    public @NotNull TrackerModifier modifier() {
+    public TrackerModifier modifier() {
         return modifier;
     }
 
@@ -484,7 +494,7 @@ public sealed abstract class Tracker implements AutoCloseable permits EntityTrac
      * @return true if spawned successfully
      * @since 1.15.2
      */
-    protected boolean spawn(@NotNull PlatformPlayer player, @NotNull PacketBundler bundler) {
+    protected boolean spawn(PlatformPlayer player, PacketBundler bundler) {
         if (isClosed()) return false;
         if (!EventUtil.call(ModelSpawnAtPlayerEvent.class, () -> new ModelSpawnAtPlayerEvent(player, this)).triggered()) return false;
         return pipeline.spawn(player, bundler, spawned -> {
@@ -500,7 +510,7 @@ public sealed abstract class Tracker implements AutoCloseable permits EntityTrac
      * @return true if removed successfully
      * @since 1.15.2
      */
-    public boolean remove(@NotNull PlatformPlayer player) {
+    public boolean remove(PlatformPlayer player) {
         if (isClosed()) return false;
         EventUtil.call(ModelDespawnAtPlayerEvent.class, () -> new ModelDespawnAtPlayerEvent(player, this));
         var result = pipeline.remove(player);
@@ -524,16 +534,16 @@ public sealed abstract class Tracker implements AutoCloseable permits EntityTrac
      * @return the location
      * @since 1.15.2
      */
-    public abstract @NotNull PlatformLocation location();
+    public abstract PlatformLocation location();
 
     /**
      * Plays an animation by name with default settings.
      *
      * @param animation the animation name
-     * @return true if the animation started
+     * @return {@code true} if a bone or script accepted the animation, or {@code false} for an unknown name or no match
      * @since 1.15.2
      */
-    public boolean animate(@NotNull String animation) {
+    public boolean animate(String animation) {
         return animate(animation, AnimationModifier.DEFAULT);
     }
 
@@ -542,23 +552,24 @@ public sealed abstract class Tracker implements AutoCloseable permits EntityTrac
      *
      * @param animation the animation name
      * @param modifier the animation modifier
-     * @return true if the animation started
+     * @return {@code true} if a bone or script accepted the animation, or {@code false} for an unknown name or no match
      * @since 1.15.2
      */
-    public boolean animate(@NotNull String animation, @NotNull AnimationModifier modifier) {
+    public boolean animate(String animation, AnimationModifier modifier) {
         return animate(animation, modifier, () -> {});
     }
 
     /**
-     * Plays an animation by name with a modifier and a completion task.
+     * Starts a named animation with a removal callback.
+     * The callback belongs to the bone animation and can run when playback is interrupted.
      *
      * @param animation the animation name
      * @param modifier the animation modifier
      * @param removeTask the task to run when the animation ends
-     * @return true if the animation started
+     * @return {@code true} if a bone or script accepted the animation, or {@code false} for an unknown name or no match
      * @since 1.15.2
      */
-    public boolean animate(@NotNull String animation, @NotNull AnimationModifier modifier, @NotNull Runnable removeTask) {
+    public boolean animate(String animation, AnimationModifier modifier, Runnable removeTask) {
         return renderer().animation(animation)
             .map(get -> animate(get, modifier, removeTask))
             .orElse(false);
@@ -572,7 +583,7 @@ public sealed abstract class Tracker implements AutoCloseable permits EntityTrac
      * @return true if the animation started
      * @since 1.15.2
      */
-    public boolean animate(@NotNull BlueprintAnimation animation, @NotNull AnimationModifier modifier) {
+    public boolean animate(BlueprintAnimation animation, AnimationModifier modifier) {
         return animate(animation, modifier, () -> {});
     }
 
@@ -582,7 +593,7 @@ public sealed abstract class Tracker implements AutoCloseable permits EntityTrac
      * @param animation the animation and its playback rules
      * @return whether playback started
      */
-    public boolean animate(@NotNull TrackerAnimation<?> animation) {
+    public boolean animate(TrackerAnimation<?> animation) {
         return animation.play(this);
     }
 
@@ -593,7 +604,7 @@ public sealed abstract class Tracker implements AutoCloseable permits EntityTrac
      * @param removeTask the callback run when the animation is removed
      * @return whether playback started
      */
-    public boolean animate(@NotNull TrackerAnimation<?> animation, @NotNull Runnable removeTask) {
+    public boolean animate(TrackerAnimation<?> animation, Runnable removeTask) {
         return animation.play(this, removeTask);
     }
 
@@ -607,7 +618,7 @@ public sealed abstract class Tracker implements AutoCloseable permits EntityTrac
      * @return true if the animation started
      * @since 1.15.2
      */
-    public boolean animate(@NotNull BlueprintAnimation animation, @NotNull AnimationModifier modifier, @NotNull Runnable removeTask) {
+    public boolean animate(BlueprintAnimation animation, AnimationModifier modifier, Runnable removeTask) {
         var match = false;
         var script = animation.script(modifier);
         if (script != null) {
@@ -626,7 +637,7 @@ public sealed abstract class Tracker implements AutoCloseable permits EntityTrac
      * @return true if the animation was stopped
      * @since 1.15.2
      */
-    public boolean stopAnimation(@NotNull String animation) {
+    public boolean stopAnimation(String animation) {
         return stopAnimation(_ -> true, animation);
     }
 
@@ -638,7 +649,7 @@ public sealed abstract class Tracker implements AutoCloseable permits EntityTrac
      * @return true if the animation was stopped
      * @since 1.15.2
      */
-    public boolean stopAnimation(@NotNull Predicate<RenderedBone> filter, @NotNull String animation) {
+    public boolean stopAnimation(Predicate<RenderedBone> filter, String animation) {
         return stopAnimation(filter, animation, null);
     }
 
@@ -651,7 +662,7 @@ public sealed abstract class Tracker implements AutoCloseable permits EntityTrac
      * @return true if the animation was stopped
      * @since 1.15.2
      */
-    public boolean stopAnimation(@NotNull Predicate<RenderedBone> filter, @NotNull String animation, @Nullable PlatformPlayer player) {
+    public boolean stopAnimation(Predicate<RenderedBone> filter, String animation, @Nullable PlatformPlayer player) {
         var match = false;
         match |= scriptProcessor.stopAnimation(animation);
         match |= pipeline.matchTree(b -> b.stopAnimation(filter, animation, player));
@@ -668,7 +679,7 @@ public sealed abstract class Tracker implements AutoCloseable permits EntityTrac
      * @return true if the replacement occurred
      * @since 1.15.2
      */
-    public boolean replace(@NotNull String target, @NotNull String animation, @NotNull AnimationModifier modifier) {
+    public boolean replace(String target, String animation, AnimationModifier modifier) {
         return renderer().animation(animation)
             .map(get -> replace(target, get, modifier))
             .orElse(false);
@@ -683,7 +694,7 @@ public sealed abstract class Tracker implements AutoCloseable permits EntityTrac
      * @return true if the replacement occurred
      * @since 1.15.2
      */
-    public boolean replace(@NotNull String target, @NotNull BlueprintAnimation animation, @NotNull AnimationModifier modifier) {
+    public boolean replace(String target, BlueprintAnimation animation, AnimationModifier modifier) {
         var match = false;
         var script = animation.script(modifier);
         if (script != null) {
@@ -713,7 +724,7 @@ public sealed abstract class Tracker implements AutoCloseable permits EntityTrac
      * @param function the hitbox listener builder transformer
      * @since 2.1.0
      */
-    public void listenHitBox(@NotNull BiFunction<RenderedBone, HitBoxListener.Builder, HitBoxListener.Builder> function) {
+    public void listenHitBox(BiFunction<RenderedBone, HitBoxListener.Builder, HitBoxListener.Builder> function) {
         pipeline.hitboxes().forEach(hb -> {
             var bone = hb.positionSource();
             hb.listener(b -> function.apply(bone, b));
@@ -738,7 +749,7 @@ public sealed abstract class Tracker implements AutoCloseable permits EntityTrac
      * @param <T> event type
      * @since 2.1.0
      */
-    public <T extends HitBoxEvent> void listenHitBox(@NotNull Class<T> eventClass, @NotNull Consumer<T> consumer) {
+    public <T extends HitBoxEvent> void listenHitBox(Class<T> eventClass, Consumer<T> consumer) {
         listenHitBox((_, builder) -> builder.listen(eventClass, consumer));
     }
 
@@ -751,7 +762,7 @@ public sealed abstract class Tracker implements AutoCloseable permits EntityTrac
      * @return true if any hitboxes were created
      * @since 1.15.2
      */
-    public boolean createHitBox(@NotNull BaseEntity entity, @Nullable HitBoxListener listener, @NotNull BonePredicate predicate) {
+    public boolean createHitBox(BaseEntity entity, @Nullable HitBoxListener listener, BonePredicate predicate) {
         return tryUpdate((b, p) -> b.createHitBox(entity, p, listener), predicate);
     }
 
@@ -764,7 +775,7 @@ public sealed abstract class Tracker implements AutoCloseable permits EntityTrac
      * @return the hitbox, or null if not found/created
      * @since 1.15.2
      */
-    public @Nullable HitBox hitbox(@NotNull BaseEntity entity, @Nullable HitBoxListener listener, @NotNull Predicate<RenderedBone> predicate) {
+    public @Nullable HitBox hitbox(BaseEntity entity, @Nullable HitBoxListener listener, Predicate<RenderedBone> predicate) {
         return pipeline.firstNotNull(bone -> {
             if (predicate.test(bone)) {
                 if (bone.getHitBox() == null) bone.createHitBox(entity, BonePredicate.TRUE, listener);
@@ -781,7 +792,7 @@ public sealed abstract class Tracker implements AutoCloseable permits EntityTrac
      * @return true if any nametags were created
      * @since 1.15.2
      */
-    public boolean createNametag(@NotNull BonePredicate predicate, @NotNull BiConsumer<RenderedBone, ModelNametag> consumer) {
+    public boolean createNametag(BonePredicate predicate, BiConsumer<RenderedBone, ModelNametag> consumer) {
         return tryUpdate((b, p) -> b.createNametag(p, tag -> {
             consumer.accept(b, tag);
             perPlayerTick((tracker, player) -> {
@@ -801,7 +812,7 @@ public sealed abstract class Tracker implements AutoCloseable permits EntityTrac
      * @param <T> the action type
      * @since 1.15.2
      */
-    public <T extends TrackerUpdateAction> void update(@NotNull T action) {
+    public <T extends TrackerUpdateAction> void update(T action) {
         update(action, BonePredicate.TRUE);
     }
 
@@ -813,7 +824,7 @@ public sealed abstract class Tracker implements AutoCloseable permits EntityTrac
      * @param <T> the action type
      * @since 1.15.2
      */
-    public <T extends TrackerUpdateAction> void update(@NotNull T action, @NotNull Predicate<RenderedBone> predicate) {
+    public <T extends TrackerUpdateAction> void update(T action, Predicate<RenderedBone> predicate) {
         update(action, BonePredicate.from(predicate));
     }
 
@@ -825,7 +836,7 @@ public sealed abstract class Tracker implements AutoCloseable permits EntityTrac
      * @param <T> the action type
      * @since 1.15.2
      */
-    public <T extends TrackerUpdateAction> void update(@NotNull T action, @NotNull BonePredicate predicate) {
+    public <T extends TrackerUpdateAction> void update(T action, BonePredicate predicate) {
         if (tryUpdate(action, predicate)) forceUpdate(true);
     }
 
@@ -837,7 +848,7 @@ public sealed abstract class Tracker implements AutoCloseable permits EntityTrac
      * @return true if any bones were updated
      * @since 1.15.2
      */
-    public boolean tryUpdate(@NotNull BiPredicate<RenderedBone, BonePredicate> action, @NotNull BonePredicate predicate) {
+    public boolean tryUpdate(BiPredicate<RenderedBone, BonePredicate> action, BonePredicate predicate) {
         return pipeline.matchTree(predicate, action);
     }
 
@@ -848,7 +859,7 @@ public sealed abstract class Tracker implements AutoCloseable permits EntityTrac
      * @return the bone, or null if not found
      * @since 1.15.2
      */
-    public @Nullable RenderedBone bone(@NotNull BoneName name) {
+    public @Nullable RenderedBone bone(BoneName name) {
         return pipeline.boneOf(name);
     }
 
@@ -859,7 +870,7 @@ public sealed abstract class Tracker implements AutoCloseable permits EntityTrac
      * @return the bone, or null if not found
      * @since 1.15.2
      */
-    public @Nullable RenderedBone bone(@NotNull String name) {
+    public @Nullable RenderedBone bone(String name) {
         return bone(BonePredicate.name(name));
     }
 
@@ -870,7 +881,7 @@ public sealed abstract class Tracker implements AutoCloseable permits EntityTrac
      * @return the bone, or null if not found
      * @since 1.15.2
      */
-    public @Nullable RenderedBone bone(@NotNull Predicate<RenderedBone> predicate) {
+    public @Nullable RenderedBone bone(Predicate<RenderedBone> predicate) {
         return pipeline.stream()
             .filter(predicate)
             .findFirst()
@@ -883,7 +894,7 @@ public sealed abstract class Tracker implements AutoCloseable permits EntityTrac
      * @return the bones
      * @since 1.15.2
      */
-    public @NotNull @Unmodifiable Collection<RenderedBone> bones() {
+    public @Unmodifiable Collection<RenderedBone> bones() {
         return pipeline.bones();
     }
 
@@ -893,7 +904,7 @@ public sealed abstract class Tracker implements AutoCloseable permits EntityTrac
      * @return the displays
      * @since 1.15.2
      */
-    public @NotNull Stream<ModelDisplay> displays() {
+    public Stream<ModelDisplay> displays() {
         return pipeline.stream()
             .map(RenderedBone::getDisplay)
             .filter(Objects::nonNull);
@@ -906,7 +917,7 @@ public sealed abstract class Tracker implements AutoCloseable permits EntityTrac
      * @return true if hidden successfully
      * @since 1.15.2
      */
-    public boolean hide(@NotNull PlatformPlayer player) {
+    public boolean hide(PlatformPlayer player) {
         return EventUtil.call(PlayerHideTrackerEvent.class, () -> new PlayerHideTrackerEvent(this, player)).triggered() && pipeline.hide(player);
     }
 
@@ -917,7 +928,7 @@ public sealed abstract class Tracker implements AutoCloseable permits EntityTrac
      * @return true if hidden
      * @since 1.15.2
      */
-    public boolean isHide(@NotNull PlatformPlayer player) {
+    public boolean isHide(PlatformPlayer player) {
         return pipeline.isHide(player);
     }
 
@@ -928,7 +939,7 @@ public sealed abstract class Tracker implements AutoCloseable permits EntityTrac
      * @return true if shown successfully
      * @since 1.15.2
      */
-    public boolean show(@NotNull PlatformPlayer player) {
+    public boolean show(PlatformPlayer player) {
         return EventUtil.call(PlayerShowTrackerEvent.class, () -> new PlayerShowTrackerEvent(this, player)).triggered() && pipeline.show(player);
     }
 
@@ -938,7 +949,7 @@ public sealed abstract class Tracker implements AutoCloseable permits EntityTrac
      * @param consumer the handler
      * @since 1.15.2
      */
-    public void handleCloseEvent(@NotNull BiConsumer<Tracker, TrackerCloseReason> consumer) {
+    public void handleCloseEvent(BiConsumer<Tracker, TrackerCloseReason> consumer) {
         closeEventHandler = closeEventHandler.andThen(Objects.requireNonNull(consumer));
     }
 
@@ -949,7 +960,7 @@ public sealed abstract class Tracker implements AutoCloseable permits EntityTrac
      * @return true if spawned
      * @since 1.15.2
      */
-    public boolean isSpawned(@NotNull UUID uuid) {
+    public boolean isSpawned(UUID uuid) {
         return pipeline.isSpawned(uuid);
     }
 
@@ -960,7 +971,7 @@ public sealed abstract class Tracker implements AutoCloseable permits EntityTrac
      * @return true if spawned
      * @since 1.15.2
      */
-    public boolean isSpawned(@NotNull PlatformPlayer player) {
+    public boolean isSpawned(PlatformPlayer player) {
         return isSpawned(player.uuid());
     }
 
@@ -970,7 +981,7 @@ public sealed abstract class Tracker implements AutoCloseable permits EntityTrac
      * @return the renderer
      * @since 1.15.2
      */
-    public @NotNull ModelRenderer renderer() {
+    public ModelRenderer renderer() {
         return pipeline.getParent();
     }
 
@@ -1008,12 +1019,12 @@ public sealed abstract class Tracker implements AutoCloseable permits EntityTrac
      * @return the live context used to evaluate runtime keyframes
      * @since 3.7.0
      */
-    public final @NotNull KeyframeRuntimeContext keyframeContext() {
+    public final KeyframeRuntimeContext keyframeContext() {
         return keyframeContext;
     }
 
     @Override
-    public boolean equals(Object o) {
+    public boolean equals(@Nullable Object o) {
         if (o == this) return true;
         if (!(o instanceof Tracker tracker)) return false;
         return name().equals(tracker.name());
