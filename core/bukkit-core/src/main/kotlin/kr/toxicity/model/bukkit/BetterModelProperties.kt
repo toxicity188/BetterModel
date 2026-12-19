@@ -42,7 +42,7 @@ internal class BetterModelProperties(
 
     val version = parse(Bukkit.getBukkitVersion().substringBefore('-'))
     val nms = when (version) {
-        V26_3, V26_4 -> Latest()
+        V26_3, V26_4, V26_4_1 -> Latest()
         V26_2 -> kr.toxicity.model.bukkit.nms.v26_R2.NMSImpl()
         V26_1, V26_1_1, V26_1_2 -> kr.toxicity.model.bukkit.nms.v26_R1.NMSImpl()
         V1_21_11 -> kr.toxicity.model.bukkit.nms.v1_21_R7.NMSImpl()

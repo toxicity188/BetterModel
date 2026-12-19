@@ -149,7 +149,7 @@ class BetterModelNMSImpl : NMS {
         )
     }
 
-    override fun version(): NMSVersion = NMSVersion.V26_R3
+    override fun version(): NMSVersion = NMSVersion.V26_R4
 
     override fun adapt(entity: PlatformEntity): BaseEntity = BaseFabricEntityImpl(entity.unwarp())
 
