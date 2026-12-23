@@ -239,7 +239,7 @@ public sealed abstract class Tracker implements AutoCloseable permits EntityTrac
         bundlerSet.send();
     }
 
-    private void animationTick() {
+    private synchronized void animationTick() {
         if (tickPause.get()) return; // Pause
         scriptProcessor.tick();
         animationTicker.tick();
