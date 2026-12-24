@@ -626,7 +626,6 @@ public sealed abstract class Tracker implements AutoCloseable permits EntityTrac
             match = true;
         }
         match |= pipeline.matchAnimation((b, a) -> b.addAnimation(a, animation, modifier, removeTask));
-        if (match && isScheduled()) animationTick();
         return match;
     }
 
@@ -666,7 +665,6 @@ public sealed abstract class Tracker implements AutoCloseable permits EntityTrac
         var match = false;
         match |= scriptProcessor.stopAnimation(animation);
         match |= pipeline.matchTree(b -> b.stopAnimation(filter, animation, player));
-        if (match && isScheduled()) animationTick();
         return match;
     }
 
@@ -702,7 +700,6 @@ public sealed abstract class Tracker implements AutoCloseable permits EntityTrac
             match = true;
         }
         match |= pipeline.matchAnimation((b, a) -> b.replaceAnimation(a, target, animation, modifier));
-        if (match && isScheduled()) animationTick();
         return match;
     }
 
