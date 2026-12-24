@@ -135,12 +135,13 @@ object ModelManagerImpl : ModelManager, GlobalManager {
             builder = { zipper.assets().bettermodel().models().resolve(namespace) },
             available = true,
             onBuild = { name, results, size ->
-                items.add(name, size) {
+                val jsons = results.jsons().toList()
+                val sizePerJson = size / (jsons.size + 1) // Plus item model
+                items.add(name, sizePerJson) {
                     jsonObjectOf("model" to results.toJson(namespace)).toByteArray()
                 }
-                val list = results.jsons().toList()
-                list.forEach { json ->
-                    models.add(json.jsonName(), size / list.size) {
+                jsons.forEach { json ->
+                    models.add(json.jsonName(), sizePerJson) {
                         json.buildJson(namespace).toByteArray()
                     }
                 }
@@ -169,7 +170,7 @@ object ModelManagerImpl : ModelManager, GlobalManager {
                     val result = group.buildModernJson(obfuscator, context)
                     if (result != null) {
                         group.jsonName(context)
-                            .also { name -> build("$name.json", result, jsonSize / result.models.size) }
+                            .also { name -> build("$name.json", result, jsonSize) }
                             .let { "$namespace/$it" }
                     } else null
                 }
