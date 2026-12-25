@@ -40,7 +40,8 @@ public final class InterpolationUtil {
      * The sampler retains the list. Keep its contents and order unchanged while sampling.
      * <p>
      * An empty track yields the zero vector. A single point supplies its vector at the
-     * requested time. Both cases leave {@link VectorResult#skipInterpolation()} false.
+     * requested time. In both cases, {@code skipInterpolation()} on the returned
+     * {@link VectorResult} is {@code false}.
      * <p>
      * For longer tracks, an exact match uses the first point at that time. Between points,
      * the earlier point selects the interpolation mode. Before the first point, both
