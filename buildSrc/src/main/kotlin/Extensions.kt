@@ -8,7 +8,7 @@ val Project.libs
     get() = rootProject.extensions.getByName("libs") as LibrariesForLibs
 
 val LATEST_VERSION = listOf(
-    "26.3"
+    "26.4.1"
 )
 
 val SUPPORTED_VERSIONS = buildList {
@@ -24,7 +24,9 @@ val SUPPORTED_VERSIONS = buildList {
         "26.1",
         "26.1.1",
         "26.1.2",
-        "26.2"
+        "26.2",
+        "26.3",
+        "26.4"
     ))
     addAll(LATEST_VERSION)
 }

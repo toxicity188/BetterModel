@@ -23,6 +23,11 @@ plugins {
 
 dependencyResolutionManagement {
     repositories {
+        // TODO Remove with the temporary Cloud Fabric build for 26.4.1.
+        exclusiveContent {
+            forRepository { flatDir { dirs("platform/fabric/libs") } }
+            filter { includeModule("local", "cloud-fabric") }
+        }
         mavenCentral()
         maven("https://repo.papermc.io/repository/maven-public/")
         maven("https://maven.fabricmc.net/")

@@ -67,6 +67,13 @@ dependencies {
 
     api(libs.bundles.fabric.mod); include(libs.bundles.fabric.mod)
 
+    // TODO Restore cloud-fabric in the bundle once it supports 26.4.1. Loom needs coordinates for nesting.
+    val cloudVersion = "2.1.1-SNAPSHOT"
+    val cloud = file("libs/cloud-fabric-$cloudVersion.jar")
+    include("local:cloud-fabric:$cloudVersion")
+    implementation(files(cloud, zipTree(cloud).matching { include("META-INF/jars/*.jar") }))
+    compileOnly("org.checkerframework:checker-qual:3.51.1")
+
     implementation(libs.bundles.core); include(libs.bundles.core)
     include(libs.bundles.library)
 }
@@ -176,6 +183,9 @@ val copyModJar = tasks.register("copyModJar") {
 tasks {
     jar {
         from(rootProject.layout.projectDirectory.file("LICENSE.md"))
+        from("libs/LICENSE") {
+            rename { "META-INF/LICENSE-cloud" }
+        }
         from(rootProject.layout.projectDirectory.file(".idea/icon.png")) {
             rename { "assets/icon.png" }
         }

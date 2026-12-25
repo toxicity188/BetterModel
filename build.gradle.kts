@@ -41,7 +41,7 @@ tasks {
         downloadPlugins {
             hangar("ViaVersion", libs.versions.viaversion.get())
             hangar("ViaBackwards", libs.versions.viaversion.get())
-            hangar("Skript", libs.versions.skript.get())
+            //hangar("Skript", libs.versions.skript.get())
         }
     }
     build {

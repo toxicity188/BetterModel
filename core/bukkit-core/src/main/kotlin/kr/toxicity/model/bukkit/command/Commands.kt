@@ -15,6 +15,7 @@ import kr.toxicity.model.api.tracker.EntityHideOption
 import kr.toxicity.model.api.tracker.ModelScaler
 import kr.toxicity.model.api.tracker.Tracker
 import kr.toxicity.model.api.tracker.TrackerModifier
+import kr.toxicity.model.api.version.MinecraftVersion
 import kr.toxicity.model.bukkit.audience.AudiencePlayer
 import kr.toxicity.model.bukkit.audience.AudienceSender
 import kr.toxicity.model.bukkit.audience.BukkitAudience
@@ -58,7 +59,8 @@ fun startBukkitCommand() {
             { audience -> (audience as BukkitAudience).sender }
         )
     ).apply {
-        if (hasCapability(CloudBukkitCapabilities.NATIVE_BRIGADIER)) {
+        // TODO Remove the version check once Cloud supports Brigadier without ArgumentTypeInfos on 26.4+.
+        if (PLUGIN.version() < MinecraftVersion.V26_4 && hasCapability(CloudBukkitCapabilities.NATIVE_BRIGADIER)) {
             registerBrigadier()
             brigadierManager().setNativeNumberSuggestions(true)
         } else if (hasCapability(CloudBukkitCapabilities.ASYNCHRONOUS_COMPLETION)) registerAsynchronousCompletions()
