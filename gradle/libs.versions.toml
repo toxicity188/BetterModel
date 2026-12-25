@@ -94,7 +94,8 @@ fabric = [
 
 fabric-mod = [
     "adventure-platform-fabric",
-    "cloud-fabric",
+    # TODO Restore when Cloud Fabric supports Minecraft 26.4.1 and remove the local JAR.
+    # "cloud-fabric",
     "vistack"
 ]
 
