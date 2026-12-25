@@ -48,7 +48,7 @@ public record BlueprintAnimation(
      * Returns the original animation duration before playback speed is applied.
      *
      * @return the playback duration in seconds
-     * @deprecated Use {@link #second()}.
+     * @deprecated Use {@code second()}.
      */
     @Deprecated(since = "3.9.0")
     @Contract(pure = true)
