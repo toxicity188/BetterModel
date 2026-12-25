@@ -72,7 +72,7 @@ dependencies {
     val cloud = file("libs/cloud-fabric-$cloudVersion.jar")
     include("local:cloud-fabric:$cloudVersion")
     implementation(files(cloud, zipTree(cloud).matching { include("META-INF/jars/*.jar") }))
-    compileOnly("org.checkerframework:checker-qual:3.51.1")
+    compileOnly("org.checkerframework:checker-qual:4.5.0")
 
     implementation(libs.bundles.core); include(libs.bundles.core)
     include(libs.bundles.library)
