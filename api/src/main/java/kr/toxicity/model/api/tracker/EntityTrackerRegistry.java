@@ -1,9 +1,10 @@
-/**
+/*
  * This source file is part of BetterModel.
- * Copyright (c) 2024–2026 toxicity188
+ * Copyright (c) 2025 toxicity188
  * Licensed under the MIT License.
  * See LICENSE.md file for full license text.
  */
+
 package kr.toxicity.model.api.tracker;
 
 import com.google.common.collect.ImmutableList;
@@ -15,9 +16,11 @@ import it.unimi.dsi.fastutil.ints.Int2ReferenceOpenHashMap;
 import it.unimi.dsi.fastutil.objects.Object2ReferenceMap;
 import it.unimi.dsi.fastutil.objects.Object2ReferenceOpenHashMap;
 import kr.toxicity.model.api.BetterModel;
+import kr.toxicity.model.api.animation.keyframe.KeyframeRuntimeContext;
 import kr.toxicity.model.api.config.DebugConfig;
 import kr.toxicity.model.api.entity.BaseEntity;
 import kr.toxicity.model.api.entity.BasePlayer;
+import kr.toxicity.model.api.manager.PlayerManager;
 import kr.toxicity.model.api.nms.HitBox;
 import kr.toxicity.model.api.nms.ModelDisplay;
 import kr.toxicity.model.api.nms.PacketBundler;
@@ -27,14 +30,13 @@ import kr.toxicity.model.api.platform.PlatformPlayer;
 import kr.toxicity.model.api.util.CollectionUtil;
 import kr.toxicity.model.api.util.FunctionUtil;
 import kr.toxicity.model.api.util.LogUtil;
-import kr.toxicity.model.api.util.function.FloatSupplier;
 import kr.toxicity.model.api.util.lock.DuplexLock;
 import lombok.RequiredArgsConstructor;
 import lombok.ToString;
 import org.jetbrains.annotations.ApiStatus;
-import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import org.jetbrains.annotations.Unmodifiable;
+import org.jetbrains.annotations.UnmodifiableView;
 
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
@@ -52,6 +54,14 @@ import java.util.stream.Stream;
  * This registry handles the lifecycle of trackers attached to an entity, including loading, saving,
  * spawning, and despawning. It acts as a central hub for accessing and manipulating models on an entity.
  * </p>
+ * <p>
+ * The registry registers the entity's Molang queries when it is created. All trackers in this
+ * registry use the same runtime context through {@link Tracker#keyframeContext()}.
+ * </p>
+ *
+ * <pre>{@code
+ * var registry = EntityTrackerRegistry.registry(entity.uuid());
+ * }</pre>
  *
  * @since 1.15.2
  */
@@ -74,10 +84,11 @@ public final class EntityTrackerRegistry {
     private final Collection<EntityTracker> trackers = Collections.unmodifiableCollection(trackerMap.values());
     private final Map<UUID, PlayerChannelCache> viewedPlayerMap = new ConcurrentHashMap<>();
 
-    final AnimationProperty animationProperty;
+    final KeyframeRuntimeContext keyframeContext = BetterModel.platform().evaluator().newContext();
 
     final Map<UUID, HitBox> hitBoxCache = new ConcurrentHashMap<>();
     private final Collection<HitBox> hitBox = Collections.unmodifiableCollection(hitBoxCache.values());
+    private final BooleanSupplier hitBoxWalking = FunctionUtil.throttleTickBoolean(() -> hitBoxes().stream().anyMatch(HitBox::onWalk));
     final Map<UUID, MountedHitBox> mountedHitBoxCache = new ConcurrentHashMap<>();
     private final Map<UUID, MountedHitBox> mountedHitBox = Collections.unmodifiableMap(mountedHitBoxCache);
 
@@ -88,8 +99,8 @@ public final class EntityTrackerRegistry {
      * @return the registry, or null if not found
      * @since 1.15.2
      */
-    public static @Nullable EntityTrackerRegistry registry(@NotNull UUID uuid) {
-        return REGISTRY_LOCK.accessToReadLock(() -> UUID_REGISTRY_MAP.get(uuid));
+    public static @Nullable EntityTrackerRegistry registry(UUID uuid) {
+        return REGISTRY_LOCK.<@Nullable EntityTrackerRegistry>accessToReadLock(() -> UUID_REGISTRY_MAP.get(uuid));
     }
 
     /**
@@ -100,7 +111,7 @@ public final class EntityTrackerRegistry {
      * @since 1.15.2
      */
     public static @Nullable EntityTrackerRegistry registry(int id) {
-        return REGISTRY_LOCK.accessToReadLock(() -> ID_REGISTRY_MAP.get(id));
+        return REGISTRY_LOCK.<@Nullable EntityTrackerRegistry>accessToReadLock(() -> ID_REGISTRY_MAP.get(id));
     }
 
     /**
@@ -110,7 +121,7 @@ public final class EntityTrackerRegistry {
      * @return the registry, or null if the entity has no model data
      * @since 1.15.2
      */
-    public static @Nullable EntityTrackerRegistry registry(@NotNull BaseEntity entity) {
+    public static @Nullable EntityTrackerRegistry registry(BaseEntity entity) {
         var get = registry(entity.uuid());
         if (get != null) return get;
         return entity.hasModelData() ? create(entity) : null;
@@ -122,7 +133,7 @@ public final class EntityTrackerRegistry {
      * @param consumer the consumer to apply
      * @since 1.15.2
      */
-    public static void registries(@NotNull Consumer<EntityTrackerRegistry> consumer) {
+    public static void registries(Consumer<EntityTrackerRegistry> consumer) {
         for (EntityTrackerRegistry registry : registries()) {
             consumer.accept(registry);
         }
@@ -134,7 +145,7 @@ public final class EntityTrackerRegistry {
      * @return the list of registries
      * @since 1.15.2
      */
-    public static @NotNull @Unmodifiable List<EntityTrackerRegistry> registries() {
+    public static @Unmodifiable List<EntityTrackerRegistry> registries() {
         return REGISTRY_LOCK.accessToReadLock(() -> ImmutableList.copyOf(UUID_REGISTRY_MAP.values()));
     }
 
@@ -146,12 +157,12 @@ public final class EntityTrackerRegistry {
      * @since 1.15.2
      */
     @ApiStatus.Internal
-    public static @NotNull EntityTrackerRegistry getOrCreate(@NotNull BaseEntity entity) {
+    public static EntityTrackerRegistry getOrCreate(BaseEntity entity) {
         var get = registry(entity.uuid());
         return get != null ? get : create(entity);
     }
 
-    private static @NotNull EntityTrackerRegistry create(@NotNull BaseEntity entity) {
+    private static EntityTrackerRegistry create(BaseEntity entity) {
         var uuid = entity.uuid();
         EntityTrackerRegistry registry;
         synchronized (uuid) {
@@ -168,17 +179,25 @@ public final class EntityTrackerRegistry {
         return registry;
     }
 
-    private static @NotNull Collection<JsonElement> deserialize(@Nullable String raw) {
+    private static Collection<JsonElement> deserialize(@Nullable String raw) {
         if (raw == null) return Collections.emptyList();
         var json = JsonParser.parseString(raw);
         return json.isJsonArray() ? json.getAsJsonArray().asList() : Collections.singletonList(json);
     }
 
-    private EntityTrackerRegistry(@NotNull BaseEntity entity) {
+    private EntityTrackerRegistry(BaseEntity entity) {
         this.entity = entity;
         this.uuid = entity.uuid();
         this.id = entity.id();
-        animationProperty = new AnimationProperty();
+        entity.updateTo(keyframeContext);
+    }
+
+    EntityProperty property() {
+        return EntityProperty.of(entity);
+    }
+
+    boolean onWalk() {
+        return property().animation.onWalk() || hitBoxWalking.getAsBoolean();
     }
 
     /**
@@ -187,7 +206,7 @@ public final class EntityTrackerRegistry {
      * @return the entity
      * @since 1.15.2
      */
-    public @NotNull BaseEntity entity() {
+    public BaseEntity entity() {
         return entity;
     }
 
@@ -197,7 +216,7 @@ public final class EntityTrackerRegistry {
      * @return the UUID
      * @since 1.15.2
      */
-    public @NotNull UUID uuid() {
+    public UUID uuid() {
         return uuid;
     }
 
@@ -214,10 +233,10 @@ public final class EntityTrackerRegistry {
     /**
      * Returns all trackers in this registry.
      *
-     * @return the trackers
+     * @return an unmodifiable view of the trackers in this registry
      * @since 1.15.2
      */
-    public @NotNull @Unmodifiable Collection<EntityTracker> trackers() {
+    public @UnmodifiableView Collection<EntityTracker> trackers() {
         return trackers;
     }
 
@@ -233,7 +252,7 @@ public final class EntityTrackerRegistry {
     }
 
     /**
-     * Returns the first tracker in the registry.
+     * Returns the tracker with the lexicographically smallest model ID.
      *
      * @return the first tracker, or null if empty
      * @since 1.15.2
@@ -252,7 +271,7 @@ public final class EntityTrackerRegistry {
      * @since 1.15.2
      */
     @ApiStatus.Internal
-    public @NotNull EntityTracker create(@NotNull String key, @NotNull Function<EntityTrackerRegistry, EntityTracker> supplier) {
+    public EntityTracker create(String key, Function<EntityTrackerRegistry, EntityTracker> supplier) {
         var created = supplier.apply(this);
         if (putTracker(key, created)) {
             refreshSpawn();
@@ -270,16 +289,16 @@ public final class EntityTrackerRegistry {
      * @since 1.15.2
      */
     @ApiStatus.Internal
-    public @NotNull EntityTracker getOrCreate(@NotNull String key, @NotNull Function<EntityTrackerRegistry, EntityTracker> supplier) {
+    public EntityTracker getOrCreate(String key, Function<EntityTrackerRegistry, EntityTracker> supplier) {
         var get = trackerMap.get(key);
         return get != null ? get : create(key, supplier);
     }
 
-    private boolean putTracker(@NotNull String key, @NotNull EntityTracker created) {
+    private boolean putTracker(String key, EntityTracker created) {
         if (isClosed() || created.isClosed()) return false;
-        created.handleCloseEvent((t, r) -> {
+        created.handleCloseEvent((_, r) -> {
             if (isClosed()) return;
-            if (trackerMap.compute(key, (k, v) -> v == created ? null : v) == null) {
+            if (trackerMap.compute(key, (_, v) -> v == created ? null : v) == null) {
                 LogUtil.debug(DebugConfig.DebugOption.TRACKER, () -> uuid + "'s tracker " + key + " has been removed. (" + trackerMap.size() + ")");
             }
             if (trackerMap.isEmpty()) close(r);
@@ -321,7 +340,7 @@ public final class EntityTrackerRegistry {
      * @return true if removed successfully
      * @since 1.15.2
      */
-    public boolean remove(@NotNull String key) {
+    public boolean remove(String key) {
         try (var removed = trackerMap.remove(key)) {
             save();
             return removed != null;
@@ -339,23 +358,27 @@ public final class EntityTrackerRegistry {
     }
 
     /**
-     * Closes the registry.
+     * Closes all trackers, restores viewer state and unregisters this entity.
+     * <pre>{@code
+     * BetterModel.registry(entity).ifPresent(EntityTrackerRegistry::close);
+     * }</pre>
      *
-     * @return true if closed successfully
+     * @return {@code true} on the first close, or {@code false} if already closed
      * @since 1.15.2
      */
     public boolean close() {
-        return close(Tracker.CloseReason.REMOVE);
+        return close(TrackerCloseReason.REMOVE);
     }
 
     /**
-     * Closes the registry with a specific reason.
+     * Closes every tracker with the given reason and unregisters the entity.
+     * Clears saved model data when the reason does not request persistence.
      *
      * @param reason the close reason
-     * @return true if closed successfully
+     * @return {@code true} on the first close, or {@code false} if already closed
      * @since 1.15.2
      */
-    public boolean close(@NotNull Tracker.CloseReason reason) {
+    public boolean close(TrackerCloseReason reason) {
         if (!closed.compareAndSet(false, true)) return false;
         viewedPlayer().forEach(value -> value.sendEntityData(this));
         viewedPlayerMap.clear();
@@ -382,9 +405,8 @@ public final class EntityTrackerRegistry {
         closed.set(true);
         var data = new ArrayList<TrackerData>(trackerMap.size());
         for (EntityTracker value : trackers()) {
-            if (!value.canBeSaved()) continue;
-            data.add(value.asTrackerData());
             value.close();
+            if (value.canBeSaved()) data.add(value.asTrackerData());
         }
         trackerMap.clear();
         closed.set(false);
@@ -423,7 +445,7 @@ public final class EntityTrackerRegistry {
      * @param stream the data stream
      * @since 1.15.2
      */
-    public void load(@NotNull Stream<TrackerData> stream) {
+    public void load(Stream<TrackerData> stream) {
         stream.forEach(parsed -> BetterModel.model(parsed.id()).ifPresent(model -> model.create(entity, parsed.modifier(), parsed::applyAs)));
         save();
     }
@@ -449,7 +471,7 @@ public final class EntityTrackerRegistry {
         if (!data.isEmpty()) runSync(() -> entity.modelData(data.toString()));
     }
 
-    private void runSync(@NotNull Runnable runnable) {
+    private void runSync(Runnable runnable) {
         if (BetterModel.platform().adapter().isTickThread()) {
             runnable.run();
         } else entity.platform().task(runnable);
@@ -461,7 +483,7 @@ public final class EntityTrackerRegistry {
      * @return the displays
      * @since 1.15.2
      */
-    public @NotNull Stream<ModelDisplay> displays() {
+    public Stream<ModelDisplay> displays() {
         return trackers()
             .stream()
             .flatMap(Tracker::displays);
@@ -473,8 +495,11 @@ public final class EntityTrackerRegistry {
      * @return the JSON array
      * @since 1.15.2
      */
-    public @NotNull JsonArray serialize() {
-        return CollectionUtil.mapToJson(trackers().stream().filter(EntityTracker::canBeSaved), value -> value.asTrackerData().serialize());
+    public JsonArray serialize() {
+        return trackers().stream()
+            .filter(EntityTracker::canBeSaved)
+            .map(value -> value.asTrackerData().serialize())
+            .collect(CollectionUtil.toJsonArray());
     }
 
     /**
@@ -484,7 +509,7 @@ public final class EntityTrackerRegistry {
      * @return true if spawned
      * @since 1.15.2
      */
-    public boolean isSpawned(@NotNull PlatformPlayer player) {
+    public boolean isSpawned(PlatformPlayer player) {
         return isSpawned(player.uuid());
     }
     /**
@@ -494,7 +519,7 @@ public final class EntityTrackerRegistry {
      * @return true if spawned
      * @since 1.15.2
      */
-    public boolean isSpawned(@NotNull UUID uuid) {
+    public boolean isSpawned(UUID uuid) {
         return viewedPlayerMap.containsKey(uuid) && trackers()
             .stream()
             .anyMatch(t -> t.isSpawned(uuid));
@@ -507,7 +532,7 @@ public final class EntityTrackerRegistry {
      * @return true if spawned successfully
      * @since 1.15.2
      */
-    public boolean spawn(@NotNull PlatformPlayer player) {
+    public boolean spawn(PlatformPlayer player) {
         initialLoad();
         return spawn(player, false);
     }
@@ -518,13 +543,13 @@ public final class EntityTrackerRegistry {
      * @return true if spawned successfully
      * @since 1.15.2
      */
-    public boolean spawnIfNotSpawned(@NotNull PlatformPlayer player) {
+    public boolean spawnIfNotSpawned(PlatformPlayer player) {
         initialLoad();
         return spawn(player, true);
     }
-    private boolean spawn(@NotNull PlatformPlayer player, boolean shouldNotSpawned) {
+    private boolean spawn(PlatformPlayer player, boolean shouldNotSpawned) {
         var handler = BetterModel.platform()
-            .playerManager()
+            .manager(PlayerManager.class)
             .player(player.uuid());
         if (handler == null) return false;
         var cache = registerPlayer(handler);
@@ -540,8 +565,8 @@ public final class EntityTrackerRegistry {
         return true;
     }
 
-    private @NotNull PlayerChannelCache registerPlayer(@NotNull PlayerChannelHandler handler) {
-        return viewedPlayerMap.computeIfAbsent(handler.uuid(), u -> new PlayerChannelCache(handler));
+    private PlayerChannelCache registerPlayer(PlayerChannelHandler handler) {
+        return viewedPlayerMap.computeIfAbsent(handler.uuid(), _ -> new PlayerChannelCache(handler));
     }
 
     /**
@@ -550,7 +575,7 @@ public final class EntityTrackerRegistry {
      * @return the players
      * @since 1.15.2
      */
-    public @NotNull Stream<PlayerChannelHandler> viewedPlayer() {
+    public Stream<PlayerChannelHandler> viewedPlayer() {
         return viewedPlayerMap.values().stream().map(c -> c.channelHandler);
     }
 
@@ -561,7 +586,7 @@ public final class EntityTrackerRegistry {
      * @return true if removed successfully
      * @since 1.15.2
      */
-    public boolean remove(@NotNull PlatformPlayer player) {
+    public boolean remove(PlatformPlayer player) {
         var cache = viewedPlayerMap.remove(player.uuid());
         if (cache == null) return false;
         var handler = cache.channelHandler;
@@ -579,7 +604,7 @@ public final class EntityTrackerRegistry {
      * @return the hide option
      * @since 1.15.2
      */
-    public @NotNull EntityHideOption hideOption(@NotNull UUID uuid) {
+    public EntityHideOption hideOption(UUID uuid) {
         var cache = viewedPlayerMap.get(uuid);
         return cache != null ? cache.hideOption : EntityHideOption.FALSE;
     }
@@ -587,11 +612,10 @@ public final class EntityTrackerRegistry {
     /**
      * Returns the map of currently mounted hitboxes.
      *
-     * @return the mounted hitboxes
+     * @return an unmodifiable view of mounted hitboxes keyed by passenger UUID
      * @since 1.15.2
      */
-    @NotNull
-    @Unmodifiable
+    @UnmodifiableView
     public Map<UUID, MountedHitBox> mountedHitBox() {
         return mountedHitBox;
     }
@@ -599,11 +623,10 @@ public final class EntityTrackerRegistry {
     /**
      * Returns a collection of all active hitboxes for this registry.
      *
-     * @return the hitboxes
+     * @return an unmodifiable view of the active hitboxes in this registry
      * @since 2.2.0
      */
-    @NotNull
-    @Unmodifiable
+    @UnmodifiableView
     public Collection<HitBox> hitBoxes() {
         return hitBox;
     }
@@ -639,7 +662,7 @@ public final class EntityTrackerRegistry {
      * @param hitBox the hitbox itself
      * @since 1.15.2
      */
-    public record MountedHitBox(@NotNull PlatformEntity entity, @NotNull HitBox hitBox) {
+    public record MountedHitBox(PlatformEntity entity, HitBox hitBox) {
         /**
          * Dismounts the entity from the hitbox.
          * @since 1.15.2
@@ -656,13 +679,6 @@ public final class EntityTrackerRegistry {
         }
     }
 
-    final class AnimationProperty {
-        final FloatSupplier damageTick = FunctionUtil.throttleTickFloat(entity::damageTick);
-        final FloatSupplier walkSpeed = FunctionUtil.throttleTickFloat(() -> entity.walkSpeed() + (float) Math.sqrt(damageTick.getAsFloat()));
-        final BooleanSupplier onWalk = FunctionUtil.throttleTickBoolean(() -> entity.onWalk() || damageTick.getAsFloat() > 0.25 || hitBoxes().stream().anyMatch(HitBox::onWalk));
-        final BooleanSupplier onFly = FunctionUtil.throttleTickBoolean(entity::fly);
-    }
-
     @RequiredArgsConstructor
     private class PlayerChannelCache {
         private final PlayerChannelHandler channelHandler;
@@ -673,7 +689,7 @@ public final class EntityTrackerRegistry {
             BetterModel.nms().hide(channelHandler, EntityTrackerRegistry.this);
         }
 
-        private void spawn(@NotNull PacketBundler bundler) {
+        private void spawn(PacketBundler bundler) {
             reapplyHideOption();
             bundler.send(channelHandler.player(), () -> BetterModel.nms().hide(channelHandler, EntityTrackerRegistry.this, () -> viewedPlayerMap.containsKey(channelHandler.uuid())));
         }

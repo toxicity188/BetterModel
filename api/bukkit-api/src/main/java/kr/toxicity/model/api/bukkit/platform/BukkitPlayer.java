@@ -1,15 +1,14 @@
-/**
+/*
  * This source file is part of BetterModel.
- * Copyright (c) 2024–2026 toxicity188
+ * Copyright (c) 2026 toxicity188
  * Licensed under the MIT License.
  * See LICENSE.md file for full license text.
  */
+
 package kr.toxicity.model.api.bukkit.platform;
 
 import kr.toxicity.model.api.platform.PlatformPlayer;
 import org.bukkit.entity.Player;
-import org.jetbrains.annotations.NotNull;
-
 
 /**
  * Represents a Bukkit player wrapped as a {@link PlatformPlayer}.
@@ -24,7 +23,7 @@ public final class BukkitPlayer extends BukkitLivingEntity implements PlatformPl
      * @param source the source Bukkit player
      * @since 2.0.0
      */
-    public BukkitPlayer(@NotNull Player source) {
+    public BukkitPlayer(Player source) {
         super(source);
     }
 
@@ -34,12 +33,12 @@ public final class BukkitPlayer extends BukkitLivingEntity implements PlatformPl
      * @return the source player
      * @since 2.0.0
      */
-    public @NotNull Player source() {
+    public Player source() {
         return (Player) super.source();
     }
 
     @Override
-    public @NotNull String name() {
+    public String name() {
         return source().getName();
     }
 }

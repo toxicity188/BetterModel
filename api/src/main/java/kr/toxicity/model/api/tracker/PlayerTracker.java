@@ -1,14 +1,14 @@
-/**
+/*
  * This source file is part of BetterModel.
- * Copyright (c) 2024–2026 toxicity188
+ * Copyright (c) 2024 toxicity188
  * Licensed under the MIT License.
  * See LICENSE.md file for full license text.
  */
+
 package kr.toxicity.model.api.tracker;
 
 import kr.toxicity.model.api.data.renderer.RenderPipeline;
 import org.jetbrains.annotations.ApiStatus;
-import org.jetbrains.annotations.NotNull;
 
 import java.util.function.Consumer;
 
@@ -33,7 +33,7 @@ public final class PlayerTracker extends EntityTracker {
      * @since 1.15.2
      */
     @ApiStatus.Internal
-    public PlayerTracker(@NotNull EntityTrackerRegistry registry, @NotNull RenderPipeline pipeline, @NotNull TrackerModifier modifier, @NotNull Consumer<EntityTracker> preUpdateConsumer) {
+    public PlayerTracker(EntityTrackerRegistry registry, RenderPipeline pipeline, TrackerModifier modifier, Consumer<EntityTracker> preUpdateConsumer) {
         super(registry, pipeline, modifier, preUpdateConsumer);
         bodyRotator().setValue(setter -> setter.setPlayerMode(true));
     }

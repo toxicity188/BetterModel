@@ -1,9 +1,10 @@
-/**
+/*
  * This source file is part of BetterModel.
- * Copyright (c) 2024–2026 toxicity188
+ * Copyright (c) 2025 toxicity188
  * Licensed under the MIT License.
  * See LICENSE.md file for full license text.
  */
+
 package kr.toxicity.model.api.data.raw;
 
 import com.google.gson.Gson;
@@ -11,12 +12,13 @@ import com.google.gson.GsonBuilder;
 import com.google.gson.annotations.SerializedName;
 import kr.toxicity.model.api.BetterModel;
 import kr.toxicity.model.api.bone.BoneName;
+import kr.toxicity.model.api.data.Float2;
 import kr.toxicity.model.api.data.Float3;
 import kr.toxicity.model.api.data.Float4;
 import kr.toxicity.model.api.data.blueprint.BlueprintAnimation;
 import kr.toxicity.model.api.data.blueprint.ModelBlueprint;
+import kr.toxicity.model.api.exception.UnsupportedModelElementException;
 import org.jetbrains.annotations.ApiStatus;
-import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.Collections;
@@ -27,7 +29,7 @@ import static kr.toxicity.model.api.util.CollectionUtil.*;
 /**
  * Represents the raw data structure of a model file, typically parsed from a .bbmodel JSON file.
  * <p>
- * This record holds all the top-level components of a BlockBench model, including metadata, elements, textures, and animations.
+ * This record holds all the top-level components of a Blockbench model, including metadata, elements, textures, and animations.
  * It serves as the initial data container before being processed into a {@link ModelBlueprint}.
  * </p>
  *
@@ -37,17 +39,17 @@ import static kr.toxicity.model.api.util.CollectionUtil.*;
  * @param outliner the hierarchical structure of the model
  * @param textures the list of textures used in the model
  * @param animations the list of animations
- * @param groups the list of groups (used in BlockBench 5.0.0+)
+ * @param groups the list of groups (used in Blockbench 5.0.0+)
  * @param placeholder the animation variable placeholders
  * @since 1.15.2
  */
 @ApiStatus.Internal
 public record ModelData(
-    @NotNull ModelMeta meta,
-    @NotNull ModelResolution resolution,
-    @NotNull List<ModelElement> elements,
-    @NotNull List<ModelOutliner> outliner,
-    @NotNull List<ModelTexture> textures,
+    ModelMeta meta,
+    ModelResolution resolution,
+    List<ModelElement> elements,
+    List<ModelOutliner> outliner,
+    List<ModelTexture> textures,
     @Nullable List<ModelAnimation> animations,
     @Nullable List<ModelGroup> groups,
     @Nullable @SerializedName("animation_variable_placeholders") ModelPlaceholder placeholder
@@ -57,6 +59,7 @@ public record ModelData(
      * @since 1.15.2
      */
     public static final Gson GSON = new GsonBuilder()
+        .registerTypeAdapter(Float2.class, Float2.PARSER)
         .registerTypeAdapter(Float3.class, Float3.PARSER)
         .registerTypeAdapter(Float4.class, Float4.PARSER)
         .registerTypeAdapter(BoneName.class, BoneName.PARSER)
@@ -73,7 +76,7 @@ public record ModelData(
      * @return the result of the loading process, containing the blueprint and any errors
      * @since 1.15.2
      */
-    public @NotNull ModelLoadResult loadBlueprint(@NotNull String name) {
+    public ModelLoadResult loadBlueprint(String name) {
         return loadBlueprint(name, BetterModel.config().enableStrictLoading());
     }
 
@@ -85,7 +88,7 @@ public record ModelData(
      * @return the result of the loading process, containing the blueprint and any errors
      * @since 1.15.2
      */
-    public @NotNull ModelLoadResult loadBlueprint(@NotNull String name, boolean strict) {
+    public ModelLoadResult loadBlueprint(String name, boolean strict) {
         var context = new ModelLoadContext(
             name,
             placeholder(),
@@ -102,7 +105,12 @@ public record ModelData(
                 resolution(),
                 mapToList(textures(), texture -> texture.toBlueprint(context)),
                 group,
-                associate(animations().stream().map(raw -> raw.toBlueprint(context, group)), BlueprintAnimation::name)
+                associate(
+                    animations().stream()
+                        .parallel()
+                        .map(raw -> raw.toBlueprint(context, group)),
+                    BlueprintAnimation::name
+                )
             ),
             context.errors
         );
@@ -111,7 +119,7 @@ public record ModelData(
     /**
      * Asserts that the model does not contain any unsupported element types.
      *
-     * @throws RuntimeException if an unsupported element is found
+     * @throws UnsupportedModelElementException if an unsupported element is found
      * @since 1.15.2
      */
     public void assertSupported() {
@@ -119,7 +127,7 @@ public record ModelData(
             .filter(e -> !e.isSupported())
             .findFirst()
             .ifPresent(e -> {
-                throw new RuntimeException("This model file has unsupported element type: " + e.type());
+                throw new UnsupportedModelElementException("This model file has unsupported element type: " + e.type());
             });
     }
 
@@ -130,7 +138,7 @@ public record ModelData(
      * @since 1.15.2
      */
     @Override
-    public @NotNull ModelPlaceholder placeholder() {
+    public ModelPlaceholder placeholder() {
         return placeholder != null ? placeholder : ModelPlaceholder.EMPTY;
     }
 
@@ -141,7 +149,6 @@ public record ModelData(
      * @since 1.15.2
      */
     @Override
-    @NotNull
     public List<ModelAnimation> animations() {
         return animations != null ? animations : Collections.emptyList();
     }
@@ -153,7 +160,7 @@ public record ModelData(
      * @since 1.15.2
      */
     @Override
-    public @NotNull List<ModelGroup> groups() {
+    public List<ModelGroup> groups() {
         return groups != null ? groups : Collections.emptyList();
     }
 }

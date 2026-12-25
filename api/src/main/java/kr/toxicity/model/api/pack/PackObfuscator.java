@@ -1,13 +1,13 @@
-/**
+/*
  * This source file is part of BetterModel.
- * Copyright (c) 2024–2026 toxicity188
+ * Copyright (c) 2025 toxicity188
  * Licensed under the MIT License.
  * See LICENSE.md file for full license text.
  */
+
 package kr.toxicity.model.api.pack;
 
 import kr.toxicity.model.api.BetterModel;
-import org.jetbrains.annotations.NotNull;
 
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
@@ -35,7 +35,7 @@ public interface PackObfuscator {
      * @return the obfuscated name
      * @since 1.15.2
      */
-    @NotNull String obfuscate(@NotNull String rawName);
+    String obfuscate(String rawName);
 
     /**
      * Creates an order-based obfuscator if obfuscation is enabled in the configuration.
@@ -43,7 +43,7 @@ public interface PackObfuscator {
      * @return the obfuscator
      * @since 1.15.2
      */
-    static @NotNull PackObfuscator order() {
+    static PackObfuscator order() {
         return BetterModel.config().pack().useObfuscation() ? new Order() : NONE;
     }
 
@@ -54,7 +54,7 @@ public interface PackObfuscator {
      * @return the pair obfuscator
      * @since 1.15.2
      */
-    default @NotNull Pair withModels(@NotNull PackObfuscator models) {
+    default Pair withModels(PackObfuscator models) {
         return pair(models, this);
     }
 
@@ -66,7 +66,7 @@ public interface PackObfuscator {
      * @return the pair obfuscator
      * @since 1.15.2
      */
-    static @NotNull Pair pair(@NotNull PackObfuscator models, @NotNull PackObfuscator textures) {
+    static Pair pair(PackObfuscator models, PackObfuscator textures) {
         return new Pair(models, textures);
     }
 
@@ -95,8 +95,8 @@ public interface PackObfuscator {
         private Order() {
         }
 
-        public @NotNull String obfuscate(@NotNull String rawName) {
-            return nameMap.computeIfAbsent(rawName, n -> {
+        public String obfuscate(String rawName) {
+            return nameMap.computeIfAbsent(rawName, _ -> {
                 var size = nameMap.size();
                 builder.setLength(0);
                 while (size >= NAME_LENGTH) {
@@ -116,5 +116,5 @@ public interface PackObfuscator {
      * @param textures the textures obfuscator
      * @since 1.15.2
      */
-    record Pair(@NotNull PackObfuscator models, @NotNull PackObfuscator textures) {}
+    record Pair(PackObfuscator models, PackObfuscator textures) {}
 }

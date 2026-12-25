@@ -1,13 +1,13 @@
-/**
+/*
  * This source file is part of BetterModel.
- * Copyright (c) 2024–2026 toxicity188
+ * Copyright (c) 2025 toxicity188
  * Licensed under the MIT License.
  * See LICENSE.md file for full license text.
  */
+
 package kr.toxicity.model.api.util.lock;
 
-import org.jetbrains.annotations.ApiStatus;
-import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.concurrent.locks.ReentrantReadWriteLock;
 import java.util.function.Supplier;
@@ -15,17 +15,16 @@ import java.util.function.Supplier;
 /**
  * Duplex lock
  */
-@ApiStatus.Internal
 public final class DuplexLock {
     private final ReentrantReadWriteLock lock = new ReentrantReadWriteLock();
 
     /**
-     * Access to read lock
-     * @param supplier supplier
-     * @return value
-     * @param <T> type
+     * Runs the supplier while holding the read lock and releases it even if the supplier throws.
+     * @param supplier the operation to run
+     * @param <T> the result type
+     * @return the supplier result, which may be {@code null}
      */
-    public <T> T accessToReadLock(@NotNull Supplier<T> supplier) {
+    public <T extends @Nullable Object> T accessToReadLock(Supplier<T> supplier) {
         var readLock = lock.readLock();
         readLock.lock();
         try {
@@ -36,12 +35,12 @@ public final class DuplexLock {
     }
 
     /**
-     * Access to write lock
-     * @param supplier supplier
-     * @return value
-     * @param <T> type
+     * Runs the supplier while holding the write lock and releases it even if the supplier throws.
+     * @param supplier the operation to run
+     * @param <T> the result type
+     * @return the supplier result, which may be {@code null}
      */
-    public <T> T accessToWriteLock(@NotNull Supplier<T> supplier) {
+    public <T extends @Nullable Object> T accessToWriteLock(Supplier<T> supplier) {
         var writeLock = lock.writeLock();
         writeLock.lock();
         try {

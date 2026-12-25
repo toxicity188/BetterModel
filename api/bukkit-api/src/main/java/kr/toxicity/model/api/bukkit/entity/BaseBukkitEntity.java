@@ -1,9 +1,10 @@
-/**
+/*
  * This source file is part of BetterModel.
- * Copyright (c) 2024–2026 toxicity188
+ * Copyright (c) 2026 toxicity188
  * Licensed under the MIT License.
  * See LICENSE.md file for full license text.
  */
+
 package kr.toxicity.model.api.bukkit.entity;
 
 import kr.toxicity.model.api.bukkit.platform.BukkitAdapter;
@@ -15,7 +16,6 @@ import org.bukkit.entity.Entity;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.persistence.PersistentDataHolder;
 import org.bukkit.persistence.PersistentDataType;
-import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.Objects;
@@ -35,7 +35,6 @@ public interface BaseBukkitEntity extends BaseEntity, PersistentDataHolder {
      * The namespaced key used for storing tracker data in the entity's persistent data container.
      * @since 2.0.0
      */
-    @NotNull
     NamespacedKey TRACKING_ID = Objects.requireNonNull(NamespacedKey.fromString("bettermodel_tracker"));
 
     /**
@@ -44,7 +43,7 @@ public interface BaseBukkitEntity extends BaseEntity, PersistentDataHolder {
      * @return the Bukkit entity
      * @since 2.0.0
      */
-    default @NotNull Entity entity() {
+    default Entity entity() {
         return ((BukkitEntity) platform()).source();
     }
 
@@ -55,7 +54,7 @@ public interface BaseBukkitEntity extends BaseEntity, PersistentDataHolder {
      * @since 2.0.0
      */
     @Override
-    default @NotNull TransformedItemStack mainHand() {
+    default TransformedItemStack mainHand() {
         if (entity() instanceof LivingEntity livingEntity) {
             var equipment = livingEntity.getEquipment();
             if (equipment != null) return TransformedItemStack.of(BukkitAdapter.adapt(equipment.getItemInMainHand()));
@@ -70,7 +69,7 @@ public interface BaseBukkitEntity extends BaseEntity, PersistentDataHolder {
      * @since 2.0.0
      */
     @Override
-    default @NotNull TransformedItemStack offHand() {
+    default TransformedItemStack offHand() {
         if (entity() instanceof LivingEntity livingEntity) {
             var equipment = livingEntity.getEquipment();
             if (equipment != null) return TransformedItemStack.of(BukkitAdapter.adapt(equipment.getItemInOffHand()));

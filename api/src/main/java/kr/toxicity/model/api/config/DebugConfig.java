@@ -1,14 +1,13 @@
-/**
+/*
  * This source file is part of BetterModel.
- * Copyright (c) 2024–2026 toxicity188
+ * Copyright (c) 2025 toxicity188
  * Licensed under the MIT License.
  * See LICENSE.md file for full license text.
  */
+
 package kr.toxicity.model.api.config;
 
 import lombok.RequiredArgsConstructor;
-import org.jetbrains.annotations.NotNull;
-import org.jetbrains.annotations.Unmodifiable;
 
 import java.util.Arrays;
 import java.util.Collections;
@@ -19,9 +18,9 @@ import java.util.stream.Collectors;
 
 /**
  * Debug config
- * @param options options
+ * @param options options (retained by reference)
  */
-public record DebugConfig(@NotNull @Unmodifiable Set<DebugOption> options) {
+public record DebugConfig(Set<DebugOption> options) {
     /**
      * Debug option
      */
@@ -52,7 +51,7 @@ public record DebugConfig(@NotNull @Unmodifiable Set<DebugOption> options) {
      * @param option option
      * @return has or not
      */
-    public boolean has(@NotNull DebugOption option) {
+    public boolean has(DebugOption option) {
         return options.contains(option);
     }
 
@@ -66,7 +65,7 @@ public record DebugConfig(@NotNull @Unmodifiable Set<DebugOption> options) {
      * @param predicate predicate
      * @return config
      */
-    public static @NotNull DebugConfig from(@NotNull Predicate<String> predicate) {
+    public static DebugConfig from(Predicate<String> predicate) {
         return new DebugConfig(Collections.unmodifiableSet(Arrays.stream(DebugOption.values())
             .filter(o -> predicate.test(o.config))
             .collect(Collectors.toCollection(() -> EnumSet.noneOf(DebugOption.class)))));

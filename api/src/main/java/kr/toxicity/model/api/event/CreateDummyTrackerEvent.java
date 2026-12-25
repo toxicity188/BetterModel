@@ -1,13 +1,13 @@
-/**
+/*
  * This source file is part of BetterModel.
- * Copyright (c) 2024–2026 toxicity188
+ * Copyright (c) 2025 toxicity188
  * Licensed under the MIT License.
  * See LICENSE.md file for full license text.
  */
+
 package kr.toxicity.model.api.event;
 
 import kr.toxicity.model.api.tracker.DummyTracker;
-import org.jetbrains.annotations.NotNull;
 
 /**
  * Triggered when a new {@link DummyTracker} is created.
@@ -19,6 +19,6 @@ import org.jetbrains.annotations.NotNull;
  * @since 2.0.0
  */
 public record CreateDummyTrackerEvent(
-    @NotNull DummyTracker tracker
+    DummyTracker tracker
 ) implements ModelEvent {
 }

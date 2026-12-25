@@ -1,15 +1,15 @@
-/**
+/*
  * This source file is part of BetterModel.
- * Copyright (c) 2024–2026 toxicity188
+ * Copyright (c) 2025 toxicity188
  * Licensed under the MIT License.
  * See LICENSE.md file for full license text.
  */
+
 package kr.toxicity.model.api.nms;
 
 import kr.toxicity.model.api.platform.PlatformLocation;
 import kr.toxicity.model.api.platform.PlatformPlayer;
 import net.kyori.adventure.text.Component;
-import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -45,7 +45,7 @@ public interface ModelNametag {
      * @param location the target location
      * @since 1.15.2
      */
-    void teleport(@NotNull PlatformLocation location);
+    void teleport(PlatformLocation location);
 
     /**
      * Sends the nametag packet to a specific player.
@@ -53,7 +53,7 @@ public interface ModelNametag {
      * @param player the target player
      * @since 1.15.2
      */
-    void send(@NotNull PlatformPlayer player);
+    void send(PlatformPlayer player);
 
     /**
      * Removes the nametag.
@@ -61,5 +61,5 @@ public interface ModelNametag {
      * @param bundler the packet bundler to use
      * @since 1.15.2
      */
-    void remove(@NotNull PacketBundler bundler);
+    void remove(PacketBundler bundler);
 }

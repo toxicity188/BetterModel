@@ -1,13 +1,11 @@
-/**
+/*
  * This source file is part of BetterModel.
- * Copyright (c) 2024–2026 toxicity188
+ * Copyright (c) 2026 toxicity188
  * Licensed under the MIT License.
  * See LICENSE.md file for full license text.
  */
-package kr.toxicity.model.api.animation;
 
-import org.jetbrains.annotations.NotNull;
-import org.jspecify.annotations.NonNull;
+package kr.toxicity.model.api.animation;
 
 import java.util.List;
 
@@ -30,8 +28,7 @@ public interface TimedStorage<T extends Timed> {
      * @return a new TimedStorage
      * @since 2.0.0
      */
-    @NotNull
-    static <T extends Timed> TimedStorage<T> listOf(@NotNull List<T> list) {
+    static <T extends Timed> TimedStorage<T> listOf(List<T> list) {
         return new ListDelegate<>(list);
     }
 
@@ -43,7 +40,7 @@ public interface TimedStorage<T extends Timed> {
      * @throws IndexOutOfBoundsException if the index is out of range
      * @since 2.0.0
      */
-    @NotNull T get(int index);
+    T get(int index);
 
     /**
      * Returns the number of elements in the storage.
@@ -60,7 +57,7 @@ public interface TimedStorage<T extends Timed> {
      * @throws java.util.NoSuchElementException if the storage is empty
      * @since 2.0.0
      */
-    @NotNull T getLast();
+    T getLast();
 
     /**
      * A {@link TimedStorage} implementation that delegates to a {@link List}.
@@ -69,9 +66,9 @@ public interface TimedStorage<T extends Timed> {
      * @param <T> the type of element
      * @since 2.0.0
      */
-    record ListDelegate<T extends Timed>(@NotNull List<T> list) implements TimedStorage<T> {
+    record ListDelegate<T extends Timed>(List<T> list) implements TimedStorage<T> {
         @Override
-        public @NonNull T get(int index) {
+        public T get(int index) {
             return list.get(index);
         }
 
@@ -81,7 +78,7 @@ public interface TimedStorage<T extends Timed> {
         }
 
         @Override
-        public @NonNull T getLast() {
+        public T getLast() {
             return list.getLast();
         }
     }

@@ -1,15 +1,15 @@
-/**
+/*
  * This source file is part of BetterModel.
- * Copyright (c) 2024–2026 toxicity188
+ * Copyright (c) 2026 toxicity188
  * Licensed under the MIT License.
  * See LICENSE.md file for full license text.
  */
+
 package kr.toxicity.model.api.bukkit.platform;
 
 import kr.toxicity.model.api.platform.PlatformLivingEntity;
 import kr.toxicity.model.api.platform.PlatformLocation;
 import org.bukkit.entity.LivingEntity;
-import org.jetbrains.annotations.NotNull;
 
 /**
  * Represents a Bukkit living entity wrapped as a {@link PlatformLivingEntity}.
@@ -24,7 +24,7 @@ public class BukkitLivingEntity extends BukkitEntity implements PlatformLivingEn
      * @param source the source Bukkit living entity
      * @since 2.0.0
      */
-    public BukkitLivingEntity(@NotNull LivingEntity source) {
+    public BukkitLivingEntity(LivingEntity source) {
         super(source);
     }
 
@@ -40,7 +40,7 @@ public class BukkitLivingEntity extends BukkitEntity implements PlatformLivingEn
     }
 
     @Override
-    public @NotNull PlatformLocation eyeLocation() {
+    public PlatformLocation eyeLocation() {
         return BukkitAdapter.adapt(source().getEyeLocation());
     }
 }

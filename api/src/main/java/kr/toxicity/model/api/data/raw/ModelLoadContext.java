@@ -1,14 +1,16 @@
-/**
+/*
  * This source file is part of BetterModel.
- * Copyright (c) 2024–2026 toxicity188
+ * Copyright (c) 2025 toxicity188
  * Licensed under the MIT License.
  * See LICENSE.md file for full license text.
  */
+
 package kr.toxicity.model.api.data.raw;
 
+import lombok.NonNull;
 import lombok.RequiredArgsConstructor;
 import org.jetbrains.annotations.ApiStatus;
-import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.UnmodifiableView;
 
 import java.util.*;
 import java.util.function.Function;
@@ -26,15 +28,15 @@ import java.util.function.Supplier;
 @RequiredArgsConstructor
 @ApiStatus.Internal
 public final class ModelLoadContext {
-    final @NotNull String name;
-    final @NotNull ModelPlaceholder placeholder;
-    final @NotNull ModelMeta meta;
-    final @NotNull Map<String, ModelElement> elements;
-    final @NotNull Map<String, ModelGroup> groups;
-    final @NotNull Set<String> availableUUIDs;
+    final @NonNull String name;
+    final @NonNull ModelPlaceholder placeholder;
+    final @NonNull ModelMeta meta;
+    final @NonNull Map<String, ModelElement> elements;
+    final @NonNull Map<String, ModelGroup> groups;
+    final @NonNull Set<String> availableUUIDs;
     private final boolean strict;
-    private final List<String> _errors = new ArrayList<>();
-    final List<String> errors = Collections.unmodifiableList(_errors);
+    private final List<String> _errors = Collections.synchronizedList(new ArrayList<>());
+    final @UnmodifiableView List<String> errors = Collections.unmodifiableList(_errors);
 
     /**
      * Tries to execute a supplier, catching exceptions in lenient mode.
@@ -45,7 +47,7 @@ public final class ModelLoadContext {
      * @return the result of the supplier or the fallback value
      * @since 1.15.2
      */
-    @NotNull <T> T trySupply(@NotNull Supplier<T> supplier, @NotNull Function<Exception, Fallback<T>> fallbackFunction) {
+    <T> T trySupply(Supplier<T> supplier, Function<Exception, Fallback<T>> fallbackFunction) {
         if (strict) return supplier.get();
         try {
             return supplier.get();
@@ -64,5 +66,5 @@ public final class ModelLoadContext {
      * @param <T> the type of the value
      * @since 1.15.2
      */
-    record Fallback<T>(@NotNull T value, @NotNull String message) {}
+    record Fallback<T>(T value, String message) {}
 }

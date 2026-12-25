@@ -1,9 +1,10 @@
-/**
+/*
  * This source file is part of BetterModel.
- * Copyright (c) 2024–2026 toxicity188
+ * Copyright (c) 2025 toxicity188
  * Licensed under the MIT License.
  * See LICENSE.md file for full license text.
  */
+
 package kr.toxicity.model.api.tracker;
 
 import com.google.gson.JsonElement;
@@ -12,7 +13,6 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonPrimitive;
 import kr.toxicity.model.api.util.CollectionUtil;
 import kr.toxicity.model.api.util.lazy.LazyFloatProvider;
-import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.Map;
@@ -40,25 +40,21 @@ public sealed interface ModelRotator extends BiFunction<Tracker, ModelRotation, 
      * Default rotator (applies rotation as-is).
      * @since 1.15.2
      */
-    @NotNull
     ModelRotator DEFAULT = Objects.requireNonNull(DESERIALIZER._default.apply());
     /**
      * Empty rotator (returns zero rotation).
      * @since 1.15.2
      */
-    @NotNull
     ModelRotator EMPTY = Objects.requireNonNull(DESERIALIZER.empty.apply());
     /**
      * Pitch-only rotator.
      * @since 1.15.2
      */
-    @NotNull
     ModelRotator PITCH = Objects.requireNonNull(DESERIALIZER.pitch.apply());
     /**
      * Yaw-only rotator.
      * @since 1.15.2
      */
-    @NotNull
     ModelRotator YAW = Objects.requireNonNull(DESERIALIZER.yaw.apply());
 
     /**
@@ -68,7 +64,7 @@ public sealed interface ModelRotator extends BiFunction<Tracker, ModelRotation, 
      * @return the deserialized rotator, or EMPTY if invalid
      * @since 1.15.2
      */
-    static @NotNull ModelRotator deserialize(@NotNull JsonObject object) {
+    static ModelRotator deserialize(JsonObject object) {
         var result = DESERIALIZER.deserialize(object);
         return result != null ? result : EMPTY;
     }
@@ -80,7 +76,7 @@ public sealed interface ModelRotator extends BiFunction<Tracker, ModelRotation, 
      * @return the lazy rotator
      * @since 1.15.2
      */
-    static @NotNull ModelRotator lazy(long mills) {
+    static ModelRotator lazy(long mills) {
         return Objects.requireNonNull(DESERIALIZER.lazy.apply(mills));
     }
 
@@ -90,7 +86,7 @@ public sealed interface ModelRotator extends BiFunction<Tracker, ModelRotation, 
      * @return the name
      * @since 1.15.2
      */
-    @NotNull String name();
+    String name();
 
     /**
      * Returns the source rotator if this is a chained rotator.
@@ -114,7 +110,7 @@ public sealed interface ModelRotator extends BiFunction<Tracker, ModelRotation, 
      * @return the root rotator
      * @since 1.15.2
      */
-    default @NotNull ModelRotator root() {
+    default ModelRotator root() {
         var source = source();
         return source != null ? source.root() : this;
     }
@@ -125,7 +121,7 @@ public sealed interface ModelRotator extends BiFunction<Tracker, ModelRotation, 
      * @return the JSON object
      * @since 1.15.2
      */
-    default @NotNull JsonObject serialize() {
+    default JsonObject serialize() {
         var json = new JsonObject();
         json.addProperty("name", name());
         var d = data();
@@ -142,7 +138,7 @@ public sealed interface ModelRotator extends BiFunction<Tracker, ModelRotation, 
      * @return the calculated rotation
      * @since 1.15.2
      */
-    default @NotNull ModelRotation apply(@NotNull Tracker tracker) {
+    default ModelRotation apply(Tracker tracker) {
         return apply(tracker, ModelRotation.EMPTY);
     }
 
@@ -155,8 +151,7 @@ public sealed interface ModelRotator extends BiFunction<Tracker, ModelRotation, 
      * @since 1.15.2
      */
     @Override
-    @NotNull
-    ModelRotation apply(@NotNull Tracker tracker, @NotNull ModelRotation rotation);
+    ModelRotation apply(Tracker tracker, ModelRotation rotation);
 
     /**
      * Chains this rotator with another one.
@@ -165,7 +160,7 @@ public sealed interface ModelRotator extends BiFunction<Tracker, ModelRotation, 
      * @return the chained rotator
      * @since 1.15.2
      */
-    default @NotNull ModelRotator then(@NotNull ModelRotator rotator) {
+    default ModelRotator then(ModelRotator rotator) {
         return new SourcedRotator(this, rotator);
     }
 
@@ -176,9 +171,9 @@ public sealed interface ModelRotator extends BiFunction<Tracker, ModelRotation, 
      * @param delegate delegated rotator
      * @since 1.15.2
      */
-    record SourcedRotator(@NotNull ModelRotator source, @NotNull ModelRotator delegate) implements ModelRotator {
+    record SourcedRotator(ModelRotator source, ModelRotator delegate) implements ModelRotator {
         @Override
-        public @NotNull String name() {
+        public String name() {
             return delegate.name();
         }
 
@@ -188,7 +183,7 @@ public sealed interface ModelRotator extends BiFunction<Tracker, ModelRotation, 
         }
 
         @Override
-        public @NotNull ModelRotation apply(@NotNull Tracker tracker, @NotNull ModelRotation rotation) {
+        public ModelRotation apply(Tracker tracker, ModelRotation rotation) {
             return delegate.apply(tracker, source.apply(tracker, rotation));
         }
     }
@@ -212,8 +207,7 @@ public sealed interface ModelRotator extends BiFunction<Tracker, ModelRotation, 
          * @return the calculated rotation
          * @since 1.15.2
          */
-        @NotNull
-        ModelRotation apply(@NotNull Tracker tracker, @NotNull ModelRotation modelRotation);
+        ModelRotation apply(Tracker tracker, ModelRotation modelRotation);
 
         /**
          * Creates a constant rotation getter.
@@ -222,8 +216,8 @@ public sealed interface ModelRotator extends BiFunction<Tracker, ModelRotation, 
          * @return the getter
          * @since 1.15.2
          */
-        static @NotNull Getter of(@NotNull ModelRotation rotator) {
-            return (t, r) -> rotator;
+        static Getter of(ModelRotation rotator) {
+            return (_, _) -> rotator;
         }
         /**
          * Creates a supplier-based rotation getter.
@@ -232,8 +226,8 @@ public sealed interface ModelRotator extends BiFunction<Tracker, ModelRotation, 
          * @return the getter
          * @since 1.15.2
          */
-        static @NotNull Getter of(@NotNull Supplier<ModelRotation> rotator) {
-            return (t, r) -> rotator.get();
+        static Getter of(Supplier<ModelRotation> rotator) {
+            return (_, _) -> rotator.get();
         }
         /**
          * Creates a function-based rotation getter.
@@ -242,8 +236,8 @@ public sealed interface ModelRotator extends BiFunction<Tracker, ModelRotation, 
          * @return the getter
          * @since 1.15.2
          */
-        static @NotNull Getter of(@NotNull Function<ModelRotation, ModelRotation> rotator) {
-            return (t, r) -> rotator.apply(r);
+        static Getter of(Function<ModelRotation, ModelRotation> rotator) {
+            return (_, r) -> rotator.apply(r);
         }
     }
 
@@ -260,7 +254,7 @@ public sealed interface ModelRotator extends BiFunction<Tracker, ModelRotation, 
          * @return the getter, or null if invalid
          * @since 1.15.2
          */
-        @Nullable Getter build(@NotNull JsonElement element);
+        @Nullable Getter build(JsonElement element);
     }
 
     /**
@@ -271,7 +265,7 @@ public sealed interface ModelRotator extends BiFunction<Tracker, ModelRotation, 
     interface BuiltInDeserializer extends Function<JsonElement, ModelRotator> {
         @Override
         @Nullable
-        ModelRotator apply(@NotNull JsonElement element);
+        ModelRotator apply(JsonElement element);
 
         /**
          * Deserializes a default instance.
@@ -303,10 +297,10 @@ public sealed interface ModelRotator extends BiFunction<Tracker, ModelRotation, 
     final class Deserializer {
         private final Map<String, Builder> builderMap = CollectionUtil.newAddressingMap();
 
-        private final BuiltInDeserializer _default = register("default", j -> Getter.of(r -> r));
-        private final BuiltInDeserializer empty = register("empty", j -> Getter.of(ModelRotation.EMPTY));
-        private final BuiltInDeserializer yaw = register("yaw", j -> Getter.of(ModelRotation::yaw));
-        private final BuiltInDeserializer pitch = register("pitch", j -> Getter.of(ModelRotation::pitch));
+        private final BuiltInDeserializer _default = register("default", _ -> Getter.of(r -> r));
+        private final BuiltInDeserializer empty = register("empty", _ -> Getter.of(ModelRotation.EMPTY));
+        private final BuiltInDeserializer yaw = register("yaw", _ -> Getter.of(ModelRotation::yaw));
+        private final BuiltInDeserializer pitch = register("pitch", _ -> Getter.of(ModelRotation::pitch));
         private final BuiltInDeserializer lazy = register("lazy", j -> {
             if (j.isJsonPrimitive()) {
                 var f = j.getAsLong();
@@ -327,7 +321,7 @@ public sealed interface ModelRotator extends BiFunction<Tracker, ModelRotation, 
          * @return a built-in deserializer helper
          * @since 1.15.2
          */
-        public @NotNull BuiltInDeserializer register(@NotNull String name, @NotNull Builder builder) {
+        public BuiltInDeserializer register(String name, Builder builder) {
             var get = builderMap.putIfAbsent(name, builder);
             var selected = get != null ? get : builder;
             return e -> {
@@ -344,7 +338,7 @@ public sealed interface ModelRotator extends BiFunction<Tracker, ModelRotation, 
          * @return the rotator, or null if invalid
          * @since 1.15.2
          */
-        public @Nullable ModelRotator deserialize(@NotNull JsonObject object) {
+        public @Nullable ModelRotator deserialize(JsonObject object) {
             var rawName = object.getAsJsonPrimitive("name");
             if (rawName == null) return null;
             var name = rawName.getAsString();
@@ -361,14 +355,14 @@ public sealed interface ModelRotator extends BiFunction<Tracker, ModelRotation, 
             ) : null;
         }
 
-        private @NotNull Pack pack(@NotNull String name, @Nullable ModelRotator source, @Nullable JsonElement data, @NotNull Getter getter) {
+        private Pack pack(String name, @Nullable ModelRotator source, @Nullable JsonElement data, Getter getter) {
             return new Pack(name, source, data, getter);
         }
 
-        private record Pack(@NotNull String name, @Nullable ModelRotator source, @Nullable JsonElement data, @NotNull Getter delegate) implements ModelRotator {
+        private record Pack(String name, @Nullable ModelRotator source, @Nullable JsonElement data, Getter delegate) implements ModelRotator {
 
             @Override
-            public @NotNull ModelRotation apply(@NotNull Tracker tracker, @NotNull ModelRotation modelRotation) {
+            public ModelRotation apply(Tracker tracker, ModelRotation modelRotation) {
                 return delegate.apply(tracker, modelRotation);
             }
         }

@@ -1,21 +1,21 @@
-/**
+/*
  * This source file is part of BetterModel.
- * Copyright (c) 2024–2026 toxicity188
+ * Copyright (c) 2026 toxicity188
  * Licensed under the MIT License.
  * See LICENSE.md file for full license text.
  */
+
 package kr.toxicity.model.bukkit.command
 
 import kr.toxicity.model.api.BetterModel
-import kr.toxicity.model.api.BetterModelPlatform.ReloadResult.Failure
-import kr.toxicity.model.api.BetterModelPlatform.ReloadResult.OnReload
-import kr.toxicity.model.api.BetterModelPlatform.ReloadResult.Success
+import kr.toxicity.model.api.BetterModelPlatform.ReloadResult.*
 import kr.toxicity.model.api.animation.AnimationIterator
 import kr.toxicity.model.api.animation.AnimationModifier
 import kr.toxicity.model.api.tracker.EntityHideOption
 import kr.toxicity.model.api.tracker.ModelScaler
 import kr.toxicity.model.api.tracker.Tracker
 import kr.toxicity.model.api.tracker.TrackerModifier
+import kr.toxicity.model.api.version.MinecraftVersion
 import kr.toxicity.model.bukkit.audience.AudiencePlayer
 import kr.toxicity.model.bukkit.audience.AudienceSender
 import kr.toxicity.model.bukkit.audience.BukkitAudience
@@ -23,28 +23,10 @@ import kr.toxicity.model.bukkit.util.PLUGIN
 import kr.toxicity.model.bukkit.util.toRegistry
 import kr.toxicity.model.bukkit.util.toTracker
 import kr.toxicity.model.bukkit.util.wrap
-import kr.toxicity.model.command.register
-import kr.toxicity.model.command.limb
-import kr.toxicity.model.command.model
-import kr.toxicity.model.command.nullable
-import kr.toxicity.model.command.nullableString
-import kr.toxicity.model.command.string
-import kr.toxicity.model.util.LATEST_VERSION
-import kr.toxicity.model.util.PLATFORM
-import kr.toxicity.model.util.componentOf
-import kr.toxicity.model.util.emptyComponentOf
-import kr.toxicity.model.util.handleException
-import kr.toxicity.model.util.info
-import kr.toxicity.model.util.infoNotNull
-import kr.toxicity.model.util.toByteFormat
-import kr.toxicity.model.util.toComponent
-import kr.toxicity.model.util.toHoverEvent
-import kr.toxicity.model.util.warn
-import kr.toxicity.model.util.withComma
+import kr.toxicity.model.command.*
+import kr.toxicity.model.util.*
 import net.kyori.adventure.audience.Audience
-import net.kyori.adventure.text.format.NamedTextColor.GRAY
-import net.kyori.adventure.text.format.NamedTextColor.GREEN
-import net.kyori.adventure.text.format.NamedTextColor.YELLOW
+import net.kyori.adventure.text.format.NamedTextColor.*
 import org.bukkit.command.CommandSender
 import org.bukkit.entity.EntityType
 import org.bukkit.entity.Player
@@ -77,7 +59,8 @@ fun startBukkitCommand() {
             { audience -> (audience as BukkitAudience).sender }
         )
     ).apply {
-        if (hasCapability(CloudBukkitCapabilities.NATIVE_BRIGADIER)) {
+        // TODO Remove the version check once Cloud supports Brigadier without ArgumentTypeInfos on 26.4+.
+        if (PLUGIN.version() < MinecraftVersion.V26_4 && hasCapability(CloudBukkitCapabilities.NATIVE_BRIGADIER)) {
             registerBrigadier()
             brigadierManager().setNativeNumberSuggestions(true)
         } else if (hasCapability(CloudBukkitCapabilities.ASYNCHRONOUS_COMPLETION)) registerAsynchronousCompletions()
@@ -179,7 +162,7 @@ fun startBukkitCommand() {
             "Checks BetterModel's version",
             "v"
         ) {
-            handler(::version)
+            handler { it.sender().sendVersionInfo() }
         }
     }
 }
@@ -241,20 +224,6 @@ private fun spawn(context: CommandContext<AudiencePlayer>) {
     }?.let { entity ->
         model.create(entity.wrap(), TrackerModifier.DEFAULT) { tracker -> tracker.scaler(ModelScaler.entity().multiply(scale.toFloat())) }
     } ?: audience.warn("Entity spawning has been blocked.")
-}
-
-private fun version(context: CommandContext<Audience>) {
-    val sender = context.sender()
-    sender.info("Searching version, please wait...")
-    PLATFORM.scheduler().asyncTask {
-        val version = LATEST_VERSION
-        sender.infoNotNull(
-            emptyComponentOf(),
-            "Current: ${PLATFORM.semver()}".toComponent(),
-            version.release?.let { version -> componentOf("Latest release: ") { append(version.toURLComponent()) } },
-            version.snapshot?.let { version -> componentOf("Latest snapshot: ") { append(version.toURLComponent()) } }
-        )
-    }
 }
 
 private fun reload(context: CommandContext<Audience>) {

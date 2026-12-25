@@ -1,13 +1,14 @@
-/**
+/*
  * This source file is part of BetterModel.
- * Copyright (c) 2024–2026 toxicity188
+ * Copyright (c) 2025 toxicity188
  * Licensed under the MIT License.
  * See LICENSE.md file for full license text.
  */
+
 package kr.toxicity.model.api.tracker;
 
 import com.google.gson.annotations.SerializedName;
-import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Contract;
 
 /**
  * Configuration options for a {@link Tracker}.
@@ -42,7 +43,8 @@ public record TrackerModifier(
      * @return a new builder
      * @since 1.15.2
      */
-    public static @NotNull Builder builder() {
+    @Contract(value = "-> new", pure = true)
+    public static Builder builder() {
         return DEFAULT.toBuilder();
     }
 
@@ -52,7 +54,8 @@ public record TrackerModifier(
      * @return a new builder
      * @since 1.15.2
      */
-    public @NotNull Builder toBuilder() {
+    @Contract(value = "-> new", pure = true)
+    public Builder toBuilder() {
         return new Builder(this);
     }
 
@@ -70,7 +73,7 @@ public record TrackerModifier(
          * Private initializer
          * @param modifier modifier
          */
-        private Builder(@NotNull TrackerModifier modifier) {
+        private Builder(TrackerModifier modifier) {
             this.sightTrace = modifier.sightTrace;
             this.damageAnimation = modifier.damageAnimation;
             this.damageTint = modifier.damageTint;
@@ -83,7 +86,8 @@ public record TrackerModifier(
          * @return this builder
          * @since 1.15.2
          */
-        public @NotNull Builder sightTrace(boolean sightTrace) {
+        @Contract(value = "_ -> this", mutates = "this")
+        public Builder sightTrace(boolean sightTrace) {
             this.sightTrace = sightTrace;
             return this;
         }
@@ -95,7 +99,8 @@ public record TrackerModifier(
          * @return this builder
          * @since 1.15.2
          */
-        public @NotNull Builder damageAnimation(boolean damageAnimation) {
+        @Contract(value = "_ -> this", mutates = "this")
+        public Builder damageAnimation(boolean damageAnimation) {
             this.damageAnimation = damageAnimation;
             return this;
         }
@@ -107,7 +112,8 @@ public record TrackerModifier(
          * @return this builder
          * @since 1.15.2
          */
-        public @NotNull Builder damageTint(boolean damageTint) {
+        @Contract(value = "_ -> this", mutates = "this")
+        public Builder damageTint(boolean damageTint) {
             this.damageTint = damageTint;
             return this;
         }
@@ -118,7 +124,8 @@ public record TrackerModifier(
          * @return the created modifier
          * @since 1.15.2
          */
-        public @NotNull TrackerModifier build() {
+        @Contract(value = "-> new", pure = true)
+        public TrackerModifier build() {
             return new TrackerModifier(
                 sightTrace,
                 damageAnimation,

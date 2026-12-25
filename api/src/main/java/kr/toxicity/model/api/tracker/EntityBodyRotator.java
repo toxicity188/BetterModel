@@ -1,9 +1,10 @@
-/**
+/*
  * This source file is part of BetterModel.
- * Copyright (c) 2024–2026 toxicity188
+ * Copyright (c) 2025 toxicity188
  * Licensed under the MIT License.
  * See LICENSE.md file for full license text.
  */
+
 package kr.toxicity.model.api.tracker;
 
 import com.google.gson.annotations.SerializedName;
@@ -13,7 +14,6 @@ import kr.toxicity.model.api.util.MathUtil;
 import kr.toxicity.model.api.util.lazy.LazyFloatProvider;
 import lombok.AllArgsConstructor;
 import lombok.Setter;
-import org.jetbrains.annotations.NotNull;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
@@ -55,7 +55,7 @@ public final class EntityBodyRotator {
     private volatile int rotationDuration;
     private volatile int rotationDelay;
 
-    static @NotNull RotatorData defaultData() {
+    static RotatorData defaultData() {
         return new RotatorData(
             false,
             false,
@@ -70,7 +70,7 @@ public final class EntityBodyRotator {
         );
     }
 
-    EntityBodyRotator(@NotNull EntityTrackerRegistry registry) {
+    EntityBodyRotator(EntityTrackerRegistry registry) {
         this.registry = registry;
         this.entity = registry.entity();
         this.rotation = new ModelRotation(
@@ -111,7 +111,7 @@ public final class EntityBodyRotator {
         return rotationLock.compareAndSet(!lock, lock);
     }
 
-    @NotNull ModelRotation bodyRotation() {
+    ModelRotation bodyRotation() {
         return rotationLock.get() ? rotation : (rotation = bodySupplier.get());
     }
 
@@ -148,7 +148,7 @@ public final class EntityBodyRotator {
         return f;
     }
 
-    @NotNull Quaternionf headRotation() {
+    Quaternionf headRotation() {
         return rotationLock.get() ? headRotation : headSupplier.get();
     }
 
@@ -158,14 +158,14 @@ public final class EntityBodyRotator {
      * @param consumer the configuration consumer
      * @since 1.15.2
      */
-    public void setValue(@NotNull Consumer<RotatorData> consumer) {
+    public void setValue(Consumer<RotatorData> consumer) {
         Objects.requireNonNull(consumer);
         var data = createData();
         consumer.accept(data);
         setValue(data);
     }
 
-    synchronized void setValue(@NotNull RotatorData data) {
+    synchronized void setValue(RotatorData data) {
         data.set(this);
     }
 
@@ -178,7 +178,7 @@ public final class EntityBodyRotator {
         setValue(defaultData());
     }
 
-    synchronized @NotNull RotatorData createData() {
+    synchronized RotatorData createData() {
         return new RotatorData(
             headUneven,
             bodyUneven,
@@ -223,7 +223,7 @@ public final class EntityBodyRotator {
         @SerializedName("rotation_delay")
         private int rotationDelay;
 
-        private void set(@NotNull EntityBodyRotator rotator) {
+        private void set(EntityBodyRotator rotator) {
             rotator.headUneven = headUneven;
             rotator.bodyUneven = bodyUneven;
             rotator.playerMode = playerMode;

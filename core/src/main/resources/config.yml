@@ -3,6 +3,9 @@
 # This file contains all the configuration options for the BetterModel plugin.
 # For detailed information on each option, please refer to the official documentation.
 
+# Internal configuration schema version. Do not modify.
+config-version: 2
+
 # Debugging options for development and troubleshooting.
 # Enable these only if you are diagnosing issues.
 debug:
@@ -27,15 +30,28 @@ module:
   model: true
   # Enables player-specific animations and models (e.g., custom limbs).
   player-animation: true
+  # Enables player armor in player model.
+  player-armor: true
 
 # Resource pack generation settings.
 pack:
-  # Generates models compatible with modern Minecraft versions (>=1.21.4).
-  generate-modern-model: true
-  # Generates models compatible with legacy Minecraft versions (<=1.21.3).
-  generate-legacy-model: true
   # Obfuscates model and texture names in the resource pack to prevent easy extraction.
   use-obfuscation: true
+  # AUTO selects FREE on Minecraft 1.21.11 and later, and LEGACY on earlier versions.
+  # Choose LEGACY for older clients or FREE for clients on 1.21.11+, regardless of server version.
+  rotation-mode: AUTO
+  # LEGACY applies the shared model rotation to these item display contexts.
+  # Disable all contexts to omit the shared rotation. FREE ignores these settings.
+  display-context:
+    fixed: true
+    head: false
+    gui: false
+    ground: false
+    firstperson_lefthand: false
+    firstperson_righthand: false
+    thirdperson_lefthand: false
+    thirdperson_righthand: false
+    on_shelf: false
 
 # Toggles metrics collection via bStats (https://bstats.org/plugin/bukkit/BetterModel/24237).
 # Disabling this helps us less to improve the plugin.
@@ -50,9 +66,6 @@ merge-with-external-resources: true
 # The base item used for custom model data.
 # It's recommended to use an item that is not commonly used for other purposes.
 item: leather_horse_armor
-
-# The namespace used for custom model items.
-item-namespace: bm_models
 
 # Maximum distance (in blocks) for sending animation packets. -1 for default server view distance.
 max-sight: -1
@@ -94,10 +107,6 @@ cancel-player-model-inventory: false
 # The delay in ticks before a player's original entity is hidden after a model is applied.
 # This can help prevent visual glitches.
 player-hide-delay: 3
-
-# The number of packets to bundle together before sending.
-# Higher values can reduce network overhead but may increase perceived latency. 0 to disable.
-packet-bundling-size: 16
 
 # Enables strict loading mode. If true, the plugin will fail to load models with unsupported features.
 # If false, it will attempt to load them by ignoring unsupported parts, which may cause visual issues.

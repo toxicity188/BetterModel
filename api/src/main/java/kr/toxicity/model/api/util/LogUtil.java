@@ -1,9 +1,10 @@
-/**
+/*
  * This source file is part of BetterModel.
- * Copyright (c) 2024–2026 toxicity188
+ * Copyright (c) 2025 toxicity188
  * Licensed under the MIT License.
  * See LICENSE.md file for full license text.
  */
+
 package kr.toxicity.model.api.util;
 
 import kr.toxicity.model.api.BetterModel;
@@ -12,7 +13,6 @@ import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.format.TextColor;
 import org.jetbrains.annotations.ApiStatus;
-import org.jetbrains.annotations.NotNull;
 
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
@@ -30,7 +30,7 @@ public final class LogUtil {
      * No initializer
      */
     private LogUtil() {
-        throw new RuntimeException();
+        throw new IllegalStateException("Utility class");
     }
 
     /**
@@ -38,7 +38,7 @@ public final class LogUtil {
      * @param message message
      * @param throwable exception
      */
-    public static void handleException(@NotNull String message, @NotNull Throwable throwable) {
+    public static void handleException(String message, Throwable throwable) {
         var list = new ArrayList<Component>(4);
         list.add(Component.text(message));
         list.add(toLog("Reason: " + throwable.getMessage(), NamedTextColor.YELLOW));
@@ -63,8 +63,8 @@ public final class LogUtil {
      * @param color color
      * @return component
      */
-    public static @NotNull Component toLog(@NotNull String message, @NotNull TextColor color) {
-        return Component.text().content(message).color(color).build();
+    public static Component toLog(String message, TextColor color) {
+        return Component.text(builder -> builder.content(message).color(color));
     }
 
     /**
@@ -72,12 +72,10 @@ public final class LogUtil {
      * @param option option
      * @param log log
      */
-    public static void debug(@NotNull DebugConfig.DebugOption option, @NotNull Supplier<String> log) {
-        debug(option, () -> BetterModel.platform().logger().info(Component.text()
+    public static void debug(DebugConfig.DebugOption option, Supplier<String> log) {
+        debug(option, () -> BetterModel.platform().logger().info(Component.text(builder -> builder
             .append(toLog("[DEBUG-" + option + "] ", NamedTextColor.YELLOW))
-            .append(Component.text(log.get()))
-            .build())
-        );
+            .append(Component.text(log.get())))));
     }
 
     /**
@@ -85,7 +83,7 @@ public final class LogUtil {
      * @param option option
      * @param runnable debug task
      */
-    public static void debug(@NotNull DebugConfig.DebugOption option, @NotNull Runnable runnable) {
+    public static void debug(DebugConfig.DebugOption option, Runnable runnable) {
         if (BetterModel.config().debug().has(option)) runnable.run();
     }
 }

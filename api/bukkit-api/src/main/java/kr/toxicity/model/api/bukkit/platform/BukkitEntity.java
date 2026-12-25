@@ -1,9 +1,10 @@
-/**
+/*
  * This source file is part of BetterModel.
- * Copyright (c) 2024–2026 toxicity188
+ * Copyright (c) 2026 toxicity188
  * Licensed under the MIT License.
  * See LICENSE.md file for full license text.
  */
+
 package kr.toxicity.model.api.bukkit.platform;
 
 import kr.toxicity.model.api.platform.PlatformEntity;
@@ -11,7 +12,6 @@ import kr.toxicity.model.api.platform.PlatformLocation;
 import lombok.EqualsAndHashCode;
 import lombok.ToString;
 import org.bukkit.entity.Entity;
-import org.jetbrains.annotations.NotNull;
 
 import java.util.UUID;
 
@@ -32,7 +32,7 @@ public class BukkitEntity implements PlatformEntity {
      * @param source the source Bukkit entity
      * @since 2.0.0
      */
-    public BukkitEntity(@NotNull Entity source) {
+    public BukkitEntity(Entity source) {
         this.source = source;
     }
 
@@ -47,12 +47,12 @@ public class BukkitEntity implements PlatformEntity {
     }
 
     @Override
-    public @NotNull UUID uuid() {
+    public UUID uuid() {
         return source.getUniqueId();
     }
 
     @Override
-    public @NotNull PlatformLocation location() {
+    public PlatformLocation location() {
         return BukkitAdapter.adapt(source.getLocation());
     }
 }

@@ -4,13 +4,13 @@ plugins {
     alias(libs.plugins.convention.publish)
     alias(libs.plugins.convention.modrinth)
     alias(libs.plugins.resourcefactory.fabric)
-    id("fabric-loom")
+    id("net.fabricmc.fabric-loom")
 }
 
 val versionString = "${rootProject.version}+${property("minecraft_version")}"
 
-val jarName = "${rootProject.name}-$versionString-${project.name}.jar"
-val jarDir: Provider<Directory> = rootProject.layout.buildDirectory.dir("libs")
+val jarName = "${rootProject.name}-$versionString-${project.name.substringAfterLast('-')}.jar"
+val jarDir = rootProject.layout.buildDirectory.dir("libs")
 
 sourceSets {
     create("testmod") {
@@ -21,38 +21,34 @@ sourceSets {
 
 loom {
     // Access winder
-    accessWidenerPath = file("src/main/resources/bettermodel.accesswidener")
+    //accessWidenerPath = file("src/main/resources/bettermodel.accesswidener")
 
     // Run
     runs {
         create("testClient") {
             client()
-            configName = "Test Minecraft Client"
-            source("testmod")
+            displayName = "Test Minecraft Client"
+            sourceSet = "testmod"
         }
 
         create("testServer") {
             server()
-            configName = "Test Minecraft Server"
-            source("testmod")
+            displayName = "Test Minecraft Server"
+            sourceSet = "testmod"
         }
     }
 
     // Test mod
-    createRemapConfigurations(sourceSets["testmod"])
+    //createRemapConfigurations(sourceSets["testmod"])
 }
-
 
 dependencies {
     // Minecraft
     minecraft("com.mojang:minecraft:${property("minecraft_version")}")
-    mappings(loom.layered {
-        officialMojangMappings()
-        parchment("io.papermc.parchment.data:parchment:${property("parchment_version")}")
-    })
 
-    api(project(":api")); include(project(":api"))
-    api(project(":core")); include(project(":core"))
+    api(project(":bettermodel-api")); include(project(":bettermodel-api"))
+    api(project(":bettermodel-api:bettermodel-mod-api")); include(project(":bettermodel-api:bettermodel-mod-api"))
+    api(project(":bettermodel-core")); include(project(":bettermodel-core"))
 
     setOf(
         "fabric-api-base",
@@ -64,22 +60,27 @@ dependencies {
         "fabric-networking-api-v1",
         "fabric-transitive-access-wideners-v1"
     ).forEach {
-        modImplementation(fabricApi.module(it, libs.versions.fabric.api.get()))
+        implementation(fabricApi.module(it, libs.versions.fabric.api.get()))
     }
 
-    modImplementation(libs.bundles.fabric)
+    implementation(libs.bundles.fabric)
 
-    implementation(libs.bundles.fabric.library); include(libs.bundles.fabric.library)
-    modApi(libs.bundles.fabric.mod); include(libs.bundles.fabric.mod)
+    api(libs.bundles.fabric.mod); include(libs.bundles.fabric.mod)
+
+    // TODO Restore cloud-fabric in the bundle once it supports 26.4.1. Loom needs coordinates for nesting.
+    val cloudVersion = "2.1.1-SNAPSHOT"
+    val cloud = file("libs/cloud-fabric-$cloudVersion.jar")
+    include("local:cloud-fabric:$cloudVersion")
+    implementation(files(cloud, zipTree(cloud).matching { include("META-INF/jars/*.jar") }))
+    compileOnly("org.checkerframework:checker-qual:3.51.1")
 
     implementation(libs.bundles.core); include(libs.bundles.core)
     include(libs.bundles.library)
-
 }
 
 fabricModJson {
     id = "bettermodel"
-    name = rootProject.name
+    name = "BetterModel"
     description = "Modern Bedrock model engine for Minecraft Java Edition"
 
     entrypoints = listOf(
@@ -91,7 +92,7 @@ fabricModJson {
     environment = Environment.ANY
 
     depends = mapOf(
-        "minecraft" to listOf("~${property("minecraft_version")}"),
+        "minecraft" to listOf(">=${LATEST_VERSION.first()}"),
         "fabricloader" to listOf("*"),
         "fabric-language-kotlin" to listOf(">=${libs.versions.fabric.language.kotlin.get()}"),
 
@@ -124,6 +125,18 @@ fabricModJson {
     contact {
         sources = "https://github.com/toxicity188/BetterModel/"
         issues = "https://github.com/toxicity188/BetterModel/issues"
+        homepage = "https://modrinth.com/plugin/bettermodel"
+    }
+    modMenu {
+        links = mapOf(
+            "modmenu.modrinth" to "https://modrinth.com/plugin/bettermodel",
+            "modmenu.github_releases" to "https://github.com/toxicity188/BetterModel/releases",
+            "modmenu.wiki" to "https://github.com/toxicity188/BetterModel/wiki",
+            "modmenu.discord" to "https://discord.com/invite/rePyFESDbk",
+            "modmenu.github_sponsors" to "https://github.com/sponsors/toxicity188",
+            "modmenu.buymeacoffee" to "https://buymeacoffee.com/toxicity188",
+            "modmenu.paypal" to "https://www.paypal.com/paypalme/toxicity188?country.x=KR&locale.x=en_US"
+        )
     }
     icon("assets/icon.png")
     mitLicense()
@@ -149,14 +162,33 @@ sourceSets["testmod"].resourceFactory {
     }
 }
 
+interface FsInjected {
+    @get:Inject val fs: FileSystemOperations
+}
+val copyModJar = tasks.register("copyModJar") {
+    description = "Copies mod jar to build/libs."
+    val injected = objects.newInstance<FsInjected>()
+    val archiveFile = tasks.jar.flatMap { it.archiveFile }
+    val jarName = jarName
+    val jarDir = jarDir
+    doLast {
+        injected.fs.copy {
+            from(archiveFile)
+            rename { jarName }
+            into(jarDir)
+        }
+    }
+}
+
 tasks {
     jar {
         from(rootProject.layout.projectDirectory.file("LICENSE.md"))
+        from("libs/LICENSE") {
+            rename { "META-INF/LICENSE-cloud" }
+        }
         from(rootProject.layout.projectDirectory.file(".idea/icon.png")) {
             rename { "assets/icon.png" }
         }
-    }
-    remapJar {
         manifest {
             attributes(
                 mapOf(
@@ -170,13 +202,7 @@ tasks {
                 )
             )
         }
-        doLast {
-            copy {
-                from(archiveFile)
-                rename { jarName }
-                into(jarDir)
-            }
-        }
+        finalizedBy(copyModJar)
     }
     runServer {
         enabled = false
@@ -186,12 +212,14 @@ tasks {
 modrinth {
     loaders = listOf("fabric", "quilt")
     uploadFile.set(jarDir.map { it.file(jarName) })
-    gameVersions = listOf("1.21.11")
+    gameVersions = LATEST_VERSION
     dependencies {
         required.version("fabric-api", libs.versions.fabric.api.get())
         required.version("fabric-language-kotlin", libs.versions.fabric.language.kotlin.get())
+        required.version("polymer", libs.versions.polymer.get())
 //        optional.project(
 //            "skinsrestorer"
 //        )
     }
+    environment = "server_only"
 }

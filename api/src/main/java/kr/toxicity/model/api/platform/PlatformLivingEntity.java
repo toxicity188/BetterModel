@@ -1,12 +1,11 @@
-/**
+/*
  * This source file is part of BetterModel.
- * Copyright (c) 2024–2026 toxicity188
+ * Copyright (c) 2026 toxicity188
  * Licensed under the MIT License.
  * See LICENSE.md file for full license text.
  */
-package kr.toxicity.model.api.platform;
 
-import org.jetbrains.annotations.NotNull;
+package kr.toxicity.model.api.platform;
 
 /**
  * Represents a living entity in the underlying platform.
@@ -25,5 +24,5 @@ public interface PlatformLivingEntity extends PlatformEntity {
      * @return the eye location
      * @since 2.0.0
      */
-    @NotNull PlatformLocation eyeLocation();
+    PlatformLocation eyeLocation();
 }

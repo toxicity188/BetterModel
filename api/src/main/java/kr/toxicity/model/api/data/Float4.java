@@ -1,9 +1,10 @@
-/**
+/*
  * This source file is part of BetterModel.
- * Copyright (c) 2024–2026 toxicity188
+ * Copyright (c) 2024 toxicity188
  * Licensed under the MIT License.
  * See LICENSE.md file for full license text.
  */
+
 package kr.toxicity.model.api.data;
 
 import com.google.gson.JsonArray;
@@ -11,7 +12,8 @@ import com.google.gson.JsonDeserializer;
 import kr.toxicity.model.api.data.raw.ModelResolution;
 import kr.toxicity.model.api.util.MathUtil;
 import org.jetbrains.annotations.ApiStatus;
-import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Contract;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * A four float values (uv)
@@ -31,7 +33,7 @@ public record Float4(
     /**
      * Parser
      */
-    public static final JsonDeserializer<Float4> PARSER = (json, typeOfT, context) -> {
+    public static final JsonDeserializer<Float4> PARSER = (json, _, _) -> {
         var array = json.getAsJsonArray();
         return new Float4(
             array.get(0).getAsFloat(),
@@ -41,12 +43,16 @@ public record Float4(
         );
     };
 
+    public static final Float4 MAX_UV = new Float4(0, 0, 16, 16);
+
     /**
      * Divides floats by resolution.
      * @param resolution model resolution
      * @return new floats
      */
-    public @NotNull Float4 div(@NotNull ModelResolution resolution) {
+    @ApiStatus.Internal
+    @Contract(value = "_ -> new", pure = true)
+    public Float4 div(ModelResolution resolution) {
         return div((float) resolution.width() / MathUtil.MODEL_TO_BLOCK_MULTIPLIER, (float) resolution.height() / MathUtil.MODEL_TO_BLOCK_MULTIPLIER);
     }
 
@@ -56,7 +62,8 @@ public record Float4(
      * @param height height
      * @return new floats
      */
-    public @NotNull Float4 div(float width, float height) {
+    @Contract(value = "_, _ -> new", pure = true)
+    public Float4 div(float width, float height) {
         return new Float4(
             dx / width,
             dz / height,
@@ -66,10 +73,23 @@ public record Float4(
     }
 
     /**
+     * Checks validity of this uv
+     * @return is valid
+     */
+    @Contract(pure = true)
+    public boolean isValid() {
+        return dx >= 0 && dx <= 16
+            && dz >= 0 && dz <= 16
+            && tx >= 0 && tx <= 16
+            && tz >= 0 && tz <= 16;
+    }
+
+    /**
      * Converts floats to JSON array.
      * @return json array
      */
-    public @NotNull JsonArray toJson() {
+    @Contract(value = "-> new", pure = true)
+    public JsonArray toJson() {
         var array = new JsonArray(4);
         array.add(dx);
         array.add(dz);
@@ -90,7 +110,7 @@ public record Float4(
     }
 
     @Override
-    public boolean equals(Object obj) {
+    public boolean equals(@Nullable Object obj) {
         if (obj == this) return true;
         if (!(obj instanceof Float4(float dx1, float dz1, float tx1, float tz1))) return false;
         return MathUtil.isSimilar(dx, dx1)
@@ -100,7 +120,7 @@ public record Float4(
     }
 
     @Override
-    public @NotNull String toString() {
+    public String toString() {
         return toJson().toString();
     }
 }

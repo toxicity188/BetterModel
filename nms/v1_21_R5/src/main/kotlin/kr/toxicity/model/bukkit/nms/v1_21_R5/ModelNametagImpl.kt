@@ -1,9 +1,10 @@
-/**
+/*
  * This source file is part of BetterModel.
- * Copyright (c) 2024–2026 toxicity188
+ * Copyright (c) 2026 toxicity188
  * Licensed under the MIT License.
  * See LICENSE.md file for full license text.
  */
+
 package kr.toxicity.model.bukkit.nms.v1_21_R5
 
 import com.mojang.math.Transformation
@@ -15,7 +16,7 @@ import kr.toxicity.model.api.nms.ModelNametag
 import kr.toxicity.model.api.nms.PacketBundler
 import kr.toxicity.model.api.platform.PlatformLocation
 import kr.toxicity.model.api.platform.PlatformPlayer
-import kr.toxicity.model.api.util.EntityUtil
+import kr.toxicity.model.api.tracker.EntityProperty
 import net.kyori.adventure.text.Component
 import net.minecraft.network.protocol.game.ClientboundAddEntityPacket
 import net.minecraft.network.protocol.game.ClientboundEntityPositionSyncPacket
@@ -70,14 +71,14 @@ internal class ModelNametagImpl(
 
     override fun send(player: PlatformPlayer) {
         if (display.text == VanillaComponent.empty()) return
-        val hb = bone.group.hitBoxPoint
+        val hb = bone.group.hitboxPosition.localOffset
         val pos = bone.worldPosition(BonePosition(emptyVector, hb, player.uuid()), posCache)
         display.moveTo(Vec3(
             location.x() + pos.x,
             location.y() + pos.y,
             location.z() + pos.z
         ))
-        val inPoint = alwaysVisible || EntityUtil.isCustomNameVisible(player.location(), location)
+        val inPoint = alwaysVisible || EntityProperty.isCustomNameVisible(player, location)
         when {
             inPoint && viewedPlayer.add(player.uuid()) -> bundlerOfNotNull(
                 addPacket,

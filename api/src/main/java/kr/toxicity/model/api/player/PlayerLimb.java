@@ -1,238 +1,56 @@
-/**
+/*
  * This source file is part of BetterModel.
- * Copyright (c) 2024–2026 toxicity188
+ * Copyright (c) 2025 toxicity188
  * Licensed under the MIT License.
  * See LICENSE.md file for full license text.
  */
+
 package kr.toxicity.model.api.player;
 
-import kr.toxicity.model.api.BetterModel;
-import kr.toxicity.model.api.armor.PlayerArmor;
 import kr.toxicity.model.api.bone.BoneItemMapper;
 import kr.toxicity.model.api.bone.BoneRenderContext;
 import kr.toxicity.model.api.nms.Profiled;
 import kr.toxicity.model.api.platform.PlatformItemTransform;
-import kr.toxicity.model.api.skin.SkinData;
-import kr.toxicity.model.api.util.MathUtil;
 import kr.toxicity.model.api.util.TransformedItemStack;
-import lombok.Getter;
-import lombok.RequiredArgsConstructor;
-import org.jetbrains.annotations.NotNull;
-import org.joml.Vector3f;
-
-import java.util.function.BiFunction;
-import java.util.function.Function;
 
 /**
- * Player limb data
+ * Maps each player bone to one fixed item, for example {@code PlayerLimb.HEAD.apply(context, previous)}.
  */
-@RequiredArgsConstructor
-@Getter
-public enum PlayerLimb {
-    /**
-     * Head
-     */
-    HEAD(
-        position(0),
-        scale(7.4688F, 0.5F),
-        scale(7.4688F, 0.5F),
-        offset(0, 7.5F, 0, 0.5F),
-        offset(0, 7.5F, 0, 0.5F),
-        SkinData::head,
-        PlatformItemTransform.FIXED
-    ),
-    /**
-     * Right arm
-     */
-    RIGHT_ARM(
-        position(1),
-        scale(3.7188F,5.5938F,3.7188F, 0.25F),
-        scale(2.7891F,5.5938F,3.7188F, 0.25F),
-        offset(-0.625F, 1.5F, 0, 0.25F),
-        offset(-0.043F, 1.5F, 0, 0.25F),
-        SkinData::rightArm,
-        PlatformItemTransform.FIXED
-    ),
-    /**
-     * Right forearm
-     */
-    RIGHT_FOREARM(
-        position(2),
-        scale(3.7188F,5.5938F,3.7188F, 0.25F),
-        scale(2.7891F,5.5938F,3.7188F, 0.25F),
-        offset(-0.625F, 1.5F, 0, 0.25F),
-        offset(-0.043F, 1.5F, 0, 0.25F),
-        (d, p) -> d.rightForeArm(),
-        PlatformItemTransform.FIXED
-    ),
-    /**
-     * Left arm
-     */
-    LEFT_ARM(
-        position(3),
-        scale(3.7188F,5.5938F,3.7188F, 0.25F),
-        scale(2.7891F,5.5938F,3.7188F, 0.25F),
-        offset(0.625F, 1.5F, 0, 0.25F),
-        offset(0.043F, 1.5F, 0, 0.25F),
-        SkinData::leftArm,
-        PlatformItemTransform.FIXED
-    ),
-    /**
-     * Left forearm
-     */
-    LEFT_FOREARM(
-        position(4),
-        scale(3.7188F,5.5938F,3.7188F, 0.25F),
-        scale(2.7891F,5.5938F,3.7188F, 0.25F),
-        offset(0.625F, 1.5F, 0, 0.25F),
-        offset(0.043F, 1.5F, 0, 0.25F),
-        (d, p) -> d.leftForeArm(),
-        PlatformItemTransform.FIXED
-    ),
-    /**
-     * Hip
-     */
-    HIP(
-        position(5),
-        scale(7.4688F,3.7188F,3.7188F, 0.25F),
-        scale(7.4688F,3.7188F,3.7188F, 0.25F),
-        offset(0, 5.75F, 0, 0.25F),
-        offset(0, 5.75F, 0, 0.25F),
-        SkinData::hip,
-        PlatformItemTransform.FIXED
-    ),
-    /**
-     * Waist
-     */
-    WAIST(
-        position(6),
-        scale(7.4688F,3.7188F,3.7188F, 0.25F),
-        scale(7.4688F,3.7188F,3.7188F, 0.25F),
-        offset(0, 5.75F, 0, 0.25F),
-        offset(0, 5.75F, 0, 0.25F),
-        SkinData::waist,
-        PlatformItemTransform.FIXED
-    ),
-    /**
-     * Chest
-     */
-    CHEST(
-        position(7),
-        scale(7.4688F,3.7188F,3.7188F, 0.25F),
-        scale(7.4688F,3.7188F,3.7188F, 0.25F),
-        offset(0, 5.75F, 0, 0.25F),
-        offset(0, 5.75F, 0, 0.25F),
-        SkinData::chest,
-        PlatformItemTransform.FIXED
-    ),
-    /**
-     * Right leg
-     */
-    RIGHT_LEG(
-        position(8),
-        scale(3.7188F,5.5938F,3.7188F, 0.25F),
-        scale(3.7188F,5.5938F,3.7188F, 0.25F),
-        offset(0, 1.12F, 0, 0.25F),
-        offset(0, 1.12F, 0, 0.25F),
-        SkinData::rightLeg,
-        PlatformItemTransform.FIXED
-    ),
-    /**
-     * Right foreleg
-     */
-    RIGHT_FORELEG(
-        position(9),
-        scale(3.7188F,5.5938F,3.7188F, 0.25F),
-        scale(3.7188F,5.5938F,3.7188F, 0.25F),
-        offset(0, 1.12F, 0, 0.25F),
-        offset(0, 1.12F, 0, 0.25F),
-        SkinData::rightForeLeg,
-        PlatformItemTransform.FIXED
-    ),
-    /**
-     * LEft leg
-     */
-    LEFT_LEG(
-        position(10),
-        scale(3.7188F,5.5938F,3.7188F, 0.25F),
-        scale(3.7188F,5.5938F,3.7188F, 0.25F),
-        offset(0, 1.12F, 0, 0.25F),
-        offset(0, 1.12F, 0, 0.25F),
-        SkinData::leftLeg,
-        PlatformItemTransform.FIXED
-    ),
-    /**
-     * Left foreleg
-     */
-    LEFT_FORELEG(
-        position(11),
-        scale(3.7188F,5.5938F,3.7188F, 0.25F),
-        scale(3.7188F,5.5938F,3.7188F, 0.25F),
-        offset(0, 1.12F, 0, 0.25F),
-        offset(0, 1.12F, 0, 0.25F),
-        SkinData::leftForeLeg,
-        PlatformItemTransform.FIXED
-    ),
-    ;
+public enum PlayerLimb implements BoneItemMapper {
+    /** Head. */
+    HEAD,
+    /** Right arm. */
+    RIGHT_ARM,
+    /** Right forearm. */
+    RIGHT_FOREARM,
+    /** Left arm. */
+    LEFT_ARM,
+    /** Left forearm. */
+    LEFT_FOREARM,
+    /** Hip. */
+    HIP,
+    /** Waist. */
+    WAIST,
+    /** Chest. */
+    CHEST,
+    /** Right leg. */
+    RIGHT_LEG,
+    /** Right foreleg. */
+    RIGHT_FORELEG,
+    /** Left leg. */
+    LEFT_LEG,
+    /** Left foreleg. */
+    LEFT_FORELEG,
+    /** Cape, hidden when disabled or unavailable. */
+    CAPE;
 
-    private static @NotNull Vector3f position(int mul) {
-        return new Vector3f(0, -512, 0).mul(mul);
+    @Override
+    public PlatformItemTransform transform() {
+        return PlatformItemTransform.FIXED;
     }
 
-    private static @NotNull Vector3f scale(float scale, float inflate) {
-        return scale(scale, scale, scale, inflate);
-    }
-
-    private static @NotNull Vector3f scale(float x, float y, float z, float inflate) {
-        return new Vector3f(x, y, z).div(8).add(new Vector3f(inflate).div(8));
-    }
-
-    private static @NotNull Vector3f offset(float x, float y, float z, float inflate) {
-        return new Vector3f(0, -0.25F, 0).add(new Vector3f(x, y, z).div(MathUtil.MODEL_TO_BLOCK_MULTIPLIER)).add(new Vector3f(0, inflate, 0).div(32));
-    }
-
-    private final @NotNull Vector3f position;
-    private final @NotNull Vector3f scale;
-    private final @NotNull Vector3f slimScale;
-    private final @NotNull Vector3f offset;
-    private final @NotNull Vector3f slimOffset;
-    private final @NotNull BiFunction<SkinData, PlayerArmor, TransformedItemStack> skinMapper;
-    private final @NotNull PlatformItemTransform transform;
-
-    @Getter
-    private final @NotNull LimbItemMapper itemMapper = new LimbItemMapper(this::createItem);
-
-    /**
-     * Generates transformed item from player
-     * @param context context
-     * @return item
-     */
-    public @NotNull TransformedItemStack createItem(@NotNull BoneRenderContext context) {
-        if (BetterModel.platform().skinManager().supported()) {
-            return skinMapper.apply(context.skin(), context.source() instanceof Profiled profiled ? profiled.armors() : PlayerArmor.EMPTY);
-        }
-        var profile = context.skin().profile();
-        var isSlim = profile.skin().slim();
-        return TransformedItemStack.of(position, isSlim ? slimOffset : offset, isSlim ? slimScale : scale, BetterModel.nms().createPlayerHead(profile));
-    }
-
-    /**
-     * Limb item mapper
-     */
-    @RequiredArgsConstructor
-    public class LimbItemMapper implements BoneItemMapper {
-
-        private final Function<BoneRenderContext, TransformedItemStack> playerMapper;
-
-        @NotNull
-        @Override
-        public PlatformItemTransform transform() {
-            return transform;
-        }
-
-        @Override
-        public @NotNull TransformedItemStack apply(@NotNull BoneRenderContext context, @NotNull TransformedItemStack transformedItemStack) {
-            return playerMapper.apply(context);
-        }
+    @Override
+    public TransformedItemStack apply(BoneRenderContext context, TransformedItemStack previous) {
+        return context.skin().item(this, context.source() instanceof Profiled player ? player : null);
     }
 }

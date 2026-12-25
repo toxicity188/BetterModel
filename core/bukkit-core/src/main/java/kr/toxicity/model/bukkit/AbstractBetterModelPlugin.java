@@ -1,16 +1,18 @@
-/**
+/*
  * This source file is part of BetterModel.
- * Copyright (c) 2024–2026 toxicity188
+ * Copyright (c) 2026 toxicity188
  * Licensed under the MIT License.
  * See LICENSE.md file for full license text.
  */
+
 package kr.toxicity.model.bukkit;
 
-import kr.toxicity.model.BetterModelPlatformImpl;
 import kr.toxicity.model.api.BetterModel;
 import kr.toxicity.model.api.BetterModelLogger;
+import kr.toxicity.model.api.BetterModelPlatform;
 import kr.toxicity.model.api.bukkit.BetterModelBukkit;
 import kr.toxicity.model.api.bukkit.platform.BukkitAdapter;
+import kr.toxicity.model.api.exception.BetterModelInitializationException;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.logger.slf4j.ComponentLogger;
 import org.bukkit.plugin.java.JavaPlugin;
@@ -23,7 +25,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.jar.Attributes;
 import java.util.jar.Manifest;
 
-public abstract class AbstractBetterModelPlugin extends JavaPlugin implements BetterModelPlatformImpl, BetterModelBukkit {
+public abstract class AbstractBetterModelPlugin extends JavaPlugin implements BetterModelPlatform, BetterModelBukkit {
 
     protected boolean skipInitialReload;
     protected final AtomicBoolean onReload = new AtomicBoolean();
@@ -31,12 +33,13 @@ public abstract class AbstractBetterModelPlugin extends JavaPlugin implements Be
     protected final BukkitAdapter adapter = new BukkitAdapter();
     protected final BetterModelLogger logger = new BetterModelLogger() {
 
-        private ComponentLogger internalLogger;
+        private volatile ComponentLogger internalLogger;
 
         private @NotNull ComponentLogger logger() {
-            if (internalLogger != null) return internalLogger;
+            ComponentLogger logger;
+            if ((logger = internalLogger) != null) return logger;
             synchronized (this) {
-                if (internalLogger != null) return internalLogger;
+                if ((logger = internalLogger) != null) return logger;
                 return internalLogger = ComponentLogger.logger(getLogger().getName());
             }
         }
@@ -73,11 +76,6 @@ public abstract class AbstractBetterModelPlugin extends JavaPlugin implements Be
     }
 
     @Override
-    public void saveResource(@NotNull String resourcePath) {
-        saveResource(resourcePath, false);
-    }
-
-    @Override
     @NotNull
     public BukkitAdapter adapter() {
         return adapter;
@@ -92,7 +90,7 @@ public abstract class AbstractBetterModelPlugin extends JavaPlugin implements Be
             ) {
                 return attributes = new Manifest(stream).getMainAttributes();
             } catch (IOException e) {
-                throw new RuntimeException(e);
+                throw new BetterModelInitializationException("Unable to read the BetterModel plugin manifest.", e);
             }
         }
     }

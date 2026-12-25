@@ -1,12 +1,12 @@
-/**
+/*
  * This source file is part of BetterModel.
- * Copyright (c) 2024–2026 toxicity188
+ * Copyright (c) 2025 toxicity188
  * Licensed under the MIT License.
  * See LICENSE.md file for full license text.
  */
+
 package kr.toxicity.model.api.pack;
 
-import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.Objects;
@@ -37,7 +37,6 @@ public interface PackResource extends Supplier<byte[]> {
      * @return the pack path
      * @since 1.15.2
      */
-    @NotNull
     PackPath path();
 
     /**
@@ -57,7 +56,7 @@ public interface PackResource extends Supplier<byte[]> {
      * @return the created resource
      * @since 1.15.2
      */
-    static @NotNull PackResource of(@NotNull PackPath path, long size, @NotNull Supplier<byte[]> supplier) {
+    static PackResource of(PackPath path, long size, Supplier<byte[]> supplier) {
         return of(null, path, size, supplier);
     }
 
@@ -71,7 +70,7 @@ public interface PackResource extends Supplier<byte[]> {
      * @return the created resource
      * @since 1.15.2
      */
-    static @NotNull PackResource of(@Nullable PackOverlay overlay, @NotNull PackPath path, long size, @NotNull Supplier<byte[]> supplier) {
+    static PackResource of(@Nullable PackOverlay overlay, PackPath path, long size, Supplier<byte[]> supplier) {
         Objects.requireNonNull(path, "path");
         Objects.requireNonNull(supplier, "supplier");
         return new Packed(overlay, path, size, supplier);
@@ -88,9 +87,9 @@ public interface PackResource extends Supplier<byte[]> {
      */
     record Packed(
         @Nullable PackOverlay overlay,
-        @NotNull PackPath path,
+        PackPath path,
         long estimatedSize,
-        @NotNull Supplier<byte[]> supplier
+        Supplier<byte[]> supplier
     ) implements PackResource {
         @Override
         public byte[] get() {

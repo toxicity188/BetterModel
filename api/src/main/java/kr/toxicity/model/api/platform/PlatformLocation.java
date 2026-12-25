@@ -1,14 +1,14 @@
-/**
+/*
  * This source file is part of BetterModel.
- * Copyright (c) 2024–2026 toxicity188
+ * Copyright (c) 2026 toxicity188
  * Licensed under the MIT License.
  * See LICENSE.md file for full license text.
  */
+
 package kr.toxicity.model.api.platform;
 
-import org.jetbrains.annotations.NotNull;
-
-import static java.lang.Math.*;
+import static java.lang.Math.fma;
+import static java.lang.Math.sqrt;
 
 /**
  * Represents a location in the underlying platform.
@@ -23,8 +23,10 @@ public interface PlatformLocation extends PlatformRegionHolder {
 
     /**
      * Returns the world associated with this location.
+     * Synthetic locations, such as {@link PlatformAdapter#zero()}, may have no world.
      *
-     * @return the world
+     * @return the associated world
+     * @throws IllegalStateException if the location cannot resolve an associated world
      * @since 2.0.0
      */
     PlatformWorld world();
@@ -75,30 +77,31 @@ public interface PlatformLocation extends PlatformRegionHolder {
      * @param x the X offset
      * @param y the Y offset
      * @param z the Z offset
-     * @return the new location
+     * @return the new location with the same rotation and world association
      * @since 2.0.0
      */
-    @NotNull PlatformLocation add(double x, double y, double z);
+    PlatformLocation add(double x, double y, double z);
 
     /**
-     * Calculates the distance between this location and another location.
+     * Calculates the Euclidean distance from the coordinates of both locations.
      *
      * @param other the other location
      * @return the distance
      * @since 2.1.0
      */
-    default double distance(@NotNull PlatformLocation other) {
+    default double distance(PlatformLocation other) {
         return sqrt(distanceSquared(other));
     }
 
     /**
-     * Calculates the squared distance between this location and another location.
+     * Calculates the squared Euclidean distance from the coordinates of both locations.
+     * The calculation ignores the world and rotation of each location.
      *
      * @param other the other location
      * @return the squared distance
      * @since 2.1.0
      */
-    default double distanceSquared(@NotNull PlatformLocation other) {
+    default double distanceSquared(PlatformLocation other) {
         var x = x() - other.x();
         var y = y() - other.y();
         var z = z() - other.z();

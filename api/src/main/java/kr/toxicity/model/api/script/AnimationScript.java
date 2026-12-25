@@ -1,13 +1,14 @@
-/**
+/*
  * This source file is part of BetterModel.
- * Copyright (c) 2024–2026 toxicity188
+ * Copyright (c) 2025 toxicity188
  * Licensed under the MIT License.
  * See LICENSE.md file for full license text.
  */
+
 package kr.toxicity.model.api.script;
 
 import kr.toxicity.model.api.tracker.Tracker;
-import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Contract;
 
 import java.util.List;
 import java.util.Objects;
@@ -21,10 +22,10 @@ public interface AnimationScript extends Consumer<Tracker> {
     /**
      * Empty script
      */
-    AnimationScript EMPTY = of(s -> {});
+    AnimationScript EMPTY = of(_ -> {});
 
     @Override
-    void accept(@NotNull Tracker tracker);
+    void accept(Tracker tracker);
 
     /**
      * Checks this script should be called in tick thread
@@ -33,30 +34,23 @@ public interface AnimationScript extends Consumer<Tracker> {
     boolean isSync();
 
     /**
-     * Creates a timed script
-     * @param time time
-     * @return timed script
-     */
-    default @NotNull TimeScript time(float time) {
-        return new TimeScript(time, this);
-    }
-
-    /**
-     * Creates script
-     * @param source consumer
+     * Wraps a callback for execution by the animation thread.
+     * @param source the callback to invoke with the active tracker
      * @return script
      */
-    static @NotNull AnimationScript of(@NotNull Consumer<Tracker> source) {
+    @Contract(value = "_ -> new", pure = true)
+    static AnimationScript of(Consumer<Tracker> source) {
         return of(false, source);
     }
 
     /**
-     * Creates script
+     * Wraps a callback and records whether playback should schedule it on the owning tick thread.
      * @param isSync should be called in tick thread
-     * @param source consumer
+     * @param source the callback to invoke with the active tracker
      * @return script
      */
-    static @NotNull AnimationScript of(boolean isSync, @NotNull Consumer<Tracker> source) {
+    @Contract(value = "_, _ -> new", pure = true)
+    static AnimationScript of(boolean isSync, Consumer<Tracker> source) {
         Objects.requireNonNull(source);
         return new AnimationScript() {
             @Override
@@ -65,27 +59,29 @@ public interface AnimationScript extends Consumer<Tracker> {
             }
 
             @Override
-            public void accept(@NotNull Tracker tracker) {
+            public void accept(Tracker tracker) {
                 source.accept(tracker);
             }
         };
     }
 
     /**
-     * Sums a script list to one
-     * @param scriptList list of a script
-     * @return merged script
+     * Composes callbacks in list order. The combined script requests synchronous execution
+     * if any component requires it.
+     * @param scriptList scripts in execution order
+     * @return {@link #EMPTY} for an empty list, the sole script for one entry, or a combined script
      */
-    static @NotNull AnimationScript of(@NotNull List<AnimationScript> scriptList) {
+    static AnimationScript of(List<AnimationScript> scriptList) {
         return switch (scriptList.size()) {
             case 0 -> EMPTY;
             case 1 -> scriptList.getFirst();
             default -> {
                 var sync = false;
-                Consumer<Tracker> consumer = trigger -> {};
-                for (AnimationScript entityScript : scriptList) {
-                    sync = sync || entityScript.isSync();
-                    consumer = consumer.andThen(entityScript);
+                Consumer<Tracker> consumer = EMPTY;
+                for (AnimationScript script : scriptList) {
+                    if (script == EMPTY) continue;
+                    sync |= script.isSync();
+                    consumer = consumer == EMPTY ? script : consumer.andThen(script);
                 }
                 yield of(sync, consumer);
             }

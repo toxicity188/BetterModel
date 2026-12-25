@@ -1,16 +1,17 @@
-/**
+/*
  * This source file is part of BetterModel.
- * Copyright (c) 2024–2026 toxicity188
+ * Copyright (c) 2025 toxicity188
  * Licensed under the MIT License.
  * See LICENSE.md file for full license text.
  */
+
 package kr.toxicity.model.api.bone;
 
-import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
-import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.objects.ObjectLinkedOpenHashSet;
+import it.unimi.dsi.fastutil.objects.ObjectSortedSets;
 import kr.toxicity.model.api.BetterModel;
 import kr.toxicity.model.api.animation.*;
+import kr.toxicity.model.api.animation.keyframe.KeyframeRuntimeContext;
 import kr.toxicity.model.api.data.blueprint.BlueprintAnimation;
 import kr.toxicity.model.api.data.blueprint.BlueprintElement;
 import kr.toxicity.model.api.data.blueprint.ModelBoundingBox;
@@ -18,11 +19,12 @@ import kr.toxicity.model.api.data.renderer.RenderSource;
 import kr.toxicity.model.api.data.renderer.RendererGroup;
 import kr.toxicity.model.api.entity.BaseEntity;
 import kr.toxicity.model.api.nms.*;
-import kr.toxicity.model.api.platform.PlatformItemStack;
 import kr.toxicity.model.api.platform.PlatformLocation;
 import kr.toxicity.model.api.platform.PlatformPlayer;
+import kr.toxicity.model.api.texture.TextureIdentifier;
+import kr.toxicity.model.api.texture.TextureModelData;
+import kr.toxicity.model.api.texture.TextureUpdateCommand;
 import kr.toxicity.model.api.tracker.ModelRotation;
-import kr.toxicity.model.api.tracker.Tracker;
 import kr.toxicity.model.api.util.*;
 import kr.toxicity.model.api.util.collection.SingletonSequencedSet;
 import kr.toxicity.model.api.util.function.BonePredicate;
@@ -32,13 +34,15 @@ import kr.toxicity.model.api.util.lock.DuplexLock;
 import lombok.Getter;
 import lombok.Setter;
 import org.jetbrains.annotations.ApiStatus;
-import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import org.jetbrains.annotations.Unmodifiable;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
-import java.util.*;
+import java.util.Arrays;
+import java.util.Map;
+import java.util.SequencedSet;
+import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.*;
@@ -52,17 +56,14 @@ public final class RenderedBone implements BoneEventHandler {
 
     private static final int INITIAL_TINT_VALUE = 0xFFFFFF;
     private static final Vector3f EMPTY_VECTOR = new Vector3f();
-    private static final Quaternionf EMPTY_QUATERNION = new Quaternionf();
     private static final BonePosition EMPTY_POSITION = new BonePosition(EMPTY_VECTOR, EMPTY_VECTOR, null);
 
     @Getter
-    @NotNull
     final RendererGroup group;
     private final BoneMovement defaultFrame;
     private volatile BoneRenderContext renderContext;
     private final BoneEventDispatcher eventDispatcher = new BoneEventDispatcher();
 
-    @NotNull
     @Getter
     final RenderedBone root;
     @Nullable
@@ -70,9 +71,7 @@ public final class RenderedBone implements BoneEventHandler {
     final RenderedBone parent;
     final RenderedBone[] children;
 
-    private volatile SequencedSet<RenderedBone> flattenBones;
-
-    private final Int2ObjectMap<PlatformItemStack> tintCacheMap = new Int2ObjectOpenHashMap<>();
+    private volatile @Nullable SequencedSet<RenderedBone> flattenBones;
     @Getter
     private final boolean dummyBone;
     private final Object itemLock = new Object();
@@ -89,6 +88,9 @@ public final class RenderedBone implements BoneEventHandler {
     private ModelNametag nametag;
 
     //Item
+
+    private final TextureModelData textureModelData;
+
     @Getter
     @Setter
     private BoneItemMapper itemMapper;
@@ -105,8 +107,8 @@ public final class RenderedBone implements BoneEventHandler {
 
     private Function<Vector3f, Vector3f> positionModifier = p -> p;
     private Vector3f lastModifiedPosition = new Vector3f();
-    private Function<Quaternionf, Quaternionf> rotationModifier = r -> r;
-    private Quaternionf lastModifiedRotation = new Quaternionf();
+    private Function<Quaternionf, Quaternionf> localRotModifier = r -> r, globalRotModifier = r -> r;
+    private Quaternionf lastModifiedLocalRot = new Quaternionf(), lastModifiedGlobalRot = new Quaternionf();
 
     /**
      * Creates entity.
@@ -114,19 +116,20 @@ public final class RenderedBone implements BoneEventHandler {
      * @param parent parent entity
      * @param context render context
      * @param movement spawn movement
-     * @param childrenMapper mapper
+     * @param childrenMapper creates the child bones after this bone copies its group's texture selections
      */
     @ApiStatus.Internal
     public RenderedBone(
-        @NotNull RendererGroup group,
+        RendererGroup group,
         @Nullable RenderedBone parent,
-        @NotNull BoneRenderContext context,
-        @NotNull BoneMovement movement,
-        @NotNull Function<RenderedBone, RenderedBone[]> childrenMapper
+        BoneRenderContext context,
+        BoneMovement movement,
+        Function<RenderedBone, RenderedBone[]> childrenMapper
     ) {
         this.group = group;
         this.parent = parent;
         this.renderContext = context;
+        this.textureModelData = group.textureModelData().copy();
         itemMapper = group.getItemMapper();
         root = parent != null ? parent.root : this;
         this.itemStack = itemMapper.apply(renderContext, group.getItemStack());
@@ -141,54 +144,76 @@ public final class RenderedBone implements BoneEventHandler {
                 applyItem(d);
             });
         } else display = null;
-        globalState = new BoneStateHandler(null, uuid -> {});
+        globalState = new BoneStateHandler(null, _ -> {});
     }
 
-    public void locator(@NotNull BoneIKSolver solver) {
+    /**
+     * Registers this bone as an inverse-kinematics locator if its blueprint defines a chain.
+     *
+     * @param solver the solver that receives the chain
+     */
+    public void locator(BoneIKSolver solver) {
         if (getGroup().getParent() instanceof BlueprintElement.NullObject nullObject) {
-            var ikTarget = nullObject.ikTarget();
-            if (ikTarget == null) return;
-            solver.addLocator(nullObject.ikSource(), ikTarget, this);
+            var ikChainConfig = nullObject.config();
+            if (ikChainConfig == null) return;
+            solver.addLocator(ikChainConfig, this);
         }
     }
 
-    private @NotNull BoneStateHandler state(@Nullable PlatformPlayer player) {
+    private BoneStateHandler state(@Nullable PlatformPlayer player) {
         return state(player != null ? player.uuid() : null);
     }
 
-    @NotNull BoneStateHandler state(@Nullable UUID uuid) {
+    BoneStateHandler state(@Nullable UUID uuid) {
         return uuid == null ? globalState : perPlayerState.getOrDefault(uuid, globalState);
     }
 
-    private @NotNull BoneStateHandler getOrCreateState(@Nullable PlatformPlayer player) {
+    private BoneStateHandler getOrCreateState(@Nullable PlatformPlayer player) {
         return getOrCreateState(player != null ? player.uuid() : null);
     }
 
-    private @NotNull BoneStateHandler getOrCreateState(@Nullable UUID uuid) {
+    private BoneStateHandler getOrCreateState(@Nullable UUID uuid) {
         return uuid == null ? globalState : perPlayerState.computeIfAbsent(uuid, u -> {
             eventDispatcher.onStateCreated(this, u);
             return new BoneStateHandler(u, targetUUID -> eventDispatcher.onStateRemoved(this, targetUUID));
         });
     }
 
+    /**
+     * Returns the animation currently selected for the shared bone state.
+     *
+     * @return the active animation, or {@code null} if no animation is selected
+     */
     public @Nullable RunningAnimation runningAnimation() {
         return globalState.state.runningAnimation();
     }
 
     @Override
-    public @NotNull BoneEventDispatcher eventDispatcher() {
+    public BoneEventDispatcher eventDispatcher() {
         return eventDispatcher;
     }
 
-    public boolean updateItem(@NotNull Predicate<RenderedBone> predicate) {
+    /**
+     * Re-evaluates the item mapper for this bone with its current render context.
+     *
+     * @param predicate selects the bone whose item can be replaced
+     * @return whether the update was applied to the display
+     */
+    public boolean updateItem(Predicate<RenderedBone> predicate) {
         return itemStack(predicate, itemMapper.apply(renderContext, itemStack));
     }
 
-    public boolean updateItem(@NotNull BoneRenderContext context) {
+    /**
+     * Stores a render context and refreshes the mapped item.
+     *
+     * @param context the context used by the item mapper
+     * @return whether the update was applied to the display
+     */
+    public boolean updateItem(BoneRenderContext context) {
         synchronized (this) {
             renderContext = context;
         }
-        return updateItem(bone -> true);
+        return updateItem(_ -> true);
     }
 
     /**
@@ -198,7 +223,7 @@ public final class RenderedBone implements BoneEventHandler {
      * @param listener hit box listener
      * @return success
      */
-    public boolean createHitBox(@NotNull BaseEntity entity, @NotNull Predicate<RenderedBone> predicate, @Nullable HitBoxListener listener) {
+    public boolean createHitBox(BaseEntity entity, Predicate<RenderedBone> predicate, @Nullable HitBoxListener listener) {
         if (predicate.test(this)) {
             var previous = hitBox;
             synchronized (this) {
@@ -220,7 +245,7 @@ public final class RenderedBone implements BoneEventHandler {
      * @param consumer nametag consumer
      * @return success
      */
-    public boolean createNametag(@NotNull Predicate<RenderedBone> predicate, @NotNull Consumer<ModelNametag> consumer) {
+    public boolean createNametag(Predicate<RenderedBone> predicate, Consumer<ModelNametag> consumer) {
         if (nametag == null && predicate.test(this)) {
             synchronized (this) {
                 if (nametag != null) return false;
@@ -237,7 +262,7 @@ public final class RenderedBone implements BoneEventHandler {
      * @param enchant should enchant
      * @return success or not
      */
-    public boolean enchant(@NotNull Predicate<RenderedBone> predicate, boolean enchant) {
+    public boolean enchant(Predicate<RenderedBone> predicate, boolean enchant) {
         return itemStack(predicate, itemStack.modify(i -> i.enchant(enchant)));
     }
 
@@ -245,7 +270,7 @@ public final class RenderedBone implements BoneEventHandler {
      * Sets the scale of this bone
      * @param scale scale
      */
-    public void scale(@NotNull FloatSupplier scale) {
+    public void scale(FloatSupplier scale) {
         this.scale = scale;
     }
 
@@ -255,7 +280,7 @@ public final class RenderedBone implements BoneEventHandler {
      * @param consumer consumer
      * @return success or not
      */
-    public boolean applyAtDisplay(@NotNull Predicate<RenderedBone> predicate, @NotNull Consumer<ModelDisplay> consumer) {
+    public boolean applyAtDisplay(Predicate<RenderedBone> predicate, Consumer<ModelDisplay> consumer) {
         if (display != null && predicate.test(this)) {
             consumer.accept(display);
             return true;
@@ -264,18 +289,47 @@ public final class RenderedBone implements BoneEventHandler {
     }
 
     /**
-     * Changes displayed item
+     * Records a recognized texture in this bone's selection, then applies the item if
+     * the predicate accepts the bone. Other groups retain their selections.
+     *
+     * @param predicate filter for the displayed item update
+     * @param identifier texture to select, for example {@code TextureIdentifier.of("skin:winter")}
+     * @return true if the updated item was applied to a display
+     * @since 3.9.0
+     */
+    public boolean setTexture(Predicate<RenderedBone> predicate, TextureIdentifier identifier) {
+        if (!predicate.test(this)) return false;
+        return textureModelData.set(identifier) && itemStack(BonePredicate.TRUE, itemStack.modify(textureModelData::applyAs));
+    }
+
+    /**
+     * Applies a texture command when the filter accepts this bone.
+     * For example, {@code bone.updateTexture(BonePredicate.TRUE, TextureUpdateCommand.INIT)}
+     * restores the initial selections.
+     *
+     * @param predicate selects bones to update
+     * @param command operation on the bone's texture groups
+     * @return true if the resulting item was applied to a display
+     * @since 3.9.0
+     */
+    public boolean updateTexture(Predicate<RenderedBone> predicate, TextureUpdateCommand command) {
+        if (!predicate.test(this)) return false;
+        textureModelData.update(command);
+        return itemStack(BonePredicate.TRUE, itemStack.modify(textureModelData::applyAs));
+    }
+
+    /**
+     * Replaces the displayed item when the predicate accepts this bone.
      * @param predicate predicate
      * @param itemStack target item
      * @return success
      */
-    public boolean itemStack(@NotNull Predicate<RenderedBone> predicate, @NotNull TransformedItemStack itemStack) {
+    public boolean itemStack(Predicate<RenderedBone> predicate, TransformedItemStack itemStack) {
         if (this.itemStack != itemStack && predicate.test(this)) {
             synchronized (itemLock) {
                 if (this.itemStack == itemStack) return false;
                 this.itemStack = itemStack;
                 if (display != null) display.invisible(itemStack.isAir());
-                tintCacheMap.clear();
                 return applyItem();
             }
         }
@@ -283,14 +337,28 @@ public final class RenderedBone implements BoneEventHandler {
     }
 
     /**
-     * Adds rotation modifier.
+     * Adds local rot modifier.
      * @param predicate predicate
      * @param function animation consumer
      * @return whether to success
      */
-    public synchronized boolean addRotationModifier(@NotNull Predicate<RenderedBone> predicate, @NotNull Function<Quaternionf, Quaternionf> function) {
+    public synchronized boolean addLocalRotModifier(Predicate<RenderedBone> predicate, Function<Quaternionf, Quaternionf> function) {
         if (predicate.test(this)) {
-            rotationModifier = rotationModifier.andThen(function);
+            localRotModifier = localRotModifier.andThen(function);
+            return true;
+        }
+        return false;
+    }
+
+    /**
+     * Adds global rot modifier.
+     * @param predicate predicate
+     * @param function animation consumer
+     * @return whether to success
+     */
+    public synchronized boolean addGlobalRotModifier(Predicate<RenderedBone> predicate, Function<Quaternionf, Quaternionf> function) {
+        if (predicate.test(this)) {
+            globalRotModifier = globalRotModifier.andThen(function);
             return true;
         }
         return false;
@@ -302,7 +370,7 @@ public final class RenderedBone implements BoneEventHandler {
      * @param function animation consumer
      * @return whether to success
      */
-    public synchronized boolean addPositionModifier(@NotNull Predicate<RenderedBone> predicate, @NotNull Function<Vector3f, Vector3f> function) {
+    public synchronized boolean addPositionModifier(Predicate<RenderedBone> predicate, Function<Vector3f, Vector3f> function) {
         if (predicate.test(this)) {
             positionModifier = positionModifier.andThen(function);
             return true;
@@ -310,7 +378,14 @@ public final class RenderedBone implements BoneEventHandler {
         return false;
     }
 
-    public boolean rotate(@NotNull ModelRotation rotation, @NotNull PacketBundler bundler) {
+    /**
+     * Stores the model rotation and updates the display when one exists.
+     *
+     * @param rotation the model rotation
+     * @param bundler receives the display rotation packet
+     * @return whether this bone has a display
+     */
+    public boolean rotate(ModelRotation rotation, PacketBundler bundler) {
         this.rotation = rotation;
         if (display != null) {
             display.rotate(rotation, bundler);
@@ -319,84 +394,196 @@ public final class RenderedBone implements BoneEventHandler {
         return false;
     }
 
+    /**
+     * Advances the shared animation state by one update.
+     *
+     * @return whether this is the first update or the animation state advanced
+     */
     public boolean tick() {
         return globalState.tick();
     }
 
-    public boolean tick(@NotNull UUID uuid) {
+    /**
+     * Advances an existing viewer-specific animation state.
+     *
+     * @param uuid the viewer UUID
+     * @return whether that state exists and is on its first update or advanced
+     */
+    public boolean tick(UUID uuid) {
         var get = perPlayerState.get(uuid);
         return get != null && get.tick();
     }
 
-    public void dirtyUpdate(@NotNull PacketBundler bundler) {
+    /**
+     * Queues changed display metadata, if this bone has a display.
+     *
+     * @param bundler receives the metadata packet
+     */
+    public void dirtyUpdate(PacketBundler bundler) {
         var d = display;
         if (d != null) d.sendDirtyEntityData(bundler);
     }
 
-    public void forceUpdate(boolean showItem, @NotNull PacketBundler bundler) {
+    /**
+     * Queues the full display metadata with an explicit item visibility flag.
+     *
+     * @param showItem whether to show the item
+     * @param bundler receives the metadata packet
+     */
+    public void forceUpdate(boolean showItem, PacketBundler bundler) {
         var d = display;
         if (d != null) d.sendEntityData(showItem, bundler);
     }
 
-    public void forceUpdate(@NotNull PacketBundler bundler) {
+    /**
+     * Queues the full display metadata using the current display visibility.
+     *
+     * @param bundler receives the metadata packet
+     */
+    public void forceUpdate(PacketBundler bundler) {
         var d = display;
         if (d != null) d.sendEntityData(!d.invisible(), bundler);
     }
 
-    public void sendTransformation(@Nullable UUID uuid, @NotNull AnimationBundler bundler) {
-        state(uuid).sendTransformation(bundler);
+    /**
+     * Queues an animation transform for the chosen state. A viewer without an override uses the shared state.
+     *
+     * @param context the runtime context for keyframe evaluation
+     * @param uuid the viewer UUID, or {@code null} for the shared state
+     * @param bundler receives the animation data
+     */
+    public void sendTransformation(KeyframeRuntimeContext context, @Nullable UUID uuid, AnimationBundler bundler) {
+        state(uuid).sendTransformation(context, bundler);
     }
 
-    public void forceTransformation(@NotNull PacketBundler bundler) {
-        var d = globalState.transformer;
+    /**
+     * Queues the last display transformation for a viewer, even when the pose has
+     * not changed. If the viewer has no override, the bone uses its shared state.
+     * Bones without a display transformer add no packets.
+     *
+     * <pre>{@code
+     * var bundler = pipeline.createBundler();
+     * bone.forceTransformation(channel.uuid(), bundler);
+     * if (bundler.isNotEmpty()) bundler.send(channel);
+     * }</pre>
+     *
+     * @param uuid the viewer UUID, or {@code null} for the shared state
+     * @param bundler receives the transformation packet
+     * @see #sendTransformation(KeyframeRuntimeContext, UUID, AnimationBundler)
+     * @since 3.9.0
+     */
+    public void forceTransformation(@Nullable UUID uuid, PacketBundler bundler) {
+        var d = state(uuid).transformer;
         if (d != null) d.sendTransformation(bundler);
     }
 
+    /**
+     * Returns the interpolation duration of the shared animation state.
+     *
+     * @return the duration in ticks
+     */
     public int interpolationDuration() {
         return globalState.interpolationDuration();
     }
 
-    public @NotNull Vector3f worldPosition() {
+    /**
+     * Calculates the transformed bone position with zero additional offsets.
+     *
+     * @return the position relative to the tracker origin
+     */
+    public Vector3f worldPosition() {
         return worldPosition(EMPTY_POSITION);
     }
 
-    public @NotNull Vector3f worldPosition(@NotNull BonePosition position) {
+    /**
+     * Calculates the transformed bone position with the given offsets.
+     *
+     * @param position the offset and animation state selection
+     * @return the position relative to the tracker origin
+     */
+    public Vector3f worldPosition(BonePosition position) {
         return worldPosition(position, new BoneMovement());
     }
 
-    public @NotNull Vector3f worldPosition(@NotNull BoneMovement cache) {
+    /**
+     * Calculates the transformed bone position using caller-provided scratch storage.
+     *
+     * @param cache mutable storage overwritten during evaluation
+     * @return the position vector backed by {@code cache}
+     */
+    public Vector3f worldPosition(BoneMovement cache) {
         return worldPosition(EMPTY_POSITION, cache);
     }
 
-    public @NotNull Vector3f worldPosition(@NotNull BonePosition position, @NotNull BoneMovement cache) {
+    /**
+     * Calculates the transformed bone position with the given offsets and scratch storage.
+     *
+     * @param position the offset and animation state selection
+     * @param cache mutable storage overwritten during evaluation
+     * @return the position vector backed by {@code cache}
+     */
+    public Vector3f worldPosition(BonePosition position, BoneMovement cache) {
         return state(position.state()).worldPosition(position, cache);
     }
 
-    public @NotNull Vector3f worldRotation() {
+    /**
+     * Interpolates the Euler rotation of the shared animation state.
+     *
+     * @return the interpolated rotation
+     */
+    public Vector3f worldRotation() {
         return worldRotation(null);
     }
 
-    public @NotNull Vector3f worldRotation(@Nullable UUID uuid) {
+    /**
+     * Interpolates the Euler rotation for a viewer, falling back to the shared state.
+     *
+     * @param uuid the viewer UUID, or {@code null} for the shared state
+     * @return the interpolated rotation
+     */
+    public Vector3f worldRotation(@Nullable UUID uuid) {
         return state(uuid).worldRotation();
     }
 
-    public void defaultPosition(@NotNull Supplier<Vector3f> movement) {
+    /**
+     * Sets the supplier used to obtain the base offset when updating the display transform.
+     *
+     * @param movement supplies the base offset
+     */
+    public void defaultPosition(Supplier<Vector3f> movement) {
         defaultPosition = movement;
     }
 
-    private @NotNull Vector3f modifiedPosition(boolean preventModifierUpdate) {
+    private Vector3f modifiedPosition(boolean preventModifierUpdate) {
         return preventModifierUpdate ? lastModifiedPosition : (lastModifiedPosition = positionModifier.apply(lastModifiedPosition.set(EMPTY_VECTOR)));
     }
 
-    private @NotNull Quaternionf modifiedRotation(boolean preventModifierUpdate) {
-        return preventModifierUpdate ? lastModifiedRotation : (lastModifiedRotation = rotationModifier.apply(lastModifiedRotation.set(EMPTY_QUATERNION)));
+    private Quaternionf modifiedLocalRot(boolean preventModifierUpdate) {
+        return preventModifierUpdate ? lastModifiedLocalRot : (lastModifiedLocalRot = localRotModifier.apply(lastModifiedLocalRot.identity()));
     }
 
-    public boolean tint(@NotNull Predicate<RenderedBone> predicate) {
+    private Quaternionf modifiedGlobalRot(boolean preventModifierUpdate) {
+        return preventModifierUpdate ? lastModifiedGlobalRot : (lastModifiedGlobalRot = globalRotModifier.apply(lastModifiedGlobalRot.identity()));
+    }
+
+    /**
+     * Restores the previous tint if the bone matches the predicate.
+     *
+     * @param predicate selects eligible bones
+     * @return whether a tint change was applied to the display
+     */
+    public boolean tint(Predicate<RenderedBone> predicate) {
         return tint(predicate, previousTint);
     }
 
-    public boolean tint(@NotNull Predicate<RenderedBone> predicate, int tint) {
+    /**
+     * Updates the tint when the bone matches and the tint differs from the current value.
+     *
+     * @param predicate selects eligible bones
+     * @param tint the new tint
+     * @return whether a tint change was applied to the display
+     */
+    public boolean tint(Predicate<RenderedBone> predicate, int tint) {
         if (this.tint != tint && predicate.test(this)) {
             synchronized (itemLock) {
                 if (this.tint == tint) return false;
@@ -416,21 +603,42 @@ public final class RenderedBone implements BoneEventHandler {
         return false;
     }
 
-    private void applyItem(@NotNull ModelDisplay targetDisplay) {
-        targetDisplay.item(itemStack.isAir() ? itemStack.itemStack() : tintCacheMap.computeIfAbsent(tint, i -> BetterModel.nms().tint(itemStack.itemStack(), i)));
+    private void applyItem(ModelDisplay targetDisplay) {
+        targetDisplay.item(itemStack.isAir() ? itemStack.itemStack() : BetterModel.nms().tint(itemStack.itemStack(), tint));
     }
 
-    public void teleport(@NotNull PlatformLocation location, @NotNull PacketBundler bundler) {
+    /**
+     * Queues a teleport for this bone’s display if one exists.
+     *
+     * @param location the target location
+     * @param bundler receives the teleport packet
+     */
+    public void teleport(PlatformLocation location, PacketBundler bundler) {
         if (display != null) display.teleport(location, bundler);
     }
 
-    public void spawn(boolean hide, @NotNull PacketBundler bundler) {
+    /**
+     * Queues the display spawn and the current shared transform when available.
+     *
+     * @param hide whether to hide the item when spawning the display
+     * @param bundler receives the spawn and transformation packets
+     */
+    public void spawn(boolean hide, PacketBundler bundler) {
         if (display != null) display.spawn(!hide && !display.invisible(), bundler);
         var transformer = globalState.transformer;
         if (transformer != null) transformer.sendTransformation(bundler);
     }
 
-    public boolean addAnimation(@NotNull AnimationOverrideState overrideState, @NotNull BlueprintAnimation animator, @NotNull AnimationModifier modifier, @NotNull Runnable removeTask) {
+    /**
+     * Adds an animation to the state selected by the modifier. A missing track can use the animation’s empty track.
+     *
+     * @param overrideState the inherited override state
+     * @param animator the animation to add
+     * @param modifier selects the viewer and playback options
+     * @param removeTask callback passed to the animation state for removal
+     * @return whether an animation track was added
+     */
+    public boolean addAnimation(AnimationOverrideState overrideState, BlueprintAnimation animator, AnimationModifier modifier, Runnable removeTask) {
         var get = animator.animator().get(name());
         if (get == null && modifier.override(animator.override()) && overrideState.shouldSkip()) return false;
         var type = modifier.type(animator.loop());
@@ -439,7 +647,16 @@ public final class RenderedBone implements BoneEventHandler {
         return true;
     }
 
-    public boolean replaceAnimation(@NotNull AnimationOverrideState overrideState, @NotNull String target, @NotNull BlueprintAnimation animator, @NotNull AnimationModifier modifier) {
+    /**
+     * Attempts to replace a named animation using the state selected by the modifier.
+     *
+     * @param overrideState the inherited override state
+     * @param target the name of the animation to replace
+     * @param animator the replacement animation
+     * @param modifier selects the viewer and playback options
+     * @return whether the replacement was attempted after applying the override rules
+     */
+    public boolean replaceAnimation(AnimationOverrideState overrideState, String target, BlueprintAnimation animator, AnimationModifier modifier) {
         var get = animator.animator().get(name());
         if (get == null && modifier.override(animator.override()) && overrideState.shouldSkip()) return false;
         var type = modifier.type(animator.loop());
@@ -452,42 +669,84 @@ public final class RenderedBone implements BoneEventHandler {
      * Stops bone's animation
      * @param filter filter
      * @param name animation's name
-     * @param player player
+     * @param player the viewer, or {@code null} for the shared state
+     * @return whether the filter matched and the named animation was stopped
      */
-    public boolean stopAnimation(@NotNull Predicate<RenderedBone> filter, @NotNull String name, @Nullable PlatformPlayer player) {
+    public boolean stopAnimation(Predicate<RenderedBone> filter, String name, @Nullable PlatformPlayer player) {
         return filter.test(this) && state(player).state.stopAnimation(name);
     }
 
     /**
-     * Removes model's display
+     * Queues removal of the display and nametag, if present.
      * @param bundler packet bundler
      */
-    public void remove(@NotNull PacketBundler bundler) {
+    public void remove(PacketBundler bundler) {
         if (display != null) display.remove(bundler);
         if (nametag != null) nametag.remove(bundler);
     }
 
-    public @NotNull Stream<RenderedBone> flatten() {
+    /**
+     * Tests whether the parent element is derived from (an instance of) the specified class type.
+     *
+     * <pre>{@code
+     * boolean locator = bone.isDerivedFrom(BlueprintElement.NullObject.class);
+     * }</pre>
+     *
+     * @param elementClass the expected class type
+     * @return {@code true} if the parent is an instance of {@code elementClass}; {@code false} otherwise
+     * @since 3.6.0
+     */
+    public boolean isDerivedFrom(Class<? extends BlueprintElement> elementClass) {
+        return elementClass.isInstance(getGroup().getParent());
+    }
+
+    /**
+     * Returns the model-space position of this bone’s root group.
+     *
+     * @return the root group position
+     */
+    public Vector3f rootPosition() {
+        return root.group.getPosition();
+    }
+
+    /**
+     * Streams this bone and its descendants in depth-first order.
+     *
+     * @return a stream beginning with this bone
+     */
+    public Stream<RenderedBone> flatten() {
         return flattenBones().stream();
     }
 
+    /**
+     * Returns this bone and its descendants in depth-first order.
+     *
+     * @return the cached unmodifiable set, beginning with this bone
+     */
     @Unmodifiable
-    @NotNull
     public SequencedSet<RenderedBone> flattenBones() {
-        if (flattenBones != null) return flattenBones;
+        SequencedSet<RenderedBone> set;
+        if ((set = flattenBones) != null) return set;
         synchronized (this) {
-            if (flattenBones != null) return flattenBones;
+            if ((set = flattenBones) != null) return set;
             return flattenBones = children.length == 0 ? SingletonSequencedSet.of(this) : Stream.concat(
                 Stream.of(this),
                 Arrays.stream(children).flatMap(RenderedBone::flatten)
             ).collect(Collectors.collectingAndThen(
                 Collectors.toCollection(ObjectLinkedOpenHashSet::new),
-                Collections::unmodifiableSequencedSet
+                ObjectSortedSets::unmodifiable
             ));
         }
     }
 
-    public boolean matchTree(@NotNull BonePredicate predicate, @NotNull BiPredicate<RenderedBone, BonePredicate> mapper) {
+    /**
+     * Visits this bone and its descendants, deriving the child predicate from each parent result.
+     *
+     * @param predicate the initial predicate
+     * @param mapper evaluates each bone with its inherited predicate
+     * @return whether any evaluation returned {@code true}
+     */
+    public boolean matchTree(BonePredicate predicate, BiPredicate<RenderedBone, BonePredicate> mapper) {
         var parentResult = mapper.test(this, predicate);
         var childPredicate = predicate.children(parentResult);
         for (RenderedBone value : children) {
@@ -496,7 +755,14 @@ public final class RenderedBone implements BoneEventHandler {
         return parentResult;
     }
 
-    public boolean matchAnimation(@NotNull AnimationOverrideState overrideState, @NotNull BiPredicate<RenderedBone, AnimationOverrideState> mapper) {
+    /**
+     * Visits the animation tree and passes a matched state to descendants of a matching bone.
+     *
+     * @param overrideState the initial override state
+     * @param mapper evaluates each bone with its inherited override state
+     * @return whether any evaluation returned {@code true}
+     */
+    public boolean matchAnimation(AnimationOverrideState overrideState, BiPredicate<RenderedBone, AnimationOverrideState> mapper) {
         var parentResult = mapper.test(this, overrideState);
         if (parentResult) overrideState = AnimationOverrideState.MATCHED;
         for (RenderedBone value : children) {
@@ -505,23 +771,39 @@ public final class RenderedBone implements BoneEventHandler {
         return parentResult;
     }
 
-    @NotNull
+    /**
+     * Calculates the transformed position of the group hitbox offset.
+     *
+     * @return the hitbox position relative to the tracker origin
+     */
     public Vector3f hitBoxPosition() {
         return hitBoxPosition(new BoneMovement());
     }
 
-    @NotNull
-    public Vector3f hitBoxPosition(@NotNull BoneMovement cache) {
-        var box = getGroup().getHitBox();
-        if (box != null) return worldPosition(new BonePosition(EMPTY_VECTOR, group.getHitBoxPoint(), null), cache);
-        return worldPosition(cache);
+    /**
+     * Calculates the transformed hitbox position using caller-provided scratch storage.
+     *
+     * @param cache mutable storage overwritten during evaluation
+     * @return the hitbox position vector backed by {@code cache}
+     */
+    public Vector3f hitBoxPosition(BoneMovement cache) {
+        return worldPosition(group.getHitboxPosition(), cache);
     }
 
+    /**
+     * Returns the current scale used by the hitbox.
+     *
+     * @return the scale factor
+     */
     public float hitBoxScale() {
         return scale.getAsFloat();
     }
 
-    @NotNull
+    /**
+     * Returns the bone’s current model rotation.
+     *
+     * @return the model rotation
+     */
     public ModelRotation rotation() {
         return rotation;
     }
@@ -534,7 +816,7 @@ public final class RenderedBone implements BoneEventHandler {
         //States
         private final AnimationStateHandler<AnimationProgress> state;
         private final BoneMovement before = new BoneMovement(), after = new BoneMovement(), current = new BoneMovement();
-        private final DisplayTransformer transformer = display != null ? display.createTransformer() : null;
+        private final @Nullable DisplayTransformer transformer = display != null ? display.createTransformer() : null;
 
         //Flags
         private boolean firstTick = true;
@@ -544,27 +826,27 @@ public final class RenderedBone implements BoneEventHandler {
 
         //Caches
         private final Vector3f positionCache = new Vector3f(), scaleCache = new Vector3f();
-        private final Quaternionf rotationCache = new Quaternionf();
+        private final Quaternionf localRotCache = new Quaternionf(), globalRotCache = new Quaternionf();
 
         //Lock
         private final DuplexLock lock = new DuplexLock();
 
-        private BoneStateHandler(@Nullable UUID uuid, @NotNull Consumer<UUID> consumer) {
+        private BoneStateHandler(@Nullable UUID uuid, Consumer<UUID> consumer) {
             this.uuid = uuid;
             this.consumer = consumer;
             state = new AnimationStateHandler<>(
                 AnimationProgress.EMPTY,
-                (b, a) -> skipInterpolation = (a != null && a.skipInterpolation()) || (parent != null && parent.state(uuid).skipInterpolation)
+                (_, a) -> skipInterpolation = (a != null && a.skipInterpolation()) || (parent != null && parent.state(uuid).skipInterpolation)
             );
         }
 
-        @NotNull BoneMovement after() {
+        BoneMovement after(KeyframeRuntimeContext context) {
             if (!updateAfter.compareAndSet(true, false)) return after;
             var keyframe = state.afterKeyframe(AnimationProgress.EMPTY);
             var preventModifierUpdate = interpolationDuration() < 1;
-            var def = keyframe.animate(defaultFrame, after);
+            var def = keyframe.animate(context, defaultFrame, after);
             if (parent != null) {
-                var p = parent.state(uuid).after();
+                var p = parent.state(uuid).after(context);
                 MathUtil.fma(
                         def.position().rotate(p.rotation()),
                         p.scale(),
@@ -572,12 +854,16 @@ public final class RenderedBone implements BoneEventHandler {
                     ).sub(parent.lastModifiedPosition)
                     .add(modifiedPosition(preventModifierUpdate));
                 def.scale().mul(p.scale());
-                def.rotation().set((keyframe.globalRotation() ? rotationCache.identity() : p.rotation().div(parent.lastModifiedRotation, rotationCache))
-                    .mul(def.rotation())
-                    .mul(modifiedRotation(preventModifierUpdate)));
+                def.rotation().set(parent.lastModifiedGlobalRot.invert(globalRotCache)
+                    .mul(modifiedGlobalRot(preventModifierUpdate))
+                    .mul((keyframe.globalRotation() ? localRotCache.identity() : p.rotation().div(parent.lastModifiedLocalRot, localRotCache)).mul(def.rotation()))
+                    .mul(modifiedLocalRot(preventModifierUpdate))
+                );
             } else {
                 def.position().add(modifiedPosition(preventModifierUpdate));
-                def.rotation().mul(modifiedRotation(preventModifierUpdate));
+                def.rotation().set(modifiedGlobalRot(preventModifierUpdate).get(globalRotCache)
+                    .mul(def.rotation())
+                    .mul(modifiedLocalRot(preventModifierUpdate)));
             }
             return def;
         }
@@ -601,15 +887,18 @@ public final class RenderedBone implements BoneEventHandler {
             return 1F - state.progress();
         }
 
+        /**
+         * Returns the duration sent to the item display.
+         *
+         * @return the duration in whole Minecraft ticks, or zero when interpolation is skipped
+         */
         private int interpolationDuration() {
-            if (skipInterpolation) return 0;
-            var frame = state.frame() / (float) Tracker.MINECRAFT_TICK_MULTIPLIER;
-            return Math.round(frame + MathUtil.FLOAT_COMPARISON_EPSILON);
+            return skipInterpolation ? 0 : state.frameTicks();
         }
 
-        private void sendTransformation(@NotNull AnimationBundler bundler) {
+        private void sendTransformation(KeyframeRuntimeContext context, AnimationBundler bundler) {
             if (!updateCurrent.compareAndSet(true, false)) return;
-            var after = after();
+            var after = after(context);
             var movement = lock.accessToWriteLock(() -> current.set(after));
             if (transformer == null) return;
             var mul = scale.getAsFloat();
@@ -631,9 +920,9 @@ public final class RenderedBone implements BoneEventHandler {
             );
         }
 
-        private @NotNull Vector3f worldPosition(@NotNull BonePosition position, @NotNull BoneMovement cache) {
+        private Vector3f worldPosition(BonePosition position, BoneMovement cache) {
             var progress = progress();
-            var interpolated = lock.accessToReadLock(() -> before.lerp(current, progress, cache));
+            var interpolated = lock.accessToReadLock(() -> updateCurrent.get() ? cache.set(current) : before.lerp(current, progress, cache));
             return MathUtil.fma(
                     interpolated.position()
                         .add(itemStack.offset())
@@ -648,22 +937,32 @@ public final class RenderedBone implements BoneEventHandler {
                 .rotateY(-rotation.radianY());
         }
 
-        private @NotNull Vector3f worldRotation() {
+        private Vector3f worldRotation() {
             var progress = progress();
             return lock.accessToReadLock(() -> InterpolationUtil.lerp(before.rawRotation(), current.rawRotation(), progress));
         }
     }
 
-    public @NotNull BoneName name() {
+    /**
+     * Returns the name and parsed tags of the renderer group.
+     *
+     * @return the group name
+     */
+    public BoneName name() {
         return getGroup().name();
     }
 
-    public @NotNull UUID uuid() {
+    /**
+     * Returns the UUID of the renderer group.
+     *
+     * @return the group UUID
+     */
+    public UUID uuid() {
         return getGroup().uuid();
     }
 
     @Override
-    public boolean equals(Object obj) {
+    public boolean equals(@Nullable Object obj) {
         if (obj == this) return true;
         if (!(obj instanceof RenderedBone bone)) return false;
         return uuid().equals(bone.uuid());

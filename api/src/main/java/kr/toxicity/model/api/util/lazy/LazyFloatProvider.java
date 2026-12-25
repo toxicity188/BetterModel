@@ -1,15 +1,14 @@
-/**
+/*
  * This source file is part of BetterModel.
- * Copyright (c) 2024–2026 toxicity188
+ * Copyright (c) 2025 toxicity188
  * Licensed under the MIT License.
  * See LICENSE.md file for full license text.
  */
+
 package kr.toxicity.model.api.util.lazy;
 
 import kr.toxicity.model.api.util.InterpolationUtil;
 import kr.toxicity.model.api.util.function.FloatSupplier;
-import org.jetbrains.annotations.ApiStatus;
-import org.jetbrains.annotations.NotNull;
 import org.joml.Vector3f;
 
 import java.util.Objects;
@@ -18,7 +17,6 @@ import java.util.function.Supplier;
 /**
  * Lazy float provider
  */
-@ApiStatus.Internal
 public final class LazyFloatProvider {
     private final FloatSupplier requiredTime;
     private long time = System.currentTimeMillis();
@@ -43,7 +41,7 @@ public final class LazyFloatProvider {
      * Creates from time supplier
      * @param requiredTime required time supplier
      */
-    public LazyFloatProvider(@NotNull FloatSupplier requiredTime) {
+    public LazyFloatProvider(FloatSupplier requiredTime) {
         this.requiredTime = requiredTime;
     }
 
@@ -52,7 +50,7 @@ public final class LazyFloatProvider {
      * @param requiredTime required time supplier
      * @param initialValue initial value
      */
-    public LazyFloatProvider(float initialValue, @NotNull FloatSupplier requiredTime) {
+    public LazyFloatProvider(float initialValue, FloatSupplier requiredTime) {
         this(requiredTime);
         this.storedValue = initialValue;
     }
@@ -93,7 +91,7 @@ public final class LazyFloatProvider {
      * @param delegate source provider
      * @return lazy provider
      */
-    public static @NotNull Supplier<Vector3f> ofVector(@NotNull FloatSupplier requiredTime, @NotNull Supplier<Vector3f> delegate) {
+    public static Supplier<Vector3f> ofVector(FloatSupplier requiredTime, Supplier<Vector3f> delegate) {
         Objects.requireNonNull(requiredTime);
         Objects.requireNonNull(delegate);
         var xLazy = new LazyFloatProvider(requiredTime);

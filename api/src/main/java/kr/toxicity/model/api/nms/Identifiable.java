@@ -1,12 +1,11 @@
-/**
+/*
  * This source file is part of BetterModel.
- * Copyright (c) 2024–2026 toxicity188
+ * Copyright (c) 2025 toxicity188
  * Licensed under the MIT License.
  * See LICENSE.md file for full license text.
  */
-package kr.toxicity.model.api.nms;
 
-import org.jetbrains.annotations.NotNull;
+package kr.toxicity.model.api.nms;
 
 import java.util.UUID;
 
@@ -34,5 +33,5 @@ public interface Identifiable {
      * @return the UUID
      * @since 1.15.2
      */
-    @NotNull UUID uuid();
+    UUID uuid();
 }

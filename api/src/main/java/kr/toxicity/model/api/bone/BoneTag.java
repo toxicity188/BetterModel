@@ -1,12 +1,12 @@
-/**
+/*
  * This source file is part of BetterModel.
- * Copyright (c) 2024–2026 toxicity188
+ * Copyright (c) 2025 toxicity188
  * Licensed under the MIT License.
  * See LICENSE.md file for full license text.
  */
+
 package kr.toxicity.model.api.bone;
 
-import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import org.jetbrains.annotations.Unmodifiable;
 
@@ -27,7 +27,7 @@ public interface BoneTag {
      * Gets tag name
      * @return tag name
      */
-    @NotNull String name();
+    String name();
 
     /**
      * Gets an item mapper
@@ -40,6 +40,6 @@ public interface BoneTag {
      * @since 2.0.1
      * @return tags
      */
-    @NotNull @Unmodifiable
+    @Unmodifiable
     List<String> tags();
 }
