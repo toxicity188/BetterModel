@@ -66,7 +66,10 @@ private val entityQueries: Map<String, (() -> Entity) -> FloatFunction> = mapOf(
     "is_in_lava" to { entity -> flag { entity().isInLava } },
     "is_in_water" to { entity -> flag { entity().isInWater } },
     "is_in_water_or_rain" to { entity -> flag { entity().isInWaterOrRain } },
-    "head_is_in_water" to { entity -> flag { entity().isEyeInFluid(FluidTags.WATER) } },
+    "head_is_in_water" to { entity -> flag {
+        @Suppress("DEPRECATION")
+        entity().isEyeInFluid(FluidTags.WATER)
+    } },
     "is_swimming" to { entity -> flag { entity().isSwimming } },
     "is_crawling" to { entity -> flag { entity().isVisuallyCrawling } },
     "is_sneaking" to { entity -> flag { entity().isShiftKeyDown } },
@@ -336,12 +339,12 @@ private val playerQueries: Map<String, (() -> ServerPlayer) -> FloatFunction> = 
 )
 
 internal fun registerEntityQueries(context: KeyframeRuntimeContext, entity: () -> Entity) {
-    entityQueries.forEach { (key, factory) -> context.set(key, factory(entity)) }
+    entityQueries.forEach { (val key, val value) -> context.set(key, value(entity)) }
 }
 
 internal fun registerPlayerQueries(context: KeyframeRuntimeContext, player: () -> ServerPlayer) {
     registerEntityQueries(context, player)
-    playerQueries.forEach { (key, factory) -> context.set(key, factory(player)) }
+    playerQueries.forEach { (val key, val value) -> context.set(key, value(player)) }
 }
 
 private fun Entity.bodyYawDegrees(): Float = Mth.wrapDegrees(if (this is LivingEntity) yBodyRot else yRot)
