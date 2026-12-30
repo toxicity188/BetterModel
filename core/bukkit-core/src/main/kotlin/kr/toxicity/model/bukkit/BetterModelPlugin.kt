@@ -7,6 +7,7 @@
 
 package kr.toxicity.model.bukkit
 
+import io.github.toxicity188.ordel.OrdelRegistration
 import kr.toxicity.model.api.BetterModelConfig
 import kr.toxicity.model.api.BetterModelEvaluator
 import kr.toxicity.model.api.BetterModelLogger
@@ -20,7 +21,6 @@ import kr.toxicity.model.api.manager.ReloadInfo
 import kr.toxicity.model.api.nms.NMS
 import kr.toxicity.model.api.pack.PackZipper
 import kr.toxicity.model.api.version.MinecraftVersion
-import kr.toxicity.model.bukkit.command.startBukkitCommand
 import kr.toxicity.model.bukkit.util.ADVENTURE_PLATFORM
 import kr.toxicity.model.bukkit.util.audience
 import kr.toxicity.model.bukkit.util.registerListener
@@ -39,6 +39,10 @@ import java.io.File
 import java.util.function.Consumer
 
 abstract class BetterModelPlugin : AbstractBetterModelPlugin() {
+
+    private var commands: OrdelRegistration? = null
+
+    protected abstract fun registerCommands(): OrdelRegistration
 
     private lateinit var props: BetterModelProperties
 
@@ -64,7 +68,7 @@ abstract class BetterModelPlugin : AbstractBetterModelPlugin() {
             "This build is dev version: be careful to use it!".toComponent(),
             "Build number: ${props.snapshot}".toComponent(LIGHT_PURPLE)
         )
-        startBukkitCommand()
+        commands = registerCommands()
         registerListener(object : Listener {
             @EventHandler
             fun PlayerJoinEvent.join() {
@@ -98,8 +102,9 @@ abstract class BetterModelPlugin : AbstractBetterModelPlugin() {
     }
 
     override fun onDisable() {
-        if (!firstLoad.get()) return
-        props.managers.values.forEach(GlobalManager::end)
+        commands?.close()
+        commands = null
+        if (firstLoad.get()) props.managers.values.forEach(GlobalManager::end)
         ADVENTURE_PLATFORM?.close()
     }
 
@@ -119,7 +124,7 @@ abstract class BetterModelPlugin : AbstractBetterModelPlugin() {
                     firstLoad.compareAndSet(false, true),
                     System.currentTimeMillis() - time,
                     config().packType().toGenerator().create(zipper, pipeline.apply {
-                        status = "Generating files..."
+                        status = ReloadPipeline.Stage.GENERATING
                         goal = zipper.size()
                     })
                 )

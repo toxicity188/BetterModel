@@ -10,6 +10,7 @@ val dependenciesContent: List<String> = libs.bundles.library.map {
 }.get()
 
 dependencies {
+    compileOnly(libs.adventure.platform.bukkit)
     shade(project(":nms:v1_21_R3", configuration = "reobf")) { isTransitive = false }
     shade(project(":nms:v1_21_R4", configuration = "reobf")) { isTransitive = false }
     shade(project(":nms:v1_21_R5", configuration = "reobf")) { isTransitive = false }

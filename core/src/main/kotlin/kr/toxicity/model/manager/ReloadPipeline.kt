@@ -17,8 +17,15 @@ class ReloadPipeline(
     private val indicators: List<ReloadIndicator>
 ) : AutoCloseable {
 
-    var status = "Starting..."
-    private var target = "Unknown"
+    enum class Stage(val fallback: String) {
+        STARTING("Starting..."),
+        GENERAL("Importing general models..."),
+        PLAYER("Importing player models..."),
+        GENERATING("Generating files...")
+    }
+
+    var status = Stage.STARTING
+    private var target: String? = null
     private val pool = parallelIOThreadPool()
 
     private val current = AtomicInteger()
@@ -67,8 +74,8 @@ class ReloadPipeline(
         val progress: Float,
         val current: Int,
         val goal: Int,
-        val status: String,
-        val target: String
+        val stage: Stage,
+        val target: String?
     )
 
     override fun close() {

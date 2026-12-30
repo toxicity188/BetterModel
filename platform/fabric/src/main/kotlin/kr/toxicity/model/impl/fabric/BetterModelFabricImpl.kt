@@ -115,7 +115,7 @@ class BetterModelFabricImpl : ModInitializer, BetterModelPlatform, BetterModelMo
 
     override fun onInitialize() {
         BetterModel.register(this)
-        startFabricCommand()
+        val commands = startFabricCommand()
         ServerLifecycleEvents.SERVER_STARTING.register { server ->
             this.server = server
         }
@@ -146,6 +146,7 @@ class BetterModelFabricImpl : ModInitializer, BetterModelPlatform, BetterModelMo
         FabricModelSchedulerImpl.init()
 
         ServerLifecycleEvents.SERVER_STOPPED.register {
+            if (it.isDedicatedServer) commands.close()
             allManagers.values.forEach { manager ->
                 manager.end()
             }
@@ -217,7 +218,7 @@ class BetterModelFabricImpl : ModInitializer, BetterModelPlatform, BetterModelMo
                 }
 
                 pipeline.run {
-                    status = "Generating files..."
+                    status = ReloadPipeline.Stage.GENERATING
                     goal = zipper.size()
                 }
 

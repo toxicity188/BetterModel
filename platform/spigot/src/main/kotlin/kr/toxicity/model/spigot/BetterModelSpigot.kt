@@ -7,8 +7,12 @@
 
 package kr.toxicity.model.spigot
 
+import io.github.toxicity188.ordel.OrdelRegistration
+import io.github.toxicity188.ordel.bukkit.OrdelBukkit
 import kr.toxicity.model.api.BetterModelPlatform
 import kr.toxicity.model.bukkit.BetterModelPlugin
+import kr.toxicity.model.bukkit.command.bukkitCommands
+import kr.toxicity.model.bukkit.util.ADVENTURE_PLATFORM
 import kr.toxicity.model.util.toComponent
 import kr.toxicity.model.util.warn
 import org.bukkit.Bukkit
@@ -26,6 +30,9 @@ class BetterModelSpigot : BetterModelPlugin() {
         }
         super.onEnable()
     }
+
+    override fun registerCommands(): OrdelRegistration =
+        OrdelBukkit.register(this, OrdelBukkit.builder(requireNotNull(ADVENTURE_PLATFORM)).bukkitCommands())
 
     override fun jarType(): BetterModelPlatform.JarType {
         return BetterModelPlatform.JarType.SPIGOT

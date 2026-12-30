@@ -19,6 +19,8 @@ import net.minecraft.commands.CommandSourceStack
 import net.minecraft.commands.Commands
 import net.minecraft.network.chat.Component
 import net.minecraft.server.level.ServerPlayer
+import net.minecraft.server.permissions.PermissionCheck
+import net.minecraft.server.permissions.Permissions
 import net.minecraft.world.entity.player.Input
 import kotlin.jvm.optionals.getOrNull
 import kotlin.math.atan2
@@ -32,7 +34,7 @@ class RollTest : ModInitializer {
 
     private fun argumentRoll(): LiteralArgumentBuilder<CommandSourceStack?>? {
         return Commands.literal("roll")
-            .requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
+            .requires(Commands.hasPermission(PermissionCheck.Require(Permissions.COMMANDS_GAMEMASTER)))
             .then(argumentInfo())
             .then(argumentPlay())
     }

@@ -11,5 +11,7 @@ dependencies {
 
     testImplementation(libs.playermodel)
     compileOnly(libs.bundles.core)
-    compileOnly(libs.cloud.core)
+    compileOnly(libs.ordel.core)
+    testImplementation(libs.ordel.core)
+    testRuntimeOnly(libs.brigadier)
 }

@@ -10,6 +10,14 @@ val groupString = group.toString()
 val classifier: String = project.name.substringAfterLast('-')
 
 dependencies {
+    // TODO Load Ordel and Lexel through the library downloader once Google's Maven Central mirror has Ordel.
+    shade(if (classifier == "paper") libs.ordel.paper else libs.ordel.bukkit) {
+        exclude("net.kyori")
+        exclude("io.github.toxicity188")
+        exclude("io.github.toxicity188.gaml")
+        exclude("org.redlance.mochafloats")
+        exclude("org.jetbrains")
+    }
     compileOnly(project(":bettermodel-api"))
     compileOnly(project(":bettermodel-api:bettermodel-bukkit-api"))
     compileOnly(project(":bettermodel-core"))
@@ -24,6 +32,9 @@ tasks {
     }
     shadowJar {
         duplicatesStrategy = DuplicatesStrategy.WARN
+        filesMatching(listOf("META-INF/LICENSE.md", "META-INF/NOTICE")) {
+            duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+        }
         configurations.set(listOf(shade))
         manifest {
             attributes(mapOf(
@@ -48,7 +59,8 @@ tasks {
             relocate(pattern, "$groupString.shaded.$pattern")
         }
         prefix("kotlin")
-        prefix("org.incendo.cloud")
+        prefix("io.github.toxicity188.ordel")
+        prefix("io.github.toxicity188.lexel")
         prefix("org.bstats")
         prefix("net.byteflux.libby")
     }

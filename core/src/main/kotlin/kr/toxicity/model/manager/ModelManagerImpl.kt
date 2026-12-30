@@ -56,7 +56,10 @@ object ModelManagerImpl : ModelManager, GlobalManager {
         val modelFileMap = ConcurrentHashMap<String, Pair<ModelAsset, ModelBlueprint>>(targetAssets.size)
         val typeName = type.name.lowercase()
         pipeline.apply {
-            status = "Importing $typeName models..."
+            status = when (type) {
+                ModelRenderer.Type.GENERAL -> ReloadPipeline.Stage.GENERAL
+                ModelRenderer.Type.PLAYER -> ReloadPipeline.Stage.PLAYER
+            }
             goal = targetAssets.size
         }.forEachParallel(targetAssets, ModelAsset::sizeAssume) {
             val index = pipeline.progress(it.name)

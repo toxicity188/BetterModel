@@ -7,6 +7,8 @@
 
 package kr.toxicity.model.manager.debug
 
+import io.github.toxicity188.lexel.context.Context
+import kr.toxicity.model.command.CommandMessages
 import kr.toxicity.model.manager.ReloadPipeline
 import kr.toxicity.model.util.componentOf
 import kr.toxicity.model.util.emptyComponentOf
@@ -35,11 +37,23 @@ class BossBarIndicator(
 
     override fun status(status: ReloadPipeline.Status) {
         bossBar.run {
-            name(componentOf(status.status) {
-                append(" [${status.target}]".toComponent(NamedTextColor.AQUA))
-                append(" (${status.current.withComma()} / ${status.goal.withComma()})".toComponent(NamedTextColor.YELLOW))
-            })
+            name(title(status))
             progress(status.progress)
+        }
+    }
+
+    internal fun title(status: ReloadPipeline.Status) = with(status) {
+        if (audience is CommandMessages) {
+            val context = Context.builder()
+                .put("stage", audience.render("reload.bossbar.${stage.name.lowercase()}"))
+                .put("target", target?.toComponent() ?: audience.render("reload.bossbar.unknown"))
+                .put("current", current.withComma())
+                .put("goal", goal.withComma())
+                .build()
+            audience.render("reload.bossbar.title", context)
+        } else componentOf(stage.fallback) {
+            append(" [${target ?: "Unknown"}]".toComponent(NamedTextColor.AQUA))
+            append(" (${current.withComma()} / ${goal.withComma()})".toComponent(NamedTextColor.YELLOW))
         }
     }
 

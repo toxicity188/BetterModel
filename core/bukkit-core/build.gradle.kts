@@ -21,6 +21,7 @@ dependencies {
     }
 
     compileOnly(libs.bundles.manifestLibrary)
+    compileOnly(libs.ordel.bukkit)
 
     compileOnly("net.citizensnpcs:citizens-main:2.0.45-SNAPSHOT") {
         exclude("net.byteflux")
