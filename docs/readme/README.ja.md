@@ -74,7 +74,8 @@ BetterModel の目標は、同時接続数の多い Paper 系サーバーでも�
 #### 使用ライブラリ
 - [Kotlin stdlib](https://github.com/JetBrains/kotlin)：モダンな関数型プログラミング
 - [semver4j](https://github.com/semver4j/semver4j)：セマンティックバージョンの解析
-- [cloud](https://github.com/Incendo/cloud-minecraft)：コマンド処理
+- [Ordel](https://github.com/toxicity188/ordel)：コマンド処理
+- [Lexel](https://github.com/toxicity188/lexel)：メッセージのローカライズ
 - [adventure](https://github.com/PaperMC/adventure)：テキストコンポーネント
 - [caffeine](https://github.com/ben-manes/caffeine)：並行アクセスに対応したマップベースのキャッシュ
 - [PlayerModel](https://github.com/toxicity188/player-model)：プレイヤーのスキン、マント、装備

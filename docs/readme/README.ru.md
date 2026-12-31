@@ -74,7 +74,8 @@
 #### Библиотеки
 - [Kotlin stdlib](https://github.com/JetBrains/kotlin): современное функциональное программирование
 - [semver4j](https://github.com/semver4j/semver4j): разбор номеров версий по правилам семантического версионирования
-- [cloud](https://github.com/Incendo/cloud-minecraft): обработка команд
+- [Ordel](https://github.com/toxicity188/ordel): обработка команд
+- [Lexel](https://github.com/toxicity188/lexel): локализация сообщений
 - [adventure](https://github.com/PaperMC/adventure): текстовые компоненты
 - [caffeine](https://github.com/ben-manes/caffeine): кеш на основе потокобезопасной коллекции Map
 - [PlayerModel](https://github.com/toxicity188/player-model): скины, плащи и снаряжение игроков

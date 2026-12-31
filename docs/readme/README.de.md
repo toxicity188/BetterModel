@@ -74,7 +74,8 @@ Mit BetterModel sollen hochwertige Animationen auch auf stark ausgelasteten Serv
 #### Bibliotheken
 - [Kotlin stdlib](https://github.com/JetBrains/kotlin): moderne funktionale Programmierung
 - [semver4j](https://github.com/semver4j/semver4j): Parsen semantischer Versionsnummern
-- [cloud](https://github.com/Incendo/cloud-minecraft): Befehlsverarbeitung
+- [Ordel](https://github.com/toxicity188/ordel): Befehlsverarbeitung
+- [Lexel](https://github.com/toxicity188/lexel): Lokalisierung von Nachrichten
 - [adventure](https://github.com/PaperMC/adventure): Textkomponenten
 - [caffeine](https://github.com/ben-manes/caffeine): Cache auf Basis einer nebenläufigen Map
 - [PlayerModel](https://github.com/toxicity188/player-model): Spieler-Skins, Umhänge und Ausrüstung

@@ -52,6 +52,7 @@ brigadier = "com.mojang:brigadier:1.3.10"
 fastutil = "it.unimi.dsi:fastutil:8.5.19"
 guava = "com.google.guava:guava:33.8.0-jre"
 
+lexel-core = "io.github.toxicity188.lexel:lexel-core:1.1.0"
 ordel-core = { module = "io.github.toxicity188.ordel:ordel-core", version.ref = "ordel" }
 ordel-bukkit = { module = "io.github.toxicity188.ordel:ordel-bukkit", version.ref = "ordel" }
 ordel-paper = { module = "io.github.toxicity188.ordel:ordel-paper", version.ref = "ordel" }
@@ -113,6 +114,8 @@ core = [
 manifestLibrary = [
     "kotlin",
     "bStats",
+    "lexel-core",
+    "ordel-core",
     "mochfloats-runtime",
     "adventure-api",
     "adventure-examination",

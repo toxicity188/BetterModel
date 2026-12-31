@@ -74,7 +74,8 @@ BetterModel은 동시 접속자가 많은 Paper 기반 서버에서도 고품질
 #### 라이브러리
 - [Kotlin stdlib](https://github.com/JetBrains/kotlin): 현대적인 함수형 프로그래밍
 - [semver4j](https://github.com/semver4j/semver4j): 시맨틱 버전 파싱
-- [cloud](https://github.com/Incendo/cloud-minecraft): 명령어 처리
+- [Ordel](https://github.com/toxicity188/ordel): 명령어 처리
+- [Lexel](https://github.com/toxicity188/lexel): 메시지 현지화
 - [adventure](https://github.com/PaperMC/adventure): 텍스트 컴포넌트
 - [caffeine](https://github.com/ben-manes/caffeine): 동시 접근을 지원하는 맵 기반 캐시
 - [PlayerModel](https://github.com/toxicity188/player-model): 플레이어 스킨, 망토, 장비

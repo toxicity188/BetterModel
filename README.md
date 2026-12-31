@@ -74,7 +74,8 @@ BetterModel aims to be a reliable engine that provides stable, high-quality anim
 #### Library
 - [Kotlin stdlib](https://github.com/JetBrains/kotlin): modern functional programming
 - [semver4j](https://github.com/semver4j/semver4j): semver parser
-- [cloud](https://github.com/Incendo/cloud-minecraft): command
+- [Ordel](https://github.com/toxicity188/ordel): command handling
+- [Lexel](https://github.com/toxicity188/lexel): message localization
 - [adventure](https://github.com/PaperMC/adventure): component
 - [caffeine](https://github.com/ben-manes/caffeine): concurrent map cache
 - [PlayerModel](https://github.com/toxicity188/player-model): player skins, capes and equipment

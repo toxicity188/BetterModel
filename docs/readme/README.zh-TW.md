@@ -74,7 +74,8 @@ BetterModel 的目標是讓使用 Paper 或其分支的伺服器在大量玩家�
 #### 使用的函式庫
 - [Kotlin stdlib](https://github.com/JetBrains/kotlin)：現代函數式程式設計
 - [semver4j](https://github.com/semver4j/semver4j)：解析語意化版本號
-- [cloud](https://github.com/Incendo/cloud-minecraft)：處理指令
+- [Ordel](https://github.com/toxicity188/ordel)：處理指令
+- [Lexel](https://github.com/toxicity188/lexel)：訊息在地化
 - [adventure](https://github.com/PaperMC/adventure)：文字元件
 - [caffeine](https://github.com/ben-manes/caffeine)：以支援並行存取的 Map 實作快取
 - [PlayerModel](https://github.com/toxicity188/player-model)：玩家造型、披風和裝備

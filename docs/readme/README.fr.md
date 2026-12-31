@@ -74,7 +74,8 @@ Avec BetterModel, nous voulons que les animations restent stables et de haute qu
 #### Bibliothèques
 - [Kotlin stdlib](https://github.com/JetBrains/kotlin) : programmation fonctionnelle moderne
 - [semver4j](https://github.com/semver4j/semver4j) : analyse des numéros de version sémantique
-- [cloud](https://github.com/Incendo/cloud-minecraft) : gestion des commandes
+- [Ordel](https://github.com/toxicity188/ordel) : gestion des commandes
+- [Lexel](https://github.com/toxicity188/lexel) : localisation des messages
 - [adventure](https://github.com/PaperMC/adventure) : composants de texte
 - [caffeine](https://github.com/ben-manes/caffeine) : cache reposant sur une table associative à accès concurrent
 - [PlayerModel](https://github.com/toxicity188/player-model) : skins, capes et équipement des joueurs

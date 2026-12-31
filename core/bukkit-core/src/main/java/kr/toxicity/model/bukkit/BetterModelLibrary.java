@@ -12,7 +12,6 @@ import kr.toxicity.model.api.util.function.BooleanConstantSupplier;
 import net.byteflux.libby.Library;
 import net.byteflux.libby.relocation.Relocation;
 import org.jetbrains.annotations.NotNull;
-import org.jetbrains.annotations.Nullable;
 import org.jetbrains.annotations.Unmodifiable;
 
 import java.util.*;
@@ -24,6 +23,8 @@ import java.util.stream.Stream;
 public final class BetterModelLibrary {
 
     private static final String KOTLIN_RELOCATED = "_kotlin".substring(1);
+    private static final String LEXEL_GROUP = "io{}github{}toxicity188{}lexel";
+    private static final String ORDEL_GROUP = "io{}github{}toxicity188{}ordel";
     private static final List<LibraryData> LIBRARY_DATA = new ArrayList<>();
 
     public static final LibraryData KOTLIN = register(
@@ -38,6 +39,18 @@ public final class BetterModelLibrary {
             .subModules(
                 "bstats-base"
             )
+    );
+    public static final LibraryData LEXEL = register(
+        LEXEL_GROUP,
+        "lexel-core",
+        builder -> builder.relocation(LEXEL_GROUP)
+            .subModules("lexel-gaml")
+    );
+    public static final LibraryData ORDEL = register(
+        ORDEL_GROUP,
+        "ordel-core",
+        builder -> builder.relocation(ORDEL_GROUP, LEXEL_GROUP)
+            .subModules("ordel-engine", BetterModelBukkit.IS_PAPER ? "ordel-paper" : "ordel-bukkit")
     );
     public static final LibraryData MOCHAFLOATS = register(
         "org{}redlance{}mochafloats",
@@ -116,7 +129,7 @@ public final class BetterModelLibrary {
     public record LibraryData(
         @NotNull String group,
         @NotNull String artifact,
-        @Nullable String relocation,
+        @NotNull @Unmodifiable List<String> relocations,
         @NotNull String versionRef,
         @NotNull @Unmodifiable Set<String> subModules,
         @NotNull BooleanSupplier predicate
@@ -125,7 +138,7 @@ public final class BetterModelLibrary {
         private static class Builder {
             final String group;
             final String artifact;
-            @Nullable String relocation;
+            @NotNull @Unmodifiable List<String> relocations = List.of();
             @NotNull String versionRef;
             @NotNull @Unmodifiable Set<String> subModules = Collections.emptySet();
             @NotNull BooleanSupplier predicate = BooleanConstantSupplier.TRUE;
@@ -145,8 +158,8 @@ public final class BetterModelLibrary {
                 return this;
             }
 
-            @NotNull Builder relocation(@Nullable String relocation) {
-                this.relocation = Objects.requireNonNull(relocation);
+            @NotNull Builder relocation(@NotNull String... relocations) {
+                this.relocations = List.of(relocations);
                 return this;
             }
 
@@ -159,7 +172,7 @@ public final class BetterModelLibrary {
                 return new LibraryData(
                     group,
                     artifact,
-                    relocation,
+                    relocations,
                     versionRef,
                     subModules,
                     predicate
@@ -181,7 +194,9 @@ public final class BetterModelLibrary {
                     .groupId(group)
                     .artifactId(name)
                     .version(version);
-                if (relocation != null) libs.relocate(new Relocation(relocation, "kr{}toxicity{}model{}shaded{}" + relocation));
+                for (var relocation : relocations) {
+                    libs.relocate(new Relocation(relocation, "kr{}toxicity{}model{}shaded{}" + relocation));
+                }
                 return libs.build();
             });
         }

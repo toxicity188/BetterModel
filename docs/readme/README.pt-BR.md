@@ -74,7 +74,8 @@ O objetivo do BetterModel é reproduzir animações de alta qualidade com estabi
 #### Bibliotecas
 - [Kotlin stdlib](https://github.com/JetBrains/kotlin): programação funcional moderna
 - [semver4j](https://github.com/semver4j/semver4j): análise de números de versão semântica
-- [cloud](https://github.com/Incendo/cloud-minecraft): processamento de comandos
+- [Ordel](https://github.com/toxicity188/ordel): processamento de comandos
+- [Lexel](https://github.com/toxicity188/lexel): localização de mensagens
 - [adventure](https://github.com/PaperMC/adventure): componentes de texto
 - [caffeine](https://github.com/ben-manes/caffeine): cache baseado em um mapa com acesso concorrente
 - [PlayerModel](https://github.com/toxicity188/player-model): skins, capas e equipamentos dos jogadores
