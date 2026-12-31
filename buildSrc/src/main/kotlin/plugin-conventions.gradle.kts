@@ -10,14 +10,7 @@ val groupString = group.toString()
 val classifier: String = project.name.substringAfterLast('-')
 
 dependencies {
-    // TODO Load Ordel and Lexel through the library downloader once Google's Maven Central mirror has Ordel.
-    shade(if (classifier == "paper") libs.ordel.paper else libs.ordel.bukkit) {
-        exclude("net.kyori")
-        exclude("io.github.toxicity188")
-        exclude("io.github.toxicity188.gaml")
-        exclude("org.redlance.mochafloats")
-        exclude("org.jetbrains")
-    }
+    compileOnly(if (classifier == "paper") libs.ordel.paper else libs.ordel.bukkit)
     compileOnly(project(":bettermodel-api"))
     compileOnly(project(":bettermodel-api:bettermodel-bukkit-api"))
     compileOnly(project(":bettermodel-core"))
