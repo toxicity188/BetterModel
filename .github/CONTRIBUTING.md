@@ -1,23 +1,18 @@
-## Contributing
+# Contributing to BetterModel
 
-Thanks for considering contributing!
+Fork the repository and open your pull request against `v3-dev`. Use present-tense [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/) such as `fix:`, `feat:` or `docs:`.
 
-* **Step 1.** Fork BetterModel to your repository.
-* **Step 2.** Commit your changes.
-* **Step 3.** Open a pull request against the `v3-dev` branch.
-* **Step 4.** Wait for review and merging.
+## Before you open a PR
 
-## Rules
-* **No AI-generated code:** Pull requests containing fully or primarily AI-generated code will not be accepted. Contributions must be written by human contributors.
-* I can't handle huge changes to the API module.
-* Specify the type of your PR in the description (e.g., `Bug fix`, `API update`).
-* Clearly demonstrate your changes using one of the following:
-    * Documentation
-    * Images / Screenshots
-    * Video demonstrations
+- Keep the diff focused on one problem. We reject PRs that include unrelated changes.
+- State the type of change and explain why it's needed. Show the result with documentation, screenshots or a video.
+- Run the relevant tests and builds with Java 25. CI runs `./gradlew build --stacktrace`. Tell us what you verified and what you couldn't test.
+- Check the [review requirements](../AI_POLICY.md#scope-and-review-requirements) even if you didn't use AI. Public API changes need a compatibility check. Engine changes require before-and-after profiles.
 
-## 📄 Commit Message Format
-Use present tense conventional commits: `fix:`, `feat:`, `docs:`, etc.
+## AI assistance
 
-## 📜 License
-Contributions are licensed under the MIT License.
+We consider PRs regardless of how much code AI wrote. Name each model you used in the PR description and explain how you used it. You must understand the entire diff and be ready to discuss it. A maintainer may delegate the review to AI.
+
+## License
+
+Contributions are licensed under the [MIT License](../LICENSE.md).
