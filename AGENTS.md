@@ -122,3 +122,13 @@ Use the Gradle Wrapper (`./gradlew` or `.\gradlew` on Windows). Run the smallest
 - For API changes, run the affected project's `javadoc`, compile affected implementations and check `:test-plugin:compileJava` for Bukkit consumers. Use `:platform:bettermodel-fabric:compileKotlin` for mod consumers.
 - For adapters and packaging, run affected NMS `compileKotlin` tasks, `:platform:bettermodel-paper:shadowJar`, `:platform:bettermodel-spigot:shadowJar` or `:platform:bettermodel-fabric:build`. Inspect jar contents with `jar tf` and smoke-test changed runtime behavior on the affected server.
 - Use `build` for repository-wide checks and `javadocJar` for aggregate docs. Run `git diff --check`. Report build checks and runtime verification separately.
+
+## Shared caches and local verification
+
+Use the inherited `GRADLE_USER_HOME` or the Gradle default for all agents and builds. Keep project caches separate. Never create a Gradle home or dependency mirror per agent or retry. Wait for conflicting writers. Never clear a shared cache or stop unrelated daemons to release a lock.
+
+Reuse `run/` for the configured server. For manual compatibility checks, use one directory per platform and version under `run/verification/`. Swap test inputs after shutdown instead of cloning servers for each comparison in `.gradle/bm-ordel/`.
+
+Keep disposable outputs in `build/`. Save evidence under the Git-ignored `run/evidence/<case>/<trial>/` at the repository root. Before `clean`, check affected outputs and move required logs, settings and worlds outside them. Verify saved files before cleanup. Never share writable worlds between running servers.
+
+Versioned server JARs may be hard-linked within this checkout. Treat them as immutable. Replace a changed JAR with a new file instead of writing in place. Never link writable state or files across repositories.
