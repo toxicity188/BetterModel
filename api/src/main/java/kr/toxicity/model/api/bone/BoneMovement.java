@@ -1,14 +1,15 @@
-/**
+/*
  * This source file is part of BetterModel.
- * Copyright (c) 2024–2026 toxicity188
+ * Copyright (c) 2025 toxicity188
  * Licensed under the MIT License.
  * See LICENSE.md file for full license text.
  */
+
 package kr.toxicity.model.api.bone;
 
 import kr.toxicity.model.api.util.InterpolationUtil;
 import kr.toxicity.model.api.util.MathUtil;
-import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Contract;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
@@ -25,10 +26,10 @@ import org.joml.Vector3f;
  * @since 1.15.2
  */
 public record BoneMovement(
-    @NotNull Vector3f position,
-    @NotNull Vector3f scale,
-    @NotNull Quaternionf rotation,
-    @NotNull Vector3f rawRotation
+    Vector3f position,
+    Vector3f scale,
+    Quaternionf rotation,
+    Vector3f rawRotation
 ) {
 
     /**
@@ -51,7 +52,8 @@ public record BoneMovement(
      * @return this movement instance
      * @since 1.15.2
      */
-    public @NotNull BoneMovement set(@NotNull BoneMovement movement) {
+    @Contract("_ -> this")
+    public BoneMovement set(BoneMovement movement) {
         position.set(movement.position);
         scale.set(movement.scale);
         rotation.set(movement.rotation);
@@ -68,7 +70,8 @@ public record BoneMovement(
      * @return the destination movement
      * @since 2.1.0
      */
-    public @NotNull BoneMovement lerp(@NotNull BoneMovement to, float alpha, @NotNull BoneMovement dest) {
+    @Contract("_, _, _ -> param3")
+    public BoneMovement lerp(BoneMovement to, float alpha, BoneMovement dest) {
         InterpolationUtil.lerp(position, to.position, alpha, dest.position);
         InterpolationUtil.lerp(scale, to.scale, alpha, dest.scale);
         MathUtil.toQuaternion(InterpolationUtil.lerp(rawRotation, to.rawRotation, alpha, dest.rawRotation), dest.rotation);

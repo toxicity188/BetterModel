@@ -1,40 +1,89 @@
-/**
+/*
  * This source file is part of BetterModel.
- * Copyright (c) 2024–2026 toxicity188
+ * Copyright (c) 2025 toxicity188
  * Licensed under the MIT License.
  * See LICENSE.md file for full license text.
  */
+
 package kr.toxicity.model.api.config;
 
-import org.jetbrains.annotations.NotNull;
+import kr.toxicity.model.api.data.blueprint.BlueprintRotationMode;
+import kr.toxicity.model.api.platform.PlatformItemTransform;
+import org.jetbrains.annotations.Unmodifiable;
 
+import java.util.Set;
 import java.util.function.Predicate;
 
 /**
- * Pack config
- * @param generateModernModel generate modern model
- * @param generateLegacyModel generate legacy model
+ * Resource pack settings.
+ * <pre>{@code
+ * var pack = new PackConfig(false, BlueprintRotationMode.LEGACY);
+ * }</pre>
+ *
  * @param useObfuscation use obfuscation
+ * @param rotationMode the element rotation format
  */
 public record PackConfig(
-    boolean generateModernModel,
-    boolean generateLegacyModel,
-    boolean useObfuscation
+    boolean useObfuscation,
+    BlueprintRotationMode rotationMode
 ) {
     /**
      * Default config
      */
-    public static final PackConfig DEFAULT = new PackConfig(true, true, false);
+    public static final PackConfig DEFAULT = new PackConfig(true);
 
     /**
-     * Creates config from YAML
+     * Applies the specified contexts to legacy rotations, including the automatic fallback.
+     * Direct XYZ rotations ignore display contexts.
+     *
+     * @param useObfuscation whether to obfuscate model and texture names
+     * @param rotationMode the element rotation format
+     * @param displayContext the legacy transforms that receive the shared rotation
+     * @since 3.9.0
+     */
+    public PackConfig(
+        boolean useObfuscation,
+        BlueprintRotationMode rotationMode,
+        Set<PlatformItemTransform> displayContext
+    ) {
+        this(useObfuscation, switch (rotationMode) {
+            case BlueprintRotationMode.Auto _ -> new BlueprintRotationMode.Auto(displayContext);
+            case BlueprintRotationMode.Legacy _ -> new BlueprintRotationMode.Legacy(displayContext);
+            case BlueprintRotationMode.Free free -> free;
+        });
+    }
+
+    /**
+     * Returns the configured legacy transforms without querying the running server.
+     * <pre>{@code
+     * var contexts = PackConfig.DEFAULT.displayContext();
+     * }</pre>
+     *
+     * @return the immutable legacy contexts, empty for explicit free rotation
+     * @since 3.9.0
+     */
+    public @Unmodifiable Set<PlatformItemTransform> displayContext() {
+        return rotationMode instanceof BlueprintRotationMode.Auto(BlueprintRotationMode.Legacy legacy)
+            ? legacy.displayContext()
+            : rotationMode.displayContext();
+    }
+
+    /**
+     * Preserves legacy rotation output for callers that supply only the obfuscation flag.
+     *
+     * @param useObfuscation whether to obfuscate model and texture names
+     */
+    public PackConfig(boolean useObfuscation) {
+        this(useObfuscation, BlueprintRotationMode.LEGACY);
+    }
+
+    /**
+     * Creates a legacy pack configuration from boolean YAML settings.
      * @param predicate predicate
      * @return config
      */
-    public static @NotNull PackConfig from(@NotNull Predicate<String> predicate) {
+    public static PackConfig from(Predicate<String> predicate) {
         return new PackConfig(
-            predicate.test("generate-modern-model"),
-            predicate.test("generate-legacy-model"),
             predicate.test("use-obfuscation")
         );
     }

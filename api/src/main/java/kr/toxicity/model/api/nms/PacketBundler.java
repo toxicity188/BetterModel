@@ -1,13 +1,13 @@
-/**
+/*
  * This source file is part of BetterModel.
- * Copyright (c) 2024–2026 toxicity188
+ * Copyright (c) 2024 toxicity188
  * Licensed under the MIT License.
  * See LICENSE.md file for full license text.
  */
+
 package kr.toxicity.model.api.nms;
 
 import kr.toxicity.model.api.platform.PlatformPlayer;
-import org.jetbrains.annotations.NotNull;
 
 /**
  * Collects multiple packets to be sent together to a player.
@@ -47,12 +47,22 @@ public interface PacketBundler {
     int size();
 
     /**
+     * Sends all collected packets to the specified channel.
+     *
+     * @param channel the target channel
+     * @since 3.6.0
+     */
+    default void send(PlayerChannelHandler channel) {
+        send(channel.player());
+    }
+
+    /**
      * Sends all collected packets to the specified player.
      *
      * @param player the target player
      * @since 1.15.2
      */
-    default void send(@NotNull PlatformPlayer player) {
+    default void send(PlatformPlayer player) {
         send(player, () -> {});
     }
 
@@ -63,5 +73,5 @@ public interface PacketBundler {
      * @param onSuccess the callback to run after sending
      * @since 1.15.2
      */
-    void send(@NotNull PlatformPlayer player, @NotNull Runnable onSuccess);
+    void send(PlatformPlayer player, Runnable onSuccess);
 }

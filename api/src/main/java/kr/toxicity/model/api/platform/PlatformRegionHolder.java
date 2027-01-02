@@ -1,13 +1,13 @@
-/**
+/*
  * This source file is part of BetterModel.
- * Copyright (c) 2024–2026 toxicity188
+ * Copyright (c) 2026 toxicity188
  * Licensed under the MIT License.
  * See LICENSE.md file for full license text.
  */
+
 package kr.toxicity.model.api.platform;
 
 import kr.toxicity.model.api.scheduler.ModelTask;
-import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -26,7 +26,7 @@ public interface PlatformRegionHolder {
      * @return the scheduled task, or null if scheduling failed
      * @since 2.0.0
      */
-    @Nullable ModelTask task(@NotNull Runnable runnable);
+    @Nullable ModelTask task(Runnable runnable);
 
     /**
      * Schedules a task to run after a delay, synchronized with this region holder.
@@ -36,5 +36,5 @@ public interface PlatformRegionHolder {
      * @return the scheduled task, or null if scheduling failed
      * @since 2.0.0
      */
-    @Nullable ModelTask taskLater(long delay, @NotNull Runnable runnable);
+    @Nullable ModelTask taskLater(long delay, Runnable runnable);
 }

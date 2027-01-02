@@ -1,9 +1,10 @@
-/**
+/*
  * This source file is part of BetterModel.
- * Copyright (c) 2024–2026 toxicity188
+ * Copyright (c) 2026 toxicity188
  * Licensed under the MIT License.
  * See LICENSE.md file for full license text.
  */
+
 package kr.toxicity.model.bukkit.nms.v1_21_R7
 
 import kr.toxicity.model.api.entity.BaseEntity
@@ -250,11 +251,9 @@ internal class ModelDisplayImpl(
         }
 
         override fun sendTransformation(bundler: PacketBundler) {
-            entityDataLock.accessToLock {
+            bundler += ClientboundSetEntityDataPacket(id, entityDataLock.accessToLock {
                 entityData.pack()
-            }?.run {
-                bundler += ClientboundSetEntityDataPacket(id, this)
-            }
+            })
         }
     }
 }

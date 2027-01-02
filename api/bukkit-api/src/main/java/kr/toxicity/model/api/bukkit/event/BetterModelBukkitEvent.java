@@ -1,9 +1,10 @@
-/**
+/*
  * This source file is part of BetterModel.
- * Copyright (c) 2024–2026 toxicity188
+ * Copyright (c) 2026 toxicity188
  * Licensed under the MIT License.
  * See LICENSE.md file for full license text.
  */
+
 package kr.toxicity.model.api.bukkit.event;
 
 import kr.toxicity.model.api.event.ModelEvent;
@@ -11,7 +12,7 @@ import org.bukkit.Bukkit;
 import org.bukkit.event.Event;
 import org.bukkit.event.HandlerList;
 import org.jetbrains.annotations.ApiStatus;
-import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Contract;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.function.Consumer;
@@ -31,8 +32,8 @@ public final class BetterModelBukkitEvent extends Event {
     private static final HandlerList HANDLER_LIST = new HandlerList();
 
     private final Class<? extends ModelEvent> eventClass;
-    private final @NotNull Supplier<? extends ModelEvent> supplier;
-    private volatile ModelEvent source;
+    private final Supplier<? extends ModelEvent> supplier;
+    private volatile @Nullable ModelEvent source;
 
     /**
      * Creates a new BetterModelBukkitEvent.
@@ -42,36 +43,39 @@ public final class BetterModelBukkitEvent extends Event {
      * @since 2.0.0
      */
     @ApiStatus.Internal
-    public BetterModelBukkitEvent(@NotNull Class<? extends ModelEvent> eventClass, @NotNull Supplier<? extends ModelEvent> supplier) {
+    public BetterModelBukkitEvent(Class<? extends ModelEvent> eventClass, Supplier<? extends ModelEvent> supplier) {
         super(!Bukkit.isPrimaryThread());
         this.eventClass = eventClass;
         this.supplier = supplier;
     }
 
     /**
-     * Checks if the wrapped event is an instance of the specified class.
+     * Checks whether the declared event class is assignable to the requested type.
+     * This check does not initialize the event.
      *
      * @param eventClass the class to check against
      * @param <T> the type of the event
      * @return true if the wrapped event is assignable to the class
      * @since 2.0.0
      */
-    public <T extends ModelEvent> boolean is(@NotNull Class<T> eventClass) {
+    @Contract(pure = true)
+    public <T extends ModelEvent> boolean is(Class<T> eventClass) {
         return eventClass.isAssignableFrom(this.eventClass);
     }
 
     /**
      * Casts the wrapped event to the specified class if possible.
      * <p>
-     * This method initializes the underlying event if it hasn't been created yet.
+     * The supplier is invoked only after the declared type matches.
+     * The wrapper reuses the event instance once it has been created.
      * </p>
      *
      * @param eventClass the class to cast to
      * @param <T> the type of the event
-     * @return the cast event, or null if the cast is not possible
+     * @return the cast event, or {@code null} if the declared event class does not match
      * @since 2.0.0
      */
-    public <T extends ModelEvent> @Nullable T as(@NotNull Class<T> eventClass) {
+    public <T extends ModelEvent> @Nullable T as(Class<T> eventClass) {
         if (!is(eventClass)) return null;
         var event = source;
         if (event == null) {
@@ -91,7 +95,7 @@ public final class BetterModelBukkitEvent extends Event {
      * @param <T> the type of the event
      * @since 2.0.0
      */
-    public <T extends ModelEvent> void as(@NotNull Class<T> eventClass, @NotNull Consumer<? super T> consumer) {
+    public <T extends ModelEvent> void as(Class<T> eventClass, Consumer<? super T> consumer) {
         var get = as(eventClass);
         if (get != null) consumer.accept(get);
     }
@@ -103,12 +107,13 @@ public final class BetterModelBukkitEvent extends Event {
      * @since 2.0.0
      */
     @ApiStatus.Internal
+    @Contract(pure = true)
     public @Nullable ModelEvent source() {
         return source;
     }
 
     @Override
-    public @NotNull HandlerList getHandlers() {
+    public HandlerList getHandlers() {
         return HANDLER_LIST;
     }
 

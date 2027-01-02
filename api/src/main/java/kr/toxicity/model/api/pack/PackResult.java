@@ -1,16 +1,16 @@
-/**
+/*
  * This source file is part of BetterModel.
- * Copyright (c) 2024–2026 toxicity188
+ * Copyright (c) 2025 toxicity188
  * Licensed under the MIT License.
  * See LICENSE.md file for full license text.
  */
+
 package kr.toxicity.model.api.pack;
 
 import lombok.RequiredArgsConstructor;
 import org.jetbrains.annotations.ApiStatus;
-import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
-import org.jetbrains.annotations.Unmodifiable;
+import org.jetbrains.annotations.UnmodifiableView;
 
 import java.io.File;
 import java.security.MessageDigest;
@@ -29,7 +29,7 @@ import java.util.stream.Stream;
 @RequiredArgsConstructor
 public final class PackResult {
     private final PackMeta meta;
-    private final File directory;
+    private final @Nullable File directory;
     private final SortedMap<PackOverlay, SortedSet<PackByte>> overlays = new TreeMap<>();
     private final SortedSet<PackByte> assets = new TreeSet<>();
     private final SortedSet<PackByte> assetsView = Collections.unmodifiableSortedSet(assets);
@@ -37,7 +37,7 @@ public final class PackResult {
     private final long creationTime = System.currentTimeMillis();
     private boolean frozen = false;
     private boolean changed = false;
-    private UUID uuid;
+    private volatile @Nullable UUID uuid;
 
     /**
      * Adds a resource to the result.
@@ -48,7 +48,7 @@ public final class PackResult {
      * @since 1.15.2
      */
     @ApiStatus.Internal
-    public void set(@Nullable PackOverlay overlay, @NotNull PackByte packByte) {
+    public void set(@Nullable PackOverlay overlay, PackByte packByte) {
         if (frozen) throw new IllegalStateException("result is frozen.");
         if (overlay == null) {
             synchronized (assets) {
@@ -57,7 +57,7 @@ public final class PackResult {
             return;
         }
         synchronized (overlays) {
-            overlays.computeIfAbsent(overlay, o -> new TreeSet<>()).add(packByte);
+            overlays.computeIfAbsent(overlay, _ -> new TreeSet<>()).add(packByte);
         }
     }
 
@@ -99,7 +99,6 @@ public final class PackResult {
      * @return the pack metadata
      * @since 1.15.2
      */
-    @NotNull
     public PackMeta meta() {
         return meta;
     }
@@ -115,22 +114,26 @@ public final class PackResult {
     }
 
     /**
-     * Calculates and returns the SHA-256 hash of the pack content as a UUID.
+     * Derives a UUID from the SHA-256 digest of the resources in stream order.
+     * The result is cached once the pack is frozen. If hashing fails, a random UUID is used.
      *
      * @return the hash UUID
      * @since 1.15.2
      */
-    public @NotNull UUID hash() {
-        if (uuid != null) return uuid;
+    public UUID hash() {
+        UUID hash;
+        if ((hash = uuid) != null) return hash;
         synchronized (this) {
-            if (uuid != null) return uuid;
+            if ((hash = uuid) != null) return hash;
             try {
                 var sha = MessageDigest.getInstance("SHA-256");
                 stream().map(PackByte::bytes).forEach(sha::update);
-                return uuid = UUID.nameUUIDFromBytes(sha.digest());
+                hash = UUID.nameUUIDFromBytes(sha.digest());
             } catch (Exception e) {
-                return uuid = UUID.randomUUID();
+                hash = UUID.randomUUID();
             }
+            if (frozen) uuid = hash;
+            return hash;
         }
     }
 
@@ -155,15 +158,30 @@ public final class PackResult {
     }
 
     /**
+     * Returns the overlays in stream order, excluding unassigned base assets.
+     * <pre>{@code
+     * for (var overlay : result.overlayKeys()) {
+     *     var files = result.overlays(overlay);
+     * }
+     * }</pre>
+     *
+     * @return a live, unmodifiable view of the overlay keys
+     * @since 3.9.0
+     */
+    @ApiStatus.Internal
+    public @UnmodifiableView Set<PackOverlay> overlayKeys() {
+        return Collections.unmodifiableSet(overlays.keySet());
+    }
+
+    /**
      * Returns the resources for a specific overlay.
      *
      * @param overlay the overlay
-     * @return the set of resources
+     * @return an unmodifiable view of the overlay resources, or an empty set if the overlay has no resources
      * @since 1.15.2
      */
-    @NotNull
-    @Unmodifiable
-    public SortedSet<PackByte> overlays(@NotNull PackOverlay overlay) {
+    @UnmodifiableView
+    public SortedSet<PackByte> overlays(PackOverlay overlay) {
         var get = overlays.get(overlay);
         return get != null ? Collections.unmodifiableSortedSet(get) : Collections.emptySortedSet();
     }
@@ -174,7 +192,7 @@ public final class PackResult {
      * @return the stream of resources
      * @since 1.15.2
      */
-    public @NotNull Stream<PackByte> stream() {
+    public Stream<PackByte> stream() {
         return Stream.concat(
             overlays.values().stream().flatMap(Collection::stream),
             assets.stream()
@@ -184,11 +202,10 @@ public final class PackResult {
     /**
      * Returns the base assets of the pack.
      *
-     * @return the set of assets
+     * @return an unmodifiable view of the base pack assets
      * @since 1.15.2
      */
-    @NotNull
-    @Unmodifiable
+    @UnmodifiableView
     public SortedSet<PackByte> assets() {
         return assetsView;
     }

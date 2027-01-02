@@ -1,15 +1,16 @@
-/**
+/*
  * This source file is part of BetterModel.
- * Copyright (c) 2024–2026 toxicity188
+ * Copyright (c) 2025 toxicity188
  * Licensed under the MIT License.
  * See LICENSE.md file for full license text.
  */
+
 package kr.toxicity.model.api.util.function;
 
 import kr.toxicity.model.api.bone.BoneTag;
 import kr.toxicity.model.api.bone.RenderedBone;
+import kr.toxicity.model.api.data.blueprint.BlueprintElement;
 import org.jetbrains.annotations.ApiStatus;
-import org.jetbrains.annotations.NotNull;
 
 import java.util.Objects;
 import java.util.function.Predicate;
@@ -22,59 +23,76 @@ public interface BonePredicate extends Predicate<RenderedBone> {
     /**
      * True
      */
-    BonePredicate TRUE = of(State.TRUE, b -> true);
+    BonePredicate TRUE = from(_ -> true);
 
     /**
      * False
      */
-    BonePredicate FALSE = of(State.FALSE, b -> false);
+    BonePredicate FALSE = from(_ -> false);
 
     /**
-     * Gets builder by name
-     * @param name name
-     * @return builder
+     * Matches a bone name without regard to case.
+     * <pre>{@code
+     * var weapon = BonePredicate.name("weapon").withChildren();
+     * tracker.update(TrackerUpdateAction.enchant(true), weapon);
+     * }</pre>
+     * @param name the name without tag prefixes
+     * @return a builder for selecting how descendants are matched
      */
-    static @NotNull Builder name(@NotNull String name) {
+    static Builder name(String name) {
         return b -> b.name().name().equalsIgnoreCase(name);
     }
 
     /**
-     * Gets builder by tags
-     * @param tags tags
-     * @return builder
+     * Creates a predicate that matches bones originating from a specific {@link BlueprintElement} class type.
+     *
+     * <pre>{@code
+     * BonePredicate predicate = BonePredicate.derivedFrom(BlueprintElement.BoundingBox.class);
+     * }</pre>
+     *
+     * @param elementClass the target element class to match against
+     * @return a predicate builder checking if {@code b.isDerivedFrom(elementClass)} is true
+     * @since 3.6.0
      */
-    static @NotNull Builder tag(@NotNull BoneTag... tags) {
-        if (tags.length == 0) throw new RuntimeException("tags cannot be empty.");
+    static Builder derivedFrom(Class<? extends BlueprintElement> elementClass) {
+        return b -> b.isDerivedFrom(elementClass);
+    }
+
+    /**
+     * Matches a bone carrying any of the supplied tags.
+     * @param tags one or more tags to test
+     * @return a builder that retains the tag array
+     * @throws IllegalArgumentException if no tags are supplied
+     */
+    static Builder tag(BoneTag... tags) {
+        if (tags.length == 0) throw new IllegalArgumentException("tags cannot be empty.");
         return b -> b.name().tagged(tags);
     }
 
     @Override
-    boolean test(@NotNull RenderedBone bone);
+    boolean test(RenderedBone bone);
 
     @Override
-    @NotNull
-    BonePredicate and(@NotNull Predicate<? super RenderedBone> other);
+    BonePredicate and(Predicate<? super RenderedBone> other);
 
     @Override
-    @NotNull
-    BonePredicate or(@NotNull Predicate<? super RenderedBone> other);
+    BonePredicate or(Predicate<? super RenderedBone> other);
 
     @Override
-    @NotNull
     BonePredicate negate();
 
     /**
      * Should apply at children bone too
      * @return apply at children
      */
-    @NotNull State applyAtChildren();
+    State applyAtChildren();
 
     /**
      * Gets bone predicate
      * @param predicate predicate
      * @return bone predicate
      */
-    static @NotNull BonePredicate from(@NotNull Predicate<RenderedBone> predicate) {
+    static BonePredicate from(Predicate<RenderedBone> predicate) {
         return of(State.NOT_SET, predicate);
     }
 
@@ -84,7 +102,7 @@ public interface BonePredicate extends Predicate<RenderedBone> {
      * @param predicate predicate
      * @return bone predicate
      */
-    static @NotNull BonePredicate of(@NotNull State applyAtChildren, @NotNull Predicate<RenderedBone> predicate) {
+    static BonePredicate of(State applyAtChildren, Predicate<RenderedBone> predicate) {
         Objects.requireNonNull(predicate, "predicate cannot be null.");
         return new Packed(applyAtChildren, predicate);
     }
@@ -94,28 +112,25 @@ public interface BonePredicate extends Predicate<RenderedBone> {
      * @param applyAtChildren apply at children
      * @param predicate predicate
      */
-    record Packed(@NotNull State applyAtChildren, @NotNull Predicate<RenderedBone> predicate) implements BonePredicate {
+    record Packed(State applyAtChildren, Predicate<RenderedBone> predicate) implements BonePredicate {
         @Override
-        public boolean test(@NotNull RenderedBone bone) {
+        public boolean test(RenderedBone bone) {
             return predicate.test(bone);
         }
 
         @Override
-        @NotNull
-        public BonePredicate and(@NotNull Predicate<? super RenderedBone> other) {
+        public BonePredicate and(Predicate<? super RenderedBone> other) {
             Objects.requireNonNull(other);
             return of(applyAtChildren, t -> predicate.test(t) && other.test(t));
         }
 
         @Override
-        @NotNull
-        public BonePredicate or(@NotNull Predicate<? super RenderedBone> other) {
+        public BonePredicate or(Predicate<? super RenderedBone> other) {
             Objects.requireNonNull(other);
             return of(applyAtChildren, t -> predicate.test(t) || other.test(t));
         }
 
         @Override
-        @NotNull
         public BonePredicate negate() {
             return of(applyAtChildren, t -> !predicate.test(t));
         }
@@ -145,7 +160,7 @@ public interface BonePredicate extends Predicate<RenderedBone> {
      * @return bone predicate
      */
     @ApiStatus.Internal
-    default @NotNull BonePredicate children(boolean parentSuccess) {
+    default BonePredicate children(boolean parentSuccess) {
         return parentSuccess ? switch (applyAtChildren()) {
             case TRUE -> BonePredicate.TRUE;
             case FALSE -> BonePredicate.FALSE;
@@ -160,26 +175,26 @@ public interface BonePredicate extends Predicate<RenderedBone> {
     interface Builder extends Predicate<RenderedBone> {
 
         /**
-         * Builds with child state
+         * Tests each descendant independently, even if its parent matches.
          * @return bone predicate
          */
-        default @NotNull BonePredicate notSet() {
+        default BonePredicate notSet() {
             return build(State.NOT_SET);
         }
 
         /**
-         * Builds with applying children bone
+         * Includes descendants of a matching bone without testing them individually.
          * @return bone predicate
          */
-        default @NotNull BonePredicate withChildren() {
+        default BonePredicate withChildren() {
             return build(State.TRUE);
         }
 
         /**
-         * Builds without applying children bone
+         * Excludes descendants once a bone matches.
          * @return bone predicate
          */
-        default @NotNull BonePredicate withoutChildren() {
+        default BonePredicate withoutChildren() {
             return build(State.FALSE);
         }
 
@@ -188,24 +203,21 @@ public interface BonePredicate extends Predicate<RenderedBone> {
          * @param state state
          * @return bone predicate
          */
-        default @NotNull BonePredicate build(@NotNull State state) {
+        default BonePredicate build(State state) {
             return of(state, this);
         }
 
         @Override
-        @NotNull
-        default Builder and(@NotNull Predicate<? super RenderedBone> other) {
+        default Builder and(Predicate<? super RenderedBone> other) {
             return bone -> test(bone) && other.test(bone);
         }
 
         @Override
-        @NotNull
-        default Builder or(@NotNull Predicate<? super RenderedBone> other) {
+        default Builder or(Predicate<? super RenderedBone> other) {
             return bone -> test(bone) || other.test(bone);
         }
 
         @Override
-        @NotNull
         default Builder negate() {
             return bone -> !test(bone);
         }

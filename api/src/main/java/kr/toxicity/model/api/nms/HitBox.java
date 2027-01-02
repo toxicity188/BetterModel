@@ -1,9 +1,10 @@
-/**
+/*
  * This source file is part of BetterModel.
- * Copyright (c) 2024–2026 toxicity188
+ * Copyright (c) 2024 toxicity188
  * Licensed under the MIT License.
  * See LICENSE.md file for full license text.
  */
+
 package kr.toxicity.model.api.nms;
 
 import kr.toxicity.model.api.BetterModel;
@@ -14,10 +15,10 @@ import kr.toxicity.model.api.platform.PlatformEntity;
 import kr.toxicity.model.api.platform.PlatformPlayer;
 import kr.toxicity.model.api.tracker.EntityTrackerRegistry;
 import org.jetbrains.annotations.ApiStatus;
-import org.jetbrains.annotations.NotNull;
 import org.joml.Vector3f;
 
 import java.util.Optional;
+import java.util.function.Function;
 
 /**
  * Represents a hitbox for a model part, allowing for interaction and collision detection.
@@ -31,34 +32,13 @@ import java.util.Optional;
 public interface HitBox extends Identifiable {
 
     /**
-     * Triggers an interaction with this hitbox.
-     *
-     * @param player the player interacting
-     * @param hand the hand used
-     * @since 1.15.2
-     */
-    @ApiStatus.Internal
-    void triggerInteract(@NotNull PlatformPlayer player, @NotNull ModelInteractionHand hand);
-
-    /**
-     * Triggers an interaction with this hitbox at a specific position.
-     *
-     * @param player the player interacting
-     * @param hand the hand used
-     * @param position the interaction position
-     * @since 1.15.2
-     */
-    @ApiStatus.Internal
-    void triggerInteractAt(@NotNull PlatformPlayer player, @NotNull ModelInteractionHand hand, @NotNull Vector3f position);
-
-    /**
      * Hides this hitbox from a specific player.
      *
      * @param player the target player
      * @since 1.15.2
      */
     @ApiStatus.Internal
-    void hide(@NotNull PlatformPlayer player);
+    void hide(PlatformPlayer player);
 
     /**
      * Shows this hitbox to a specific player.
@@ -67,7 +47,7 @@ public interface HitBox extends Identifiable {
      * @since 1.15.2
      */
     @ApiStatus.Internal
-    void show(@NotNull PlatformPlayer player);
+    void show(PlatformPlayer player);
 
     /**
      * Returns the name of the bone group associated with this hitbox.
@@ -75,7 +55,7 @@ public interface HitBox extends Identifiable {
      * @return the group name
      * @since 1.15.2
      */
-    default @NotNull BoneName groupName() {
+    default BoneName groupName() {
         return positionSource().name();
     }
 
@@ -85,7 +65,7 @@ public interface HitBox extends Identifiable {
      * @return the mount controller
      * @since 1.15.2
      */
-    @NotNull MountController mountController();
+    MountController mountController();
 
     /**
      * Sets the mount controller for this hitbox.
@@ -93,7 +73,7 @@ public interface HitBox extends Identifiable {
      * @param controller the new mount controller
      * @since 1.15.2
      */
-    void mountController(@NotNull MountController controller);
+    void mountController(MountController controller);
 
     /**
      * Checks if the passenger of this hitbox is walking.
@@ -109,7 +89,7 @@ public interface HitBox extends Identifiable {
      * @return the source entity
      * @since 1.15.2
      */
-    @NotNull PlatformEntity source();
+    PlatformEntity source();
 
     /**
      * Mounts an entity onto this hitbox.
@@ -117,7 +97,7 @@ public interface HitBox extends Identifiable {
      * @param entity the entity to mount
      * @since 1.15.2
      */
-    void mount(@NotNull PlatformEntity entity);
+    void mount(PlatformEntity entity);
 
     /**
      * Checks if this hitbox has a mount driver.
@@ -143,7 +123,7 @@ public interface HitBox extends Identifiable {
      * @param entity the entity to dismount
      * @since 1.15.2
      */
-    void dismount(@NotNull PlatformEntity entity);
+    void dismount(PlatformEntity entity);
 
     /**
      * Dismounts all passengers from this hitbox.
@@ -166,7 +146,7 @@ public interface HitBox extends Identifiable {
      * @return the relative position
      * @since 1.15.2
      */
-    @NotNull Vector3f relativePosition();
+    Vector3f relativePosition();
 
     /**
      * Removes this hitbox safely.
@@ -181,7 +161,30 @@ public interface HitBox extends Identifiable {
      * @return the listener
      * @since 1.15.2
      */
-    @NotNull HitBoxListener listener();
+    HitBoxListener listener();
+
+    /**
+     * Sets the listener for this hitbox.
+     *
+     * @param listener the new listener
+     * @since 3.0.2
+     */
+    @ApiStatus.Internal
+    void listener(HitBoxListener listener);
+
+    /**
+     * Updates the listener for this hitbox using a builder function.
+     * <p>
+     * This method retrieves the current listener, converts it to a builder,
+     * applies the provided function, and sets the resulting listener.
+     * </p>
+     *
+     * @param function the function to apply to the builder
+     * @since 3.0.2
+     */
+    default void listener(Function<HitBoxListener.Builder, HitBoxListener.Builder> function) {
+        listener(function.apply(listener().toBuilder()).build());
+    }
 
     /**
      * Returns the rendered bone that acts as the position source for this hitbox.
@@ -189,7 +192,7 @@ public interface HitBox extends Identifiable {
      * @return the position source bone
      * @since 1.15.2
      */
-    @NotNull RenderedBone positionSource();
+    RenderedBone positionSource();
 
     /**
      * Returns the entity tracker registry for this hitbox's source entity.
@@ -197,7 +200,7 @@ public interface HitBox extends Identifiable {
      * @return an optional containing the registry, or empty if not found
      * @since 1.15.2
      */
-    default @NotNull Optional<EntityTrackerRegistry> registry() {
+    default Optional<EntityTrackerRegistry> registry() {
         return BetterModel.registry(source().uuid());
     }
 }

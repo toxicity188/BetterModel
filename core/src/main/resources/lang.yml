@@ -1,0 +1,689 @@
+config-version: 1
+dictionary:
+  header.info: '<green><bold> [!] </bold></green>'
+  header.warn: '<red><bold> [!] </bold></red>'
+  header.error: '<red><bold> [!] </bold></red>'
+help:
+  header: '<gray>------ BetterModel [context:version] ------</gray>'
+  first_page:
+    value: "<bold> <aqua><click:open_url:'https://github.com/toxicity188/BetterModel/wiki'><hover:show_text:'<dark_aqua>https://github.com/toxicity188/BetterModel/wiki</dark_aqua><newline><newline>Click to open the link.'>[Wiki]</hover></click></aqua> <green><click:open_url:'https://modrinth.com/plugin/bettermodel/versions'><hover:show_text:'<dark_aqua>https://modrinth.com/plugin/bettermodel/versions</dark_aqua><newline><newline>Click to open the link.'>[Download]</hover></click></green> <blue><click:open_url:'https://discord.com/invite/rePyFESDbk'><hover:show_text:'<dark_aqua>https://discord.com/invite/rePyFESDbk</dark_aqua><newline><newline>Click to open the link.'>[Discord]</hover></click></blue></bold>"
+    lang:
+      ko: {value: "<bold> <aqua><click:open_url:'https://github.com/toxicity188/BetterModel/wiki'><hover:show_text:'<dark_aqua>https://github.com/toxicity188/BetterModel/wiki</dark_aqua><newline><newline>클릭하면 링크가 열립니다.'>[위키]</hover></click></aqua> <green><click:open_url:'https://modrinth.com/plugin/bettermodel/versions'><hover:show_text:'<dark_aqua>https://modrinth.com/plugin/bettermodel/versions</dark_aqua><newline><newline>클릭하면 링크가 열립니다.'>[다운로드]</hover></click></green> <blue><click:open_url:'https://discord.com/invite/rePyFESDbk'><hover:show_text:'<dark_aqua>https://discord.com/invite/rePyFESDbk</dark_aqua><newline><newline>클릭하면 링크가 열립니다.'>[Discord]</hover></click></blue></bold>"}
+      ja: {value: "<bold> <aqua><click:open_url:'https://github.com/toxicity188/BetterModel/wiki'><hover:show_text:'<dark_aqua>https://github.com/toxicity188/BetterModel/wiki</dark_aqua><newline><newline>クリックしてリンクを開きます。'>[Wiki]</hover></click></aqua> <green><click:open_url:'https://modrinth.com/plugin/bettermodel/versions'><hover:show_text:'<dark_aqua>https://modrinth.com/plugin/bettermodel/versions</dark_aqua><newline><newline>クリックしてリンクを開きます。'>[ダウンロード]</hover></click></green> <blue><click:open_url:'https://discord.com/invite/rePyFESDbk'><hover:show_text:'<dark_aqua>https://discord.com/invite/rePyFESDbk</dark_aqua><newline><newline>クリックしてリンクを開きます。'>[Discord]</hover></click></blue></bold>"}
+      zh: {value: "<bold> <aqua><click:open_url:'https://github.com/toxicity188/BetterModel/wiki'><hover:show_text:'<dark_aqua>https://github.com/toxicity188/BetterModel/wiki</dark_aqua><newline><newline>点击打开链接。'>[维基]</hover></click></aqua> <green><click:open_url:'https://modrinth.com/plugin/bettermodel/versions'><hover:show_text:'<dark_aqua>https://modrinth.com/plugin/bettermodel/versions</dark_aqua><newline><newline>点击打开链接。'>[下载]</hover></click></green> <blue><click:open_url:'https://discord.com/invite/rePyFESDbk'><hover:show_text:'<dark_aqua>https://discord.com/invite/rePyFESDbk</dark_aqua><newline><newline>点击打开链接。'>[Discord]</hover></click></blue></bold>"}
+      zh-TW: {value: "<bold> <aqua><click:open_url:'https://github.com/toxicity188/BetterModel/wiki'><hover:show_text:'<dark_aqua>https://github.com/toxicity188/BetterModel/wiki</dark_aqua><newline><newline>點選以開啟連結。'>[Wiki]</hover></click></aqua> <green><click:open_url:'https://modrinth.com/plugin/bettermodel/versions'><hover:show_text:'<dark_aqua>https://modrinth.com/plugin/bettermodel/versions</dark_aqua><newline><newline>點選以開啟連結。'>[下載]</hover></click></green> <blue><click:open_url:'https://discord.com/invite/rePyFESDbk'><hover:show_text:'<dark_aqua>https://discord.com/invite/rePyFESDbk</dark_aqua><newline><newline>點選以開啟連結。'>[Discord]</hover></click></blue></bold>"}
+      de: {value: "<bold> <aqua><click:open_url:'https://github.com/toxicity188/BetterModel/wiki'><hover:show_text:'<dark_aqua>https://github.com/toxicity188/BetterModel/wiki</dark_aqua><newline><newline>Klicken, um den Link zu öffnen.'>[Wiki]</hover></click></aqua> <green><click:open_url:'https://modrinth.com/plugin/bettermodel/versions'><hover:show_text:'<dark_aqua>https://modrinth.com/plugin/bettermodel/versions</dark_aqua><newline><newline>Zum Öffnen auf den Link klicken.'>[Download]</hover></click></green> <blue><click:open_url:'https://discord.com/invite/rePyFESDbk'><hover:show_text:'<dark_aqua>https://discord.com/invite/rePyFESDbk</dark_aqua><newline><newline>Zum Öffnen auf den Link klicken.'>[Discord]</hover></click></blue></bold>"}
+      fr: {value: "<bold> <aqua><click:open_url:'https://github.com/toxicity188/BetterModel/wiki'><hover:show_text:'<dark_aqua>https://github.com/toxicity188/BetterModel/wiki</dark_aqua><newline><newline>Cliquez pour ouvrir le lien.'>[Wiki]</hover></click></aqua> <green><click:open_url:'https://modrinth.com/plugin/bettermodel/versions'><hover:show_text:'<dark_aqua>https://modrinth.com/plugin/bettermodel/versions</dark_aqua><newline><newline>Cliquez pour ouvrir le lien.'>[Télécharger]</hover></click></green> <blue><click:open_url:'https://discord.com/invite/rePyFESDbk'><hover:show_text:'<dark_aqua>https://discord.com/invite/rePyFESDbk</dark_aqua><newline><newline>Cliquez pour ouvrir le lien.'>[Discord]</hover></click></blue></bold>"}
+      es: {value: "<bold> <aqua><click:open_url:'https://github.com/toxicity188/BetterModel/wiki'><hover:show_text:'<dark_aqua>https://github.com/toxicity188/BetterModel/wiki</dark_aqua><newline><newline>Haz clic para abrir el enlace.'>[Wiki]</hover></click></aqua> <green><click:open_url:'https://modrinth.com/plugin/bettermodel/versions'><hover:show_text:'<dark_aqua>https://modrinth.com/plugin/bettermodel/versions</dark_aqua><newline><newline>Haz clic para abrir el enlace.'>[Descargar]</hover></click></green> <blue><click:open_url:'https://discord.com/invite/rePyFESDbk'><hover:show_text:'<dark_aqua>https://discord.com/invite/rePyFESDbk</dark_aqua><newline><newline>Haz clic para abrir el enlace.'>[Discord]</hover></click></blue></bold>"}
+      pt-BR: {value: "<bold> <aqua><click:open_url:'https://github.com/toxicity188/BetterModel/wiki'><hover:show_text:'<dark_aqua>https://github.com/toxicity188/BetterModel/wiki</dark_aqua><newline><newline>Clique para abrir o link.'>[Wiki]</hover></click></aqua> <green><click:open_url:'https://modrinth.com/plugin/bettermodel/versions'><hover:show_text:'<dark_aqua>https://modrinth.com/plugin/bettermodel/versions</dark_aqua><newline><newline>Clique para abrir o link.'>[Baixar]</hover></click></green> <blue><click:open_url:'https://discord.com/invite/rePyFESDbk'><hover:show_text:'<dark_aqua>https://discord.com/invite/rePyFESDbk</dark_aqua><newline><newline>Clique para abrir o link.'>[Discord]</hover></click></blue></bold>"}
+      ru: {value: "<bold> <aqua><click:open_url:'https://github.com/toxicity188/BetterModel/wiki'><hover:show_text:'<dark_aqua>https://github.com/toxicity188/BetterModel/wiki</dark_aqua><newline><newline>Нажмите, чтобы открыть ссылку.'>[Вики]</hover></click></aqua> <green><click:open_url:'https://modrinth.com/plugin/bettermodel/versions'><hover:show_text:'<dark_aqua>https://modrinth.com/plugin/bettermodel/versions</dark_aqua><newline><newline>Нажмите, чтобы открыть ссылку.'>[Скачать]</hover></click></green> <blue><click:open_url:'https://discord.com/invite/rePyFESDbk'><hover:show_text:'<dark_aqua>https://discord.com/invite/rePyFESDbk</dark_aqua><newline><newline>Нажмите, чтобы открыть ссылку.'>[Discord]</hover></click></blue></bold>"}
+  empty:
+    value: "No results."
+    lang:
+      ko: {value: "검색 결과가 없습니다."}
+      ja: {value: "該当する項目はありません。"}
+      zh: {value: "没有匹配的结果。"}
+      zh-TW: {value: "找不到符合的結果。"}
+      de: {value: "Keine Treffer."}
+      fr: {value: "Aucun résultat."}
+      es: {value: "Sin resultados."}
+      pt-BR: {value: "Nenhum resultado."}
+      ru: {value: "Ничего не найдено."}
+  aliases:
+    value: "<dark_aqua>Aliases:</dark_aqua><newline>[context:alias_lines]<newline><newline>Click to insert the command in chat."
+    lang:
+      ko: {value: "<dark_aqua>별칭:</dark_aqua><newline>[context:alias_lines]<newline><newline>클릭하면 채팅창에 명령어가 입력됩니다."}
+      ja: {value: "<dark_aqua>別名：</dark_aqua><newline>[context:alias_lines]<newline><newline>クリックするとチャット欄にコマンドが入ります。"}
+      zh: {value: "<dark_aqua>别名：</dark_aqua><newline>[context:alias_lines]<newline><newline>点击将命令填入聊天框。"}
+      zh-TW: {value: "<dark_aqua>別名：</dark_aqua><newline>[context:alias_lines]<newline><newline>點選即可將指令填入聊天欄。"}
+      de: {value: "<dark_aqua>Aliasse:</dark_aqua><newline>[context:alias_lines]<newline><newline>Klicken, um den Befehl in den Chat einzufügen."}
+      fr: {value: "<dark_aqua>Alias :</dark_aqua><newline>[context:alias_lines]<newline><newline>Cliquez pour insérer la commande dans le chat."}
+      es: {value: "<dark_aqua>Alias:</dark_aqua><newline>[context:alias_lines]<newline><newline>Haz clic para insertar el comando en el chat."}
+      pt-BR: {value: "<dark_aqua>Comandos alternativos:</dark_aqua><newline>[context:alias_lines]<newline><newline>Clique para inserir o comando no chat."}
+      ru: {value: "<dark_aqua>Другие имена команды:</dark_aqua><newline>[context:alias_lines]<newline><newline>Нажмите, чтобы вставить команду в чат."}
+  argument:
+    value: "Click to insert the command in chat."
+    lang:
+      ko: {value: "클릭하면 채팅창에 명령어가 입력됩니다."}
+      ja: {value: "クリックするとチャット欄にコマンドが入ります。"}
+      zh: {value: "点击将命令填入聊天框。"}
+      zh-TW: {value: "點選即可將指令填入聊天欄。"}
+      de: {value: "Klicken, um den Befehl in den Chat einzufügen."}
+      fr: {value: "Cliquez pour insérer la commande dans le chat."}
+      es: {value: "Haz clic para insertar el comando en el chat."}
+      pt-BR: {value: "Clique para inserir o comando no chat."}
+      ru: {value: "Нажмите, чтобы вставить команду в чат."}
+  entry: '[context:syntax] <newline><green><bold>  |  </bold></green> └ <gray>[context:description]</gray>'
+  entry_hover:
+    value: "<dark_aqua>Permission:</dark_aqua><newline>[context:permission]<newline><newline>Click to insert the command in chat."
+    lang:
+      ko: {value: "<dark_aqua>권한:</dark_aqua><newline>[context:permission]<newline><newline>클릭하면 채팅창에 명령어가 입력됩니다."}
+      ja: {value: "<dark_aqua>権限：</dark_aqua><newline>[context:permission]<newline><newline>クリックするとチャット欄にコマンドが入ります。"}
+      zh: {value: "<dark_aqua>权限：</dark_aqua><newline>[context:permission]<newline><newline>点击将命令填入聊天框。"}
+      zh-TW: {value: "<dark_aqua>權限：</dark_aqua><newline>[context:permission]<newline><newline>點選即可將指令填入聊天欄。"}
+      de: {value: "<dark_aqua>Berechtigung:</dark_aqua><newline>[context:permission]<newline><newline>Klicken, um den Befehl in den Chat einzufügen."}
+      fr: {value: "<dark_aqua>Permission :</dark_aqua><newline>[context:permission]<newline><newline>Cliquez pour insérer la commande dans le chat."}
+      es: {value: "<dark_aqua>Permiso:</dark_aqua><newline>[context:permission]<newline><newline>Haz clic para insertar el comando en el chat."}
+      pt-BR: {value: "<dark_aqua>Permissão:</dark_aqua><newline>[context:permission]<newline><newline>Clique para inserir o comando no chat."}
+      ru: {value: "<dark_aqua>Право:</dark_aqua><newline>[context:permission]<newline><newline>Нажмите, чтобы вставить команду в чат."}
+  hint:
+    value: "<light_purple>/bm [help] [page] - Show help</light_purple>"
+    lang:
+      ko: {value: "<light_purple>/bm [help] [page] - 도움말 보기</light_purple>"}
+      ja: {value: "<light_purple>/bm [help] [page] - ヘルプを表示</light_purple>"}
+      zh: {value: "<light_purple>/bm [help] [page] - 查看帮助</light_purple>"}
+      zh-TW: {value: "<light_purple>/bm [help] [page] - 查看說明</light_purple>"}
+      de: {value: "<light_purple>/bm [help] [page] - Hilfe anzeigen</light_purple>"}
+      fr: {value: "<light_purple>/bm [help] [page] - Afficher l’aide</light_purple>"}
+      es: {value: "<light_purple>/bm [help] [page] - Ver la ayuda</light_purple>"}
+      pt-BR: {value: "<light_purple>/bm [help] [page] - Ver a ajuda</light_purple>"}
+      ru: {value: "<light_purple>/bm [help] [page] - Показать справку</light_purple>"}
+  footer:
+    value: "<gray>---------< Page [context:page] / [context:max_page] >---------</gray>"
+    lang:
+      ko: {value: "<gray>---------< [context:page] / [context:max_page]쪽 >---------</gray>"}
+      ja: {value: "<gray>---------< [context:page] / [context:max_page] ページ >---------</gray>"}
+      zh: {value: "<gray>---------< 第 [context:page] 页，共 [context:max_page] 页 >---------</gray>"}
+      zh-TW: {value: "<gray>---------< 第 [context:page] 頁，共 [context:max_page] 頁 >---------</gray>"}
+      de: {value: "<gray>---------< Seite [context:page] / [context:max_page] >---------</gray>"}
+      fr: {value: "<gray>---------< Page [context:page] sur [context:max_page] >---------</gray>"}
+      es: {value: "<gray>---------< Página [context:page] de [context:max_page] >---------</gray>"}
+      pt-BR: {value: "<gray>---------< Página [context:page] de [context:max_page] >---------</gray>"}
+      ru: {value: "<gray>---------< Страница [context:page] из [context:max_page] >---------</gray>"}
+  search_footer:
+    value: "<gray>[context:previous] Page [context:page] / [context:max_page] [context:next]</gray>"
+    lang:
+      ko: {value: "<gray>[context:previous] [context:page] / [context:max_page]쪽 [context:next]</gray>"}
+      ja: {value: "<gray>[context:previous] [context:page] / [context:max_page] ページ [context:next]</gray>"}
+      zh: {value: "<gray>[context:previous] 第 [context:page] 页，共 [context:max_page] 页 [context:next]</gray>"}
+      zh-TW: {value: "<gray>[context:previous] 第 [context:page] 頁，共 [context:max_page] 頁 [context:next]</gray>"}
+      de: {value: "<gray>[context:previous] Seite [context:page] / [context:max_page] [context:next]</gray>"}
+      fr: {value: "<gray>[context:previous] Page [context:page] sur [context:max_page] [context:next]</gray>"}
+      es: {value: "<gray>[context:previous] Página [context:page] de [context:max_page] [context:next]</gray>"}
+      pt-BR: {value: "<gray>[context:previous] Página [context:page] de [context:max_page] [context:next]</gray>"}
+      ru: {value: "<gray>[context:previous] Страница [context:page] из [context:max_page] [context:next]</gray>"}
+errors:
+  execution:
+    value: "Command failed."
+    lang:
+      ko: {value: "명령어 실행에 실패했습니다."}
+      ja: {value: "コマンドの実行に失敗しました。"}
+      zh: {value: "命令执行失败。"}
+      zh-TW: {value: "指令執行失敗。"}
+      de: {value: "Befehl fehlgeschlagen."}
+      fr: {value: "Échec de la commande."}
+      es: {value: "No se pudo ejecutar el comando."}
+      pt-BR: {value: "Falha ao executar o comando."}
+      ru: {value: "Не удалось выполнить команду."}
+  syntax:
+    value: "Usage: [context:syntax]"
+    lang:
+      ko: {value: "사용법: [context:syntax]"}
+      ja: {value: "使い方：[context:syntax]"}
+      zh: {value: "用法：[context:syntax]"}
+      zh-TW: {value: "用法：[context:syntax]"}
+      de: {value: "Verwendung: [context:syntax]"}
+      fr: {value: "Utilisation : [context:syntax]"}
+      es: {value: "Uso: [context:syntax]"}
+      pt-BR: {value: "Uso: [context:syntax]"}
+      ru: {value: "Использование: [context:syntax]"}
+  invalid:
+    value: "Invalid command. [context:help]"
+    lang:
+      ko: {value: "잘못된 명령어입니다. [context:help]"}
+      ja: {value: "コマンドが正しくありません。 [context:help]"}
+      zh: {value: "命令无效。 [context:help]"}
+      zh-TW: {value: "指令無效。 [context:help]"}
+      de: {value: "Ungültiger Befehl. [context:help]"}
+      fr: {value: "Commande invalide. [context:help]"}
+      es: {value: "Comando no válido. [context:help]"}
+      pt-BR: {value: "Comando inválido. [context:help]"}
+      ru: {value: "Неверная команда. [context:help]"}
+messages:
+  model_missing:
+    value: "Model not found: [context:name]"
+    lang:
+      ko: {value: "모델을 찾을 수 없습니다: [context:name]"}
+      ja: {value: "モデルが見つかりません：[context:name]"}
+      zh: {value: "找不到模型：[context:name]"}
+      zh-TW: {value: "找不到模型：[context:name]"}
+      de: {value: "Modell nicht gefunden: [context:name]"}
+      fr: {value: "Modèle introuvable : [context:name]"}
+      es: {value: "No se encontró el modelo: [context:name]"}
+      pt-BR: {value: "Modelo não encontrado: [context:name]"}
+      ru: {value: "Модель не найдена: [context:name]"}
+  limb_missing:
+    value: "Limb not found: [context:name]"
+    lang:
+      ko: {value: "신체 부위를 찾을 수 없습니다: [context:name]"}
+      ja: {value: "部位が見つかりません：[context:name]"}
+      zh: {value: "找不到肢体：[context:name]"}
+      zh-TW: {value: "找不到肢體：[context:name]"}
+      de: {value: "Körperteil nicht gefunden: [context:name]"}
+      fr: {value: "Membre introuvable : [context:name]"}
+      es: {value: "No se encontró la extremidad: [context:name]"}
+      pt-BR: {value: "Membro não encontrado: [context:name]"}
+      ru: {value: "Часть тела не найдена: [context:name]"}
+  animation_missing:
+    value: "Animation not found: [context:name]"
+    lang:
+      ko: {value: "애니메이션을 찾을 수 없습니다: [context:name]"}
+      ja: {value: "アニメーションが見つかりません：[context:name]"}
+      zh: {value: "找不到动画：[context:name]"}
+      zh-TW: {value: "找不到動畫：[context:name]"}
+      de: {value: "Animation nicht gefunden: [context:name]"}
+      fr: {value: "Animation introuvable : [context:name]"}
+      es: {value: "No se encontró la animación: [context:name]"}
+      pt-BR: {value: "Animação não encontrada: [context:name]"}
+      ru: {value: "Анимация не найдена: [context:name]"}
+  player_missing:
+    value: "Target player not found."
+    lang:
+      ko: {value: "대상 플레이어를 찾을 수 없습니다."}
+      ja: {value: "対象のプレイヤーが見つかりません。"}
+      zh: {value: "找不到目标玩家。"}
+      zh-TW: {value: "找不到指定的玩家。"}
+      de: {value: "Zielspieler nicht gefunden."}
+      fr: {value: "Joueur ciblé introuvable."}
+      es: {value: "No se encontró al jugador indicado."}
+      pt-BR: {value: "Jogador selecionado não encontrado."}
+      ru: {value: "Указанный игрок не найден."}
+  source_missing:
+    value: "Target command source not found."
+    lang:
+      ko: {value: "대상 명령어 실행자를 찾을 수 없습니다."}
+      ja: {value: "対象のコマンド実行者が見つかりません。"}
+      zh: {value: "找不到指定的命令源。"}
+      zh-TW: {value: "找不到指定的指令來源。"}
+      de: {value: "Angegebene Befehlsquelle nicht gefunden."}
+      fr: {value: "Source de commande introuvable."}
+      es: {value: "No se encontró el origen del comando."}
+      pt-BR: {value: "Origem do comando não encontrada."}
+      ru: {value: "Источник команды не найден."}
+  disguise_missing:
+    value: "No active disguise for model: [context:name]"
+    lang:
+      ko: {value: "이 모델로 변장한 상태가 아닙니다: [context:name]"}
+      ja: {value: "このモデルには変身していません：[context:name]"}
+      zh: {value: "未使用此模型伪装：[context:name]"}
+      zh-TW: {value: "未使用此模型偽裝：[context:name]"}
+      de: {value: "Keine aktive Verkleidung für dieses Modell: [context:name]"}
+      fr: {value: "Aucun déguisement actif pour ce modèle : [context:name]"}
+      es: {value: "No hay ningún disfraz activo para este modelo: [context:name]"}
+      pt-BR: {value: "Nenhum disfarce ativo para este modelo: [context:name]"}
+      ru: {value: "Нет активной маскировки с этой моделью: [context:name]"}
+  no_disguise:
+    value: "No active disguise to remove."
+    lang:
+      ko: {value: "해제할 변장이 없습니다."}
+      ja: {value: "解除できる変身はありません。"}
+      zh: {value: "没有可解除的伪装。"}
+      zh-TW: {value: "沒有可解除的偽裝。"}
+      de: {value: "Keine aktive Verkleidung."}
+      fr: {value: "Aucun déguisement à retirer."}
+      es: {value: "No hay ningún disfraz que quitar."}
+      pt-BR: {value: "Não há disfarce para remover."}
+      ru: {value: "Нет активной маскировки."}
+  spawn_blocked:
+    value: "Entity spawning was blocked."
+    lang:
+      ko: {value: "엔티티 소환이 차단되었습니다."}
+      ja: {value: "エンティティの召喚がブロックされました。"}
+      zh: {value: "实体生成被阻止。"}
+      zh-TW: {value: "實體生成遭到阻擋。"}
+      de: {value: "Das Erzeugen von Entitäten wurde blockiert."}
+      fr: {value: "L’apparition d’entités a été bloquée."}
+      es: {value: "Se bloqueó la aparición de entidades."}
+      pt-BR: {value: "A geração de entidades foi bloqueada."}
+      ru: {value: "Создание сущностей заблокировано."}
+  hide_failed:
+    value: "Could not hide any of the selected entities."
+    lang:
+      ko: {value: "선택한 엔티티를 하나도 숨기지 못했습니다."}
+      ja: {value: "選択したエンティティを一つも非表示にできませんでした。"}
+      zh: {value: "未能隐藏任何选中的实体。"}
+      zh-TW: {value: "無法隱藏任何選取的實體。"}
+      de: {value: "Keine der ausgewählten Entitäten konnte ausgeblendet werden."}
+      fr: {value: "Impossible de masquer les entités sélectionnées."}
+      es: {value: "No se pudo ocultar ninguna de las entidades seleccionadas."}
+      pt-BR: {value: "Não foi possível ocultar nenhuma das entidades selecionadas."}
+      ru: {value: "Не удалось скрыть ни одну из выбранных сущностей."}
+  show_failed:
+    value: "Could not show any of the selected entities."
+    lang:
+      ko: {value: "선택한 엔티티를 하나도 표시하지 못했습니다."}
+      ja: {value: "選択したエンティティを一つも表示できませんでした。"}
+      zh: {value: "未能显示任何选中的实体。"}
+      zh-TW: {value: "無法顯示任何選取的實體。"}
+      de: {value: "Keine der ausgewählten Entitäten konnte eingeblendet werden."}
+      fr: {value: "Impossible d’afficher les entités sélectionnées."}
+      es: {value: "No se pudo mostrar ninguna de las entidades seleccionadas."}
+      pt-BR: {value: "Não foi possível exibir nenhuma das entidades selecionadas."}
+      ru: {value: "Не удалось показать ни одну из выбранных сущностей."}
+  reload:
+    bossbar:
+      title: '[context:stage] <aqua>[[context:target]]</aqua> <yellow>([context:current] / [context:goal])</yellow>'
+      starting:
+        value: "Starting..."
+        lang:
+          ko: {value: "시작 중..."}
+          ja: {value: "開始中..."}
+          zh: {value: "正在启动..."}
+          zh-TW: {value: "正在啟動..."}
+          de: {value: "Starten..."}
+          fr: {value: "Démarrage..."}
+          es: {value: "Iniciando..."}
+          pt-BR: {value: "Iniciando..."}
+          ru: {value: "Запуск..."}
+      general:
+        value: "Importing general models..."
+        lang:
+          ko: {value: "일반 모델 가져오는 중..."}
+          ja: {value: "一般モデルをインポート中..."}
+          zh: {value: "正在导入通用模型..."}
+          zh-TW: {value: "正在匯入一般模型..."}
+          de: {value: "Allgemeine Modelle werden importiert..."}
+          fr: {value: "Importation des modèles généraux..."}
+          es: {value: "Importando modelos generales..."}
+          pt-BR: {value: "Importando modelos gerais..."}
+          ru: {value: "Импорт обычных моделей..."}
+      player:
+        value: "Importing player models..."
+        lang:
+          ko: {value: "플레이어 모델 가져오는 중..."}
+          ja: {value: "プレイヤーモデルをインポート中..."}
+          zh: {value: "正在导入玩家模型..."}
+          zh-TW: {value: "正在匯入玩家模型..."}
+          de: {value: "Spielermodelle werden importiert..."}
+          fr: {value: "Importation des modèles de joueur..."}
+          es: {value: "Importando modelos de jugador..."}
+          pt-BR: {value: "Importando modelos de jogador..."}
+          ru: {value: "Импорт моделей игроков..."}
+      generating:
+        value: "Generating files..."
+        lang:
+          ko: {value: "파일 생성 중..."}
+          ja: {value: "ファイルを生成中..."}
+          zh: {value: "正在生成文件..."}
+          zh-TW: {value: "正在產生檔案..."}
+          de: {value: "Dateien werden erstellt..."}
+          fr: {value: "Génération des fichiers..."}
+          es: {value: "Generando archivos..."}
+          pt-BR: {value: "Gerando arquivos..."}
+          ru: {value: "Создание файлов..."}
+      unknown:
+        value: "Unknown"
+        lang:
+          ko: {value: "알 수 없음"}
+          ja: {value: "不明"}
+          zh: {value: "未知"}
+          zh-TW: {value: "未知"}
+          de: {value: "Unbekannt"}
+          fr: {value: "Inconnu"}
+          es: {value: "Desconocido"}
+          pt-BR: {value: "Desconhecido"}
+          ru: {value: "Неизвестно"}
+    start:
+      value: "Reloading BetterModel…"
+      lang:
+        ko: {value: "BetterModel을 다시 불러오는 중입니다…"}
+        ja: {value: "BetterModel を再読み込みしています…"}
+        zh: {value: "正在重新加载 BetterModel…"}
+        zh-TW: {value: "正在重新載入 BetterModel…"}
+        de: {value: "BetterModel wird neu geladen…"}
+        fr: {value: "Rechargement de BetterModel…"}
+        es: {value: "Recargando BetterModel…"}
+        pt-BR: {value: "Recarregando o BetterModel…"}
+        ru: {value: "Перезагрузка BetterModel…"}
+    busy:
+      value: "BetterModel is already reloading."
+      lang:
+        ko: {value: "이미 BetterModel을 다시 불러오는 중입니다."}
+        ja: {value: "BetterModel はすでに再読み込み中です。"}
+        zh: {value: "BetterModel 正在重新加载，请稍候。"}
+        zh-TW: {value: "BetterModel 正在重新載入，請稍候。"}
+        de: {value: "BetterModel wird bereits neu geladen."}
+        fr: {value: "Le rechargement de BetterModel est déjà en cours."}
+        es: {value: "BetterModel ya se está recargando."}
+        pt-BR: {value: "O BetterModel já está sendo recarregado."}
+        ru: {value: "BetterModel уже перезагружается."}
+    language_failed:
+      value: "Could not reload lang.yml. Check the server log."
+      lang:
+        ko: {value: "lang.yml을 다시 불러오지 못했습니다. 서버 로그를 확인하세요."}
+        ja: {value: "lang.yml を再読み込みできませんでした。サーバーログを確認してください。"}
+        zh: {value: "无法重新加载 lang.yml。请查看服务器日志。"}
+        zh-TW: {value: "無法重新載入 lang.yml。請查看伺服器記錄。"}
+        de: {value: "lang.yml konnte nicht neu geladen werden. Prüfe das Serverprotokoll."}
+        fr: {value: "Impossible de recharger lang.yml. Consultez le journal du serveur."}
+        es: {value: "No se pudo recargar lang.yml. Consulta el registro del servidor."}
+        pt-BR: {value: "Não foi possível recarregar lang.yml. Confira o log do servidor."}
+        ru: {value: "Не удалось перезагрузить lang.yml. Проверьте журнал сервера."}
+    failed:
+      value: "Reload failed."
+      lang:
+        ko: {value: "다시 불러오지 못했습니다."}
+        ja: {value: "再読み込みに失敗しました。"}
+        zh: {value: "重新加载失败。"}
+        zh-TW: {value: "重新載入失敗。"}
+        de: {value: "Neuladen fehlgeschlagen."}
+        fr: {value: "Échec du rechargement."}
+        es: {value: "Error al recargar."}
+        pt-BR: {value: "Falha ao recarregar."}
+        ru: {value: "Ошибка перезагрузки."}
+    log:
+      value: "Check the log for details."
+      lang:
+        ko: {value: "자세한 내용은 로그를 확인하세요."}
+        ja: {value: "詳しくはログを確認してください。"}
+        zh: {value: "详情请查看日志。"}
+        zh-TW: {value: "詳情請見伺服器記錄。"}
+        de: {value: "Details stehen im Protokoll."}
+        fr: {value: "Consultez le journal pour en savoir plus."}
+        es: {value: "Consulta el registro para más información."}
+        pt-BR: {value: "Confira os detalhes no log."}
+        ru: {value: "Подробности в журнале."}
+    success:
+      value: "<green>Reload complete. ([context:total] ms)</green>"
+      lang:
+        ko: {value: "<green>다시 불러왔습니다. ([context:total] ms)</green>"}
+        ja: {value: "<green>再読み込みが完了しました。 ([context:total] ms)</green>"}
+        zh: {value: "<green>重新加载完成。 ([context:total] ms)</green>"}
+        zh-TW: {value: "<green>已重新載入。 ([context:total] ms)</green>"}
+        de: {value: "<green>Neu geladen. ([context:total] ms)</green>"}
+        fr: {value: "<green>Rechargement terminé. ([context:total] ms)</green>"}
+        es: {value: "<green>Recarga completada. ([context:total] ms)</green>"}
+        pt-BR: {value: "<green>Recarga concluída. ([context:total] ms)</green>"}
+        ru: {value: "<green>Перезагрузка завершена. ([context:total] ms)</green>"}
+    assets:
+      value: "<gray><hover:show_text:'Time spent loading configuration files and models.'>Asset loading: [context:assets] ms</hover></gray>"
+      lang:
+        ko: {value: "<gray><hover:show_text:'설정 파일과 모델을 읽는 데 걸린 시간입니다.'>리소스 불러오기: [context:assets] ms</hover></gray>"}
+        ja: {value: "<gray><hover:show_text:'設定ファイルとモデルの読み込みにかかった時間です。'>アセットの読み込み：[context:assets] ms</hover></gray>"}
+        zh: {value: "<gray><hover:show_text:'读取配置文件和模型所需的时间。'>资源加载：[context:assets] ms</hover></gray>"}
+        zh-TW: {value: "<gray><hover:show_text:'讀取設定檔和模型所需的時間。'>資源載入：[context:assets] ms</hover></gray>"}
+        de: {value: "<gray><hover:show_text:'Zeit zum Einlesen der Konfigurationsdateien und Modelle.'>Ladezeit: [context:assets] ms</hover></gray>"}
+        fr: {value: "<gray><hover:show_text:'Temps de lecture des fichiers de configuration et des modèles.'>Chargement des ressources : [context:assets] ms</hover></gray>"}
+        es: {value: "<gray><hover:show_text:'Tiempo de lectura de los archivos de configuración y los modelos.'>Carga de recursos: [context:assets] ms</hover></gray>"}
+        pt-BR: {value: "<gray><hover:show_text:'Tempo de leitura dos arquivos de configuração e dos modelos.'>Carregamento de recursos: [context:assets] ms</hover></gray>"}
+        ru: {value: "<gray><hover:show_text:'Время чтения файлов конфигурации и моделей.'>Загрузка ресурсов: [context:assets] ms</hover></gray>"}
+    packing:
+      value: "<gray><hover:show_text:'Time spent adding all models to the resource pack.'>Resource pack creation: [context:packing] ms</hover></gray>"
+      lang:
+        ko: {value: "<gray><hover:show_text:'모든 모델을 리소스 팩으로 묶는 데 걸린 시간입니다.'>리소스 팩 생성: [context:packing] ms</hover></gray>"}
+        ja: {value: "<gray><hover:show_text:'全モデルをリソースパックにまとめるのにかかった時間です。'>リソースパックの作成：[context:packing] ms</hover></gray>"}
+        zh: {value: "<gray><hover:show_text:'将所有模型打包所用的时间。'>资源包生成：[context:packing] ms</hover></gray>"}
+        zh-TW: {value: "<gray><hover:show_text:'將所有模型打包成資源包所需的時間。'>資源包建立：[context:packing] ms</hover></gray>"}
+        de: {value: "<gray><hover:show_text:'Zeit zum Verpacken aller Modelle in ein Ressourcenpaket.'>Erstellung des Ressourcenpakets: [context:packing] ms</hover></gray>"}
+        fr: {value: "<gray><hover:show_text:'Temps d’ajout des modèles au pack de ressources.'>Création du pack de ressources : [context:packing] ms</hover></gray>"}
+        es: {value: "<gray><hover:show_text:'Tiempo para incluir todos los modelos en el paquete de recursos.'>Creación del paquete de recursos: [context:packing] ms</hover></gray>"}
+        pt-BR: {value: "<gray><hover:show_text:'Tempo para incluir todos os modelos no pacote de recursos.'>Criação do pacote de recursos: [context:packing] ms</hover></gray>"}
+        ru: {value: "<gray><hover:show_text:'Время упаковки всех моделей в набор ресурсов.'>Создание набора ресурсов: [context:packing] ms</hover></gray>"}
+    models:
+      value: "<yellow>Models loaded: [context:models] ([context:size])</yellow>"
+      lang:
+        ko: {value: "<yellow>모델 [context:models]개를 불러왔습니다. ([context:size])</yellow>"}
+        ja: {value: "<yellow>モデルを [context:models] 件読み込みました。 ([context:size])</yellow>"}
+        zh: {value: "<yellow>已加载 [context:models] 个模型。 ([context:size])</yellow>"}
+        zh-TW: {value: "<yellow>已載入 [context:models] 個模型。 ([context:size])</yellow>"}
+        de: {value: "<yellow>Geladene Modelle: [context:models] ([context:size])</yellow>"}
+        fr: {value: "<yellow>Modèles chargés : [context:models] ([context:size])</yellow>"}
+        es: {value: "<yellow>Modelos cargados: [context:models] ([context:size])</yellow>"}
+        pt-BR: {value: "<yellow>Modelos carregados: [context:models] ([context:size])</yellow>"}
+        ru: {value: "<yellow>Загружено моделей: [context:models] ([context:size])</yellow>"}
+    zipped:
+      value: "<yellow>Files compressed: [context:files]</yellow>"
+      lang:
+        ko: {value: "<yellow>파일 [context:files]개를 압축했습니다.</yellow>"}
+        ja: {value: "<yellow>ファイルを [context:files] 件圧縮しました。</yellow>"}
+        zh: {value: "<yellow>已压缩 [context:files] 个文件。</yellow>"}
+        zh-TW: {value: "<yellow>已壓縮 [context:files] 個檔案。</yellow>"}
+        de: {value: "<yellow>Komprimierte Dateien: [context:files]</yellow>"}
+        fr: {value: "<yellow>Fichiers compressés : [context:files]</yellow>"}
+        es: {value: "<yellow>Archivos comprimidos: [context:files]</yellow>"}
+        pt-BR: {value: "<yellow>Arquivos compactados: [context:files]</yellow>"}
+        ru: {value: "<yellow>Сжато файлов: [context:files]</yellow>"}
+    unchanged:
+      value: "<yellow>No changes. Skipped compression.</yellow>"
+      lang:
+        ko: {value: "<yellow>변경 사항이 없어 압축을 건너뛰었습니다.</yellow>"}
+        ja: {value: "<yellow>変更がないため、圧縮を省略しました。</yellow>"}
+        zh: {value: "<yellow>内容未变，已跳过压缩。</yellow>"}
+        zh-TW: {value: "<yellow>內容未變，已略過壓縮。</yellow>"}
+        de: {value: "<yellow>Keine Änderungen. Komprimierung übersprungen.</yellow>"}
+        fr: {value: "<yellow>Aucun changement. Compression ignorée.</yellow>"}
+        es: {value: "<yellow>Sin cambios. Se omitió la compresión.</yellow>"}
+        pt-BR: {value: "<yellow>Sem alterações. A compactação foi ignorada.</yellow>"}
+        ru: {value: "<yellow>Изменений нет. Сжатие пропущено.</yellow>"}
+  version:
+    search:
+      value: "Checking for updates…"
+      lang:
+        ko: {value: "업데이트를 확인하는 중입니다…"}
+        ja: {value: "更新を確認しています…"}
+        zh: {value: "正在检查更新…"}
+        zh-TW: {value: "正在檢查更新…"}
+        de: {value: "Suche nach Updates…"}
+        fr: {value: "Recherche de mises à jour…"}
+        es: {value: "Buscando actualizaciones…"}
+        pt-BR: {value: "Verificando atualizações…"}
+        ru: {value: "Проверка обновлений…"}
+    current:
+      value: "Current version: [context:version]"
+      lang:
+        ko: {value: "현재 버전: [context:version]"}
+        ja: {value: "現在のバージョン：[context:version]"}
+        zh: {value: "当前版本：[context:version]"}
+        zh-TW: {value: "目前版本：[context:version]"}
+        de: {value: "Aktuelle Version: [context:version]"}
+        fr: {value: "Version actuelle : [context:version]"}
+        es: {value: "Versión actual: [context:version]"}
+        pt-BR: {value: "Versão atual: [context:version]"}
+        ru: {value: "Текущая версия: [context:version]"}
+    release:
+      value: "Latest release: [context:version]"
+      lang:
+        ko: {value: "최신 정식 버전: [context:version]"}
+        ja: {value: "最新のリリース版：[context:version]"}
+        zh: {value: "最新正式版：[context:version]"}
+        zh-TW: {value: "最新正式版：[context:version]"}
+        de: {value: "Neueste Veröffentlichung: [context:version]"}
+        fr: {value: "Dernière version stable : [context:version]"}
+        es: {value: "Última versión estable: [context:version]"}
+        pt-BR: {value: "Última versão estável: [context:version]"}
+        ru: {value: "Последняя стабильная версия: [context:version]"}
+    snapshot:
+      value: "Latest snapshot: [context:version]"
+      lang:
+        ko: {value: "최신 스냅샷: [context:version]"}
+        ja: {value: "最新のスナップショット：[context:version]"}
+        zh: {value: "最新快照版：[context:version]"}
+        zh-TW: {value: "最新快照版：[context:version]"}
+        de: {value: "Neuester Snapshot: [context:version]"}
+        fr: {value: "Dernier snapshot : [context:version]"}
+        es: {value: "Última snapshot: [context:version]"}
+        pt-BR: {value: "Snapshot mais recente: [context:version]"}
+        ru: {value: "Последний снапшот: [context:version]"}
+    failed:
+      value: "Could not retrieve BetterModel version information."
+      lang:
+        ko: {value: "BetterModel 버전 정보를 가져오지 못했습니다."}
+        ja: {value: "BetterModel のバージョン情報を取得できませんでした。"}
+        zh: {value: "无法获取 BetterModel 的版本信息。"}
+        zh-TW: {value: "無法取得 BetterModel 的版本資訊。"}
+        de: {value: "Versionsinformationen für BetterModel konnten nicht abgerufen werden."}
+        fr: {value: "Impossible d’obtenir la version de BetterModel."}
+        es: {value: "No se pudo consultar la versión de BetterModel."}
+        pt-BR: {value: "Não foi possível consultar a versão do BetterModel."}
+        ru: {value: "Не удалось получить сведения о версии BetterModel."}
+commands:
+  bettermodel:
+    description:
+      value: "BetterModel commands"
+      lang:
+        ko: {value: "BetterModel 명령어"}
+        ja: {value: "BetterModel のコマンド"}
+        zh: {value: "BetterModel 命令"}
+        zh-TW: {value: "BetterModel 指令"}
+        de: {value: "BetterModel-Befehle"}
+        fr: {value: "Commandes de BetterModel"}
+        es: {value: "Comandos de BetterModel"}
+        pt-BR: {value: "Comandos do BetterModel"}
+        ru: {value: "Команды BetterModel"}
+    reload.description:
+      value: "Reload BetterModel"
+      lang:
+        ko: {value: "BetterModel을 다시 불러옵니다."}
+        ja: {value: "BetterModel を再読み込みします。"}
+        zh: {value: "重新加载 BetterModel"}
+        zh-TW: {value: "重新載入 BetterModel"}
+        de: {value: "BetterModel neu laden"}
+        fr: {value: "Recharger BetterModel"}
+        es: {value: "Recargar BetterModel"}
+        pt-BR: {value: "Recarregar o BetterModel"}
+        ru: {value: "Перезагрузить BetterModel"}
+    spawn.description:
+      value: "Spawn an entity of the specified type with a model"
+      lang:
+        ko: {value: "지정한 유형의 엔티티에 모델을 적용해 소환합니다."}
+        ja: {value: "指定した種類のエンティティにモデルを適用して召喚します。"}
+        zh: {value: "生成指定类型的实体并应用模型"}
+        zh-TW: {value: "生成指定類型的實體並套用模型"}
+        de: {value: "Entität des angegebenen Typs mit Modell erzeugen"}
+        fr: {value: "Invoquer une entité du type indiqué avec un modèle"}
+        es: {value: "Invocar una entidad del tipo indicado con un modelo"}
+        pt-BR: {value: "Invocar uma entidade do tipo indicado com um modelo"}
+        ru: {value: "Создать сущность указанного типа с моделью"}
+    test.description:
+      value: "Test a model animation for the selected player"
+      lang:
+        ko: {value: "지정한 플레이어에게 모델 애니메이션을 시험 재생합니다."}
+        ja: {value: "指定したプレイヤーにモデルのアニメーションをテスト再生します。"}
+        zh: {value: "为指定玩家测试模型动画"}
+        zh-TW: {value: "為指定玩家測試模型動畫"}
+        de: {value: "Modellanimation für den ausgewählten Spieler testen"}
+        fr: {value: "Tester une animation du modèle pour le joueur ciblé"}
+        es: {value: "Probar una animación del modelo para el jugador indicado"}
+        pt-BR: {value: "Testar uma animação do modelo para o jogador selecionado"}
+        ru: {value: "Проверить анимацию модели для указанного игрока"}
+    disguise.description:
+      value: "Disguise yourself as a model"
+      lang:
+        ko: {value: "모델로 변장합니다."}
+        ja: {value: "モデルに変身します。"}
+        zh: {value: "伪装成模型"}
+        zh-TW: {value: "偽裝成模型"}
+        de: {value: "Als Modell verkleiden"}
+        fr: {value: "Se déguiser en modèle"}
+        es: {value: "Disfrazarte de un modelo"}
+        pt-BR: {value: "Disfarçar-se de modelo"}
+        ru: {value: "Замаскироваться под модель"}
+    undisguise.description:
+      value: "Remove your disguise"
+      lang:
+        ko: {value: "변장을 해제합니다."}
+        ja: {value: "変身を解除します。"}
+        zh: {value: "解除伪装"}
+        zh-TW: {value: "解除偽裝"}
+        de: {value: "Verkleidung ablegen"}
+        fr: {value: "Retirer son déguisement"}
+        es: {value: "Quitarte el disfraz"}
+        pt-BR: {value: "Remover o disfarce"}
+        ru: {value: "Снять маскировку"}
+    play.description:
+      value: "Play a player animation"
+      lang:
+        ko: {value: "플레이어 애니메이션을 재생합니다."}
+        ja: {value: "プレイヤーのアニメーションを再生します。"}
+        zh: {value: "播放玩家动画"}
+        zh-TW: {value: "播放玩家動畫"}
+        de: {value: "Spieleranimation abspielen"}
+        fr: {value: "Jouer une animation de joueur"}
+        es: {value: "Reproducir una animación de jugador"}
+        pt-BR: {value: "Reproduzir uma animação de jogador"}
+        ru: {value: "Воспроизвести анимацию игрока"}
+    hide.description:
+      value: "Hide entities from the selected player"
+      lang:
+        ko: {value: "지정한 플레이어에게 엔티티를 숨깁니다."}
+        ja: {value: "指定したプレイヤーからエンティティを隠します。"}
+        zh: {value: "对指定玩家隐藏实体"}
+        zh-TW: {value: "對指定玩家隱藏實體"}
+        de: {value: "Entitäten für den ausgewählten Spieler ausblenden"}
+        fr: {value: "Masquer des entités pour le joueur ciblé"}
+        es: {value: "Ocultar entidades al jugador indicado"}
+        pt-BR: {value: "Ocultar entidades do jogador selecionado"}
+        ru: {value: "Скрыть сущности от указанного игрока"}
+    show.description:
+      value: "Show entities to the selected player"
+      lang:
+        ko: {value: "지정한 플레이어에게 엔티티를 표시합니다."}
+        ja: {value: "指定したプレイヤーにエンティティを表示します。"}
+        zh: {value: "向指定玩家显示实体"}
+        zh-TW: {value: "向指定玩家顯示實體"}
+        de: {value: "Entitäten für den ausgewählten Spieler einblenden"}
+        fr: {value: "Afficher des entités pour le joueur ciblé"}
+        es: {value: "Mostrar entidades al jugador indicado"}
+        pt-BR: {value: "Exibir entidades para o jogador selecionado"}
+        ru: {value: "Показать сущности указанному игроку"}
+    version.description:
+      value: "Check the BetterModel version"
+      lang:
+        ko: {value: "BetterModel 버전을 확인합니다."}
+        ja: {value: "BetterModel のバージョンを確認します。"}
+        zh: {value: "查看 BetterModel 版本"}
+        zh-TW: {value: "查看 BetterModel 版本"}
+        de: {value: "BetterModel-Version prüfen"}
+        fr: {value: "Vérifier la version de BetterModel"}
+        es: {value: "Consultar la versión de BetterModel"}
+        pt-BR: {value: "Consultar a versão do BetterModel"}
+        ru: {value: "Проверить версию BetterModel"}
+  fabric:
+    test:
+      value: "Test a model animation for the selected command source"
+      lang:
+        ko: {value: "지정한 명령어 실행자에게 모델 애니메이션을 시험 재생합니다."}
+        ja: {value: "指定したコマンド実行者にモデルのアニメーションをテスト再生します。"}
+        zh: {value: "为指定命令源测试模型动画"}
+        zh-TW: {value: "為指定指令來源測試模型動畫"}
+        de: {value: "Modellanimation für die angegebene Befehlsquelle testen"}
+        fr: {value: "Tester une animation du modèle pour la source de commande indiquée"}
+        es: {value: "Probar una animación del modelo para el origen del comando indicado"}
+        pt-BR: {value: "Testar uma animação do modelo para a origem do comando indicada"}
+        ru: {value: "Проверить анимацию модели для указанного источника команды"}
+    play:
+      value: "Play an animation for the command source"
+      lang:
+        ko: {value: "명령어 실행자의 애니메이션을 재생합니다."}
+        ja: {value: "コマンド実行者のアニメーションを再生します。"}
+        zh: {value: "播放命令源的动画"}
+        zh-TW: {value: "播放指令來源的動畫"}
+        de: {value: "Animation der Befehlsquelle abspielen"}
+        fr: {value: "Jouer une animation de la source de commande"}
+        es: {value: "Reproducir una animación del origen del comando"}
+        pt-BR: {value: "Reproduzir uma animação da origem do comando"}
+        ru: {value: "Воспроизвести анимацию источника команды"}
+    hide:
+      value: "Hide entities from the selected command source"
+      lang:
+        ko: {value: "지정한 명령어 실행자에게 엔티티를 숨깁니다."}
+        ja: {value: "指定したコマンド実行者からエンティティを隠します。"}
+        zh: {value: "对指定命令源隐藏实体"}
+        zh-TW: {value: "對指定指令來源隱藏實體"}
+        de: {value: "Entitäten für die angegebene Befehlsquelle ausblenden"}
+        fr: {value: "Masquer des entités pour la source de commande indiquée"}
+        es: {value: "Ocultar entidades al origen del comando indicado"}
+        pt-BR: {value: "Ocultar entidades da origem do comando indicada"}
+        ru: {value: "Скрыть сущности от указанного источника команды"}
+    show:
+      value: "Show entities to the selected command source"
+      lang:
+        ko: {value: "지정한 명령어 실행자에게 엔티티를 표시합니다."}
+        ja: {value: "指定したコマンド実行者にエンティティを表示します。"}
+        zh: {value: "向指定命令源显示实体"}
+        zh-TW: {value: "向指定指令來源顯示實體"}
+        de: {value: "Entitäten für die angegebene Befehlsquelle einblenden"}
+        fr: {value: "Afficher des entités pour la source de commande indiquée"}
+        es: {value: "Mostrar entidades al origen del comando indicado"}
+        pt-BR: {value: "Exibir entidades para a origem do comando indicada"}
+        ru: {value: "Показать сущности указанному источнику команды."}

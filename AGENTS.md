@@ -1,245 +1,134 @@
-# BetterModel AGENT GUIDE (for Codex, Gemini, and other LLM agents)
+# BetterModel Agent Guide
 
-This document defines repository-wide operating rules for automated contributors.
-Scope: entire repository unless a deeper AGENTS.md overrides this file.
+This guide applies repository-wide unless a more specific `AGENTS.md` applies.
+Use the [README](README.md) for supported features and the [developer guide](docs/api/README.md) for caller-facing contracts.
 
-## 0) Mission and Priorities
+BetterModel imports Blockbench assets, generates resource packs without requiring core shaders, and renders models with packet-based `item_display` entities.
+Keep model preparation in the import and reload path. Avoid repeating it per tick or per viewer.
+Preserve animation, Molang, IK, skin, armor and entity synchronization behavior when changing shared rendering code.
 
-- Primary mission: act as a maintenance assistant for safe updates and long-term stability.
-- Prioritize documentation quality, API clarity, and compatibility over refactoring.
-- Do not introduce architectural churn or speculative abstractions.
-- Prefer minimal, reversible changes that preserve current behavior.
+## Shared conventions
 
----
+- Apply [code formatting](.agents/skills/code-formatting/SKILL.md) together with [Java style](.agents/skills/java-code-style/SKILL.md) or [Kotlin style](.agents/skills/kotlin-code-style/SKILL.md) when writing, reviewing or modifying code. Use Kotlin style for Gradle Kotlin DSL.
+- Use the configured Java 25 toolchain and the `kr.toxicity.model` package root with existing module suffixes. Keep production sources under `api/` Java-only, including its subprojects. Prefer Kotlin elsewhere. Retain Java for interop such as loaders, mixins and accessors. New language stacks and code generators require an explicit request.
+- Preserve public signatures, semantics, serialized data, configuration keys and command contracts. Prefer deprecation with a transition period. Document impact, migration and versioning intent for breaking changes.
+- For cross-platform changes, define any required contract in the narrowest applicable API, implement shared behavior in core and bind each affected runtime. Keep platform-specific fixes local.
 
-## 1) Module Responsibilities
+## Build projects
 
-### MUST
-- Respect module boundaries:
-  - `api`: architecture contracts, data definitions, pure logic, interfaces, domain exceptions.
-  - `core`: implementation of `api`, orchestration, external I/O integration.
-  - `platform/*`: platform packaging and platform-specific business integration using `core`.
-  - `nms/*`: Minecraft-version-specific low-level adapters only.
-- Keep dependency direction one-way where possible: `api -> core -> platform/nms` usage semantics.
-- If a feature needs cross-module changes, start from `api` contract, then implement in `core`, then bind in `platform`.
+### Root `:` and `buildSrc/`
 
-### FORBIDDEN
-- Do not place platform/runtime-specific details in `api`.
-- Do not move business logic into `nms` unless version coupling is unavoidable.
-- Do not bypass module contracts with ad-hoc cross-module shortcuts.
+- [settings.gradle.kts](settings.gradle.kts) defines membership and renames selected projects. Use the Gradle paths below for tasks. `:platform` and `:nms` group their children. Put implementation in the children.
+- The [root build](build.gradle.kts) coordinates documentation and the Paper test server. `buildSrc/` is a separate build for convention plugins. Reuse standard, publish, Bukkit, plugin and paperweight conventions before adding project-local build logic.
+- Manage dependencies in [the version catalog](gradle/libs.versions.toml). Check [gradle.properties](gradle.properties) for project and Minecraft versions and [Extensions.kt](buildSrc/src/main/kotlin/Extensions.kt) for the toolchain and supported versions. Keep compile visibility, runtime provisioning and jar contents consistent.
 
----
+## API projects
 
-## 2) Language and File Placement Rules
+### `api/` · `:bettermodel-api`
 
-### MUST
-- Use Modern Java (language level 21) and Kotlin.
-- `api` module is Java-only for production code (Kotlin DSL build scripts are allowed).
-- Non-`api` modules should be Kotlin-first unless existing local code is explicitly Java-bound (e.g., mixin/accessor interop).
-- Follow existing package root `kr.toxicity.model...` and module-specific suffixes.
+- Owns the `BetterModel` facade, `BetterModelPlatform`, manager interfaces, platform abstractions and the `NMS` contract. Keep Bukkit, loader and version-specific implementation types out of generic signatures. Treat `@ApiStatus.Internal` on packages, enclosing types and members as an engine boundary.
+- Keep shared parsing, blueprints, animation logic, renderer factories, render pipelines and trackers here. Use `ModelAsset.of` for assets. Let renderer factories manage tracker registration. For an entity, `create` replaces a tracker and `getOrCreate` may reuse one. Only close a tracker you own.
+- Follow existing Java idioms. Prefer records for value groups, `of` factories for direct construction and builders for optional settings. Preserve paired lookups such as `model` returning `Optional` and nullable `modelOrNull`. Preserve live views versus snapshots.
+- Apply JetBrains `@NotNull` and `@Nullable` to applicable Java declarations, including internal methods and record components. Leave generic arguments unannotated at every depth. BetterModel treats them as non-null.
+- Write English public Javadoc with usage examples. Preserve existing `@since` values and use `project_version` in `gradle.properties` for new API introductions. Use established terms such as Molang, `item_display` and packet-based rendering.
+- Define unchecked domain exceptions here and reuse them in implementations. Adding a checked exception to public API requires an explicit request.
 
-### FORBIDDEN
-- Do not add Kotlin source files to `api/src/main`.
-- Do not introduce new language stacks or code generators without explicit request.
+### `api/bukkit-api/` · `:bettermodel-api:bettermodel-bukkit-api`
 
----
+Extends the shared API with `BetterModelBukkit`, `BukkitAdapter.adapt`, Bukkit wrappers, scheduler and event bridge contracts.
+Keep Bukkit conversions here. Leave plugin lifecycle, optional integrations and version selection to Bukkit core.
 
-## 3) Allowed vs Forbidden Change Rules
+### `api/mod-api/` · `:bettermodel-api:bettermodel-mod-api`
 
-### MUST
-- Preserve existing behavior unless the task explicitly requests behavior change.
-- Match local style of touched files (imports, naming, nullability annotations, formatting).
-- Keep diffs small and scoped to the requested issue.
-- Update/extend Javadoc when touching public Java APIs.
+Extends the shared API with `BetterModelMod`, `ModAdapter.adapt`, Minecraft wrappers and `ModModelScheduler`.
+Use the configured NeoForm types for native Minecraft interop. Keep Fabric lifecycle callbacks and mixins in the Fabric distribution.
 
-### RECOMMENDED
-- Prefer additive changes over invasive rewrites.
-- Prefer extension/composition over inheritance.
+## Runtime projects
 
-### FORBIDDEN
-- No drive-by refactors.
-- No broad renaming/reformatting-only commits mixed with functional changes.
-- No “cleanup” changes unrelated to the requested task.
+### `core/` · `:bettermodel-core`
 
----
+- Implements shared managers, evaluator, event bus, configuration, commands, scripts, profiles, skins and resource pack I/O against the generic API. Keep server-specific registrations in runtime adapters.
+- Follow `ModelManagerImpl` for import changes. It discovers assets, fires `ModelAssetsEvent`, selects importers by extension and builds renderers from blueprints. Preserve separate model and player limb lookups. Contribute pack entries through `PackZipper`.
+- Follow `GlobalManager.start`, `reload(pipeline, zipper)` and `end`. Platform entry points drive these calls. Preserve manager order, reload exclusion, start/end callbacks and scoped cleanup with `ReloadPipeline.use`. Register new shared managers in both runtimes.
+- Keep defaults in `core/src/main/resources/config.yml` aligned with `PluginConfiguration`, the config implementation and API accessors. Preserve user values through the existing Gaml update policy and `config-version`.
+- Keep shared Ordel behavior in `CommandBuilder.kt` and localized Lexel messages in `lang.yml`. Preserve placeholders, locale fallback and language reload. Bind native arguments and permissions in the appropriate adapter.
+- Reuse Kotlin manager objects, narrow extension functions and Java interface overrides. Preserve nullable results and resource lifetimes across the Java boundary.
 
-## 4) Code Patterns and Conventions
+### `core/bukkit-core/` · `:bettermodel-core:bettermodel-bukkit-core`
 
-### Java rules
+- `BetterModelPlugin` owns shared plugin lifecycle, reload and command registration lifetime. `BetterModelProperties` selects NMS, scheduler and managers. Keep shared player/entity handling, Bukkit events, `bukkitCommands()` and optional integrations here.
+- Preserve Folia selection of `PaperScheduler` and the normal `BukkitScheduler` path. Guard optional hooks in `CompatibilityManager` before touching optional classes.
+- Keep the Libby library list and relocations in sync with plugin conventions. Ordel and Lexel load at runtime. Check both Bukkit distributions for missing or duplicate classes.
 
-#### MUST
-- Add English Javadoc for public API types/methods.
-- Use `var` for local variables where legal and clear.
-- When using primitive-key/value collections, prefer fastutil specialized types over boxed `java.util` alternatives.
-- Declare classes `final` when inheritance is not intended.
-- Use `of(...)` for factory method naming.
-- Prefer enum-based singleton pattern when a singleton is required.
+### `purpur/` · `:purpur`
 
-#### RECOMMENDED
-- Prefer `record` for immutable data carriers.
-- Interface-based API should expose its own factory method where practical.
+Bukkit core shades this optional integration and starts `PurpurHook` only on Purpur.
+Keep Purpur API access here. Preserve the config-controlled AFK viewer filter on both entity and dummy trackers.
 
-#### DISCOURAGED
-- Inheritance-heavy designs.
+### `nms/*` · Bukkit version adapters
 
-#### FORBIDDEN
-- Do not depend on Kotlin classes from Java in `api`.
+Each child implements the shared `NMS` contract against its paperweight development bundle.
+Keep packet bundling, display metadata, hitboxes and native wrappers equivalent across versions unless Minecraft requires a difference.
+Use the dispatch in `BetterModelProperties` as the runtime reference.
 
-### Kotlin rules
+| Gradle project | Minecraft versions |
+| --- | --- |
+| `:nms:v1_21_R3` | 1.21.4 |
+| `:nms:v1_21_R4` | 1.21.5 |
+| `:nms:v1_21_R5` | 1.21.6–1.21.8 |
+| `:nms:v1_21_R6` | 1.21.9–1.21.10 |
+| `:nms:v1_21_R7` | 1.21.11 |
+| `:nms:v26_R1` | 26.1–26.1.2 |
+| `:nms:v26_R2` | 26.2 |
+| `:nms:v26_R4` | 26.3, 26.4, 26.4.1 |
 
-#### MUST
-- For Boolean arguments in calls, use named arguments (`parameter = value`) where available.
-- Keep Kotlin style concise and explicit; avoid hidden side effects.
+For a version change, check `MinecraftVersion`, Gradle settings, supported versions, adapter build, dispatch and both plugin packaging lists.
+The fallback to `Latest` warns about untested versions. It does not establish support.
+Check Fabric's independent `BetterModelNMSImpl` when changing the shared interface.
 
-#### RECOMMENDED
-- Avoid `abstract class` when interface + default methods or delegation works.
+## Distributions and consumers
 
-#### FORBIDDEN
-- No Kotlin production code in `api` module.
+### `platform/paper/` · `:platform:bettermodel-paper`
 
----
+`BetterModelPaper` binds `OrdelPaper` to shared Bukkit commands. `BetterModelLoader` reads the generated `paper-library` resource.
+Keep loader metadata and generated dependencies aligned. Shade the standard NMS artifacts.
 
-## 5) Javadoc Policy
+### `platform/spigot/` · `:platform:bettermodel-spigot`
 
-### MUST
-- English only.
-- Use `@since` matching current `gradle.properties` project version policy.
-- Include `@return` for non-void methods.
-- For records, document all components using `@param` at type level.
-- Include `@throws` for throw-capable public methods.
-- Public API docs must include a usage example (`@example` or code block).
-- Keep terminology consistent with project domain (Molang, item_display, packet-based rendering, etc.).
+`BetterModelSpigot` binds `OrdelBukkit` using the Adventure platform and disables itself on Paper.
+Keep Spigot metadata and dependency loading compatible with that runtime. Shade `reobf` artifacts for 1.21.x and standard artifacts for 26.x.
 
----
+### `platform/fabric/` · `:platform:bettermodel-fabric`
 
-## 6) Exception Handling Policy
+`BetterModelFabricImpl` binds the mod API and shared core to Fabric lifecycle events, commands, scheduler and native Minecraft code.
+Keep mixins and accessors aligned with `bettermodel.mixins.json`. Preserve the Polymer pack integration and initial reload behavior.
+Check Loom `include` entries against generated mod metadata. Use `src/testmod` for Fabric integration examples.
 
-### MUST
-- Domain exceptions must be declared in `api` and reused by `core/platform`.
-- Use unchecked exceptions for domain errors (`RuntimeException` subclasses).
-- Prefer explicit domain exception types over anonymous `RuntimeException` for new logic.
+### `test-plugin/` · `:test-plugin`
 
-### FORBIDDEN
-- No new checked exceptions in public API surface unless explicitly requested.
-- No swallowing exceptions without logging/context.
+This Java consumer compiles against the generic and Bukkit APIs with `compileOnly` and depends on BetterModel at runtime.
+Exercise public integration patterns here. Keep engine internals out of examples. The root `runServer` task loads it with the Paper distribution.
 
----
+## Event and scheduling contracts
 
-## 7) Architectural Boundary Enforcement
+- Follow [events and scheduling](docs/api/events.md). Subscribe to the exact event class with an active owner. Handlers run in the caller's context. Cancel synchronously and unregister outside dispatch.
+- Use the owning entity or region scheduler for server access. Keep background work thread-safe. Tracker queues can pause without viewers, so keep cleanup independent of those queues.
 
-### MUST
-- Enforce separation of concerns:
-  - parsing/model contracts in `api`
-  - orchestration and state management in `core`
-  - runtime platform hooks in `platform`
-  - protocol/version internals in `nms`
-- Keep NMS version modules behaviorally equivalent unless version-specific differences are required.
+## Verification by change
 
-### FORBIDDEN
-- Do not leak platform classes into generic API contracts.
-- Do not duplicate core logic in multiple platform modules.
+Use the Gradle Wrapper (`./gradlew` or `.\gradlew` on Windows). Run the smallest relevant checks first.
 
----
+- For shared logic, run `:bettermodel-api:test` or `:bettermodel-core:test`. Cover changed behavior through the normal entry point. Existing examples include `ModelAssetTest`, `ModelImporterRegistryTest`, `PacksTest` and `VersionsTest`.
+- For API changes, run the affected project's `javadoc`, compile affected implementations and check `:test-plugin:compileJava` for Bukkit consumers. Use `:platform:bettermodel-fabric:compileKotlin` for mod consumers.
+- For adapters and packaging, run affected NMS `compileKotlin` tasks, `:platform:bettermodel-paper:shadowJar`, `:platform:bettermodel-spigot:shadowJar` or `:platform:bettermodel-fabric:build`. Inspect jar contents with `jar tf` and smoke-test changed runtime behavior on the affected server.
+- Use `build` for repository-wide checks and `javadocJar` for aggregate docs. Run `git diff --check`. Report build checks and runtime verification separately.
 
-## 8) Change Management Principles
+## Shared caches and local verification
 
-### MUST
-- Before coding, identify smallest viable patch.
-- Keep commits logically atomic.
-- Use conventional commits (`docs:`, `fix:`, `refactor:`, `chore:`).
-- Document why a change is necessary, not only what changed.
+Use the inherited `GRADLE_USER_HOME` or the Gradle default for all agents and builds. Keep project caches separate. Never create a Gradle home or dependency mirror per agent or retry. Wait for conflicting writers. Never clear a shared cache or stop unrelated daemons to release a lock.
 
-### RECOMMENDED
-- Prefer one concern per PR.
-- If migration is unavoidable, provide transitional compatibility notes.
+Reuse `run/` for the configured server. For manual compatibility checks, use one directory per platform and version under `run/verification/`. Swap test inputs after shutdown instead of cloning servers for each comparison in `.gradle/bm-ordel/`.
 
----
+Keep disposable outputs in `build/`. Save evidence under the Git-ignored `run/evidence/<case>/<trial>/` at the repository root. Before `clean`, check affected outputs and move required logs, settings and worlds outside them. Verify saved files before cleanup. Never share writable worlds between running servers.
 
-## 9) Minimal Change Principle (Anti-Overengineering)
-
-### MUST
-- Solve the concrete problem only.
-- Reuse existing utilities/conventions before introducing new abstractions.
-- Avoid framework-like internal layers unless repeatedly justified by current code.
-
-### FORBIDDEN
-- No speculative extensibility.
-- No premature optimization without evidence.
-
----
-
-## 10) Backward Compatibility Policy
-
-### MUST
-- Preserve existing public API behavior by default.
-- Treat changes to signatures, semantics, serialization shape, config keys, and command contracts as breaking.
-- For unavoidable breaking changes: document impact, migration path, and versioning intent.
-
-### RECOMMENDED
-- Prefer deprecation + transition period over hard removal.
-
----
-
-## 11) Dependency Introduction Policy
-
-### MUST
-- Prefer existing dependencies and in-repo utilities.
-- Any new dependency requires clear justification: purpose, scope, size, and maintenance cost.
-- Add dependency versions through central version catalog/patterns already in use.
-
-### FORBIDDEN
-- Do not add dependencies for trivial utilities already present in JDK/Kotlin stdlib/current stack.
-- Do not introduce overlapping libraries providing the same capability.
-
----
-
-## 12) Diff and PR Format Guidelines
-
-### MUST
-- Keep PRs reviewable: focused scope, clear title, concise rationale.
-- Include:
-  - summary of changes
-  - impacted modules
-  - compatibility notes
-  - tests/checks run
-- Separate mechanical formatting from logic changes whenever possible.
-
-### RECOMMENDED
-- Use checklist format for validation and risk points.
-
----
-
-## 13) Test Policy
-
-### MUST
-- Run the most relevant checks for touched modules.
-- Validate both compile-time and behavior-level impact where feasible.
-- If tests are absent, run targeted build/lint/verification tasks and report limitations.
-
-### RECOMMENDED
-- Prefer adding focused tests only when directly related to changed behavior.
-- Keep test fixtures lightweight; do not add broad test frameworks without request.
-
----
-
-## 14) Existing Code Precedence Rule
-
-### MUST
-- Existing local code patterns take precedence over generic best practices when conflicts arise.
-- Follow deeper-scope AGENTS.md if present.
-- If repository reality conflicts with this guide, preserve behavior first and propose policy alignment separately.
-
-### FORBIDDEN
-- Do not force style unification across untouched files.
-
----
-
-## 15) Final Operational Checklist
-
-Before finishing, verify:
-- Scope is minimal and task-aligned.
-- Module boundaries are respected.
-- Public API docs are updated (if touched).
-- Exception policy and compatibility policy are respected.
-- Changes are validated with relevant checks.
-- PR description contains rationale, risks, and verification results.
+Versioned server JARs may be hard-linked within this checkout. Treat them as immutable. Replace a changed JAR with a new file instead of writing in place. Never link writable state or files across repositories.

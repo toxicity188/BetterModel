@@ -1,14 +1,15 @@
-/**
+/*
  * This source file is part of BetterModel.
- * Copyright (c) 2024–2026 toxicity188
+ * Copyright (c) 2025 toxicity188
  * Licensed under the MIT License.
  * See LICENSE.md file for full license text.
  */
+
 package kr.toxicity.model.api.mount;
 
 import kr.toxicity.model.api.platform.PlatformLivingEntity;
 import kr.toxicity.model.api.platform.PlatformPlayer;
-import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Contract;
 import org.joml.Vector3f;
 
 /**
@@ -24,7 +25,7 @@ public interface MountController {
      * @param travelVector travel vector
      * @return movement
      */
-    @NotNull Vector3f move(@NotNull PlatformPlayer player, @NotNull PlatformLivingEntity entity, @NotNull Vector3f input, @NotNull Vector3f travelVector);
+    Vector3f move(PlatformPlayer player, PlatformLivingEntity entity, Vector3f input, Vector3f travelVector);
 
     /**
      * Moves entity by player's input on the fly
@@ -34,7 +35,7 @@ public interface MountController {
      * @param travelVector travel vector
      * @return movement
      */
-    default @NotNull Vector3f moveOnFly(@NotNull PlatformPlayer player, @NotNull PlatformLivingEntity entity, @NotNull Vector3f input, @NotNull Vector3f travelVector) {
+    default Vector3f moveOnFly(PlatformPlayer player, PlatformLivingEntity entity, Vector3f input, Vector3f travelVector) {
         return move(player, entity, input, travelVector).mul(1.5F);
     }
 
@@ -47,7 +48,7 @@ public interface MountController {
      * @param travelVector travel vector
      * @return movement
      */
-    default Vector3f move(@NotNull MoveType type, @NotNull PlatformPlayer player, @NotNull PlatformLivingEntity entity, @NotNull Vector3f input, @NotNull Vector3f travelVector) {
+    default Vector3f move(MoveType type, PlatformPlayer player, PlatformLivingEntity entity, Vector3f input, Vector3f travelVector) {
         return switch (type) {
             case DEFAULT -> move(player, entity, input, travelVector);
             case FLY -> moveOnFly(player, entity, input, travelVector);
@@ -121,7 +122,8 @@ public interface MountController {
      * Creates modifier of this controller
      * @return modifier
      */
-    default @NotNull Modifier modifier() {
+    @Contract("-> new")
+    default Modifier modifier() {
         return new Modifier(this);
     }
 
@@ -143,7 +145,7 @@ public interface MountController {
          * Modifier of a source
          * @param controller source
          */
-        private Modifier(@NotNull MountController controller) {
+        private Modifier(MountController controller) {
             this.source = controller;
             canMount = controller.canMount();
             canDismountBySelf = controller.canDismountBySelf();
@@ -157,7 +159,8 @@ public interface MountController {
          * @param canDismountBySelf can dismount
          * @return self
          */
-        public @NotNull Modifier canDismountBySelf(boolean canDismountBySelf) {
+        @Contract(value = "_ -> this", mutates = "this")
+        public Modifier canDismountBySelf(boolean canDismountBySelf) {
             this.canDismountBySelf = canDismountBySelf;
             return this;
         }
@@ -167,7 +170,8 @@ public interface MountController {
          * @param canMount can mount
          * @return self
          */
-        public @NotNull Modifier canMount(boolean canMount) {
+        @Contract(value = "_ -> this", mutates = "this")
+        public Modifier canMount(boolean canMount) {
             this.canMount = canMount;
             return this;
         }
@@ -177,7 +181,8 @@ public interface MountController {
          * @param canControl can control
          * @return self
          */
-        public @NotNull Modifier canControl(boolean canControl) {
+        @Contract(value = "_ -> this", mutates = "this")
+        public Modifier canControl(boolean canControl) {
             this.canControl = canControl;
             return this;
         }
@@ -187,7 +192,8 @@ public interface MountController {
          * @param canFly can fly
          * @return self
          */
-        public @NotNull Modifier canFly(boolean canFly) {
+        @Contract(value = "_ -> this", mutates = "this")
+        public Modifier canFly(boolean canFly) {
             this.canFly = canFly;
             return this;
         }
@@ -197,7 +203,8 @@ public interface MountController {
          * @param canJump can jump
          * @return self
          */
-        public @NotNull Modifier canJump(boolean canJump) {
+        @Contract(value = "_ -> this", mutates = "this")
+        public Modifier canJump(boolean canJump) {
             this.canJump = canJump;
             return this;
         }
@@ -207,7 +214,8 @@ public interface MountController {
          * @param canBeDamagedByRider can be damaged by rider
          * @return self
          */
-        public @NotNull Modifier canBeDamagedByRider(boolean canBeDamagedByRider) {
+        @Contract(value = "_ -> this", mutates = "this")
+        public Modifier canBeDamagedByRider(boolean canBeDamagedByRider) {
             this.canBeDamagedByRider = canBeDamagedByRider;
             return this;
         }
@@ -216,11 +224,11 @@ public interface MountController {
          * Builds controller with modified value
          * @return modified controller
          */
-        public @NotNull MountController build() {
+        @Contract(value = "-> new", pure = true)
+        public MountController build() {
             return new MountController() {
-                @NotNull
                 @Override
-                public Vector3f move(@NotNull PlatformPlayer player, @NotNull PlatformLivingEntity entity, @NotNull Vector3f input, @NotNull Vector3f travelVector) {
+                public Vector3f move(PlatformPlayer player, PlatformLivingEntity entity, Vector3f input, Vector3f travelVector) {
                     return source.move(player, entity, input, travelVector);
                 }
 

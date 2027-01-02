@@ -1,9 +1,10 @@
-/**
+/*
  * This source file is part of BetterModel.
- * Copyright (c) 2024–2026 toxicity188
+ * Copyright (c) 2025 toxicity188
  * Licensed under the MIT License.
  * See LICENSE.md file for full license text.
  */
+
 package kr.toxicity.model.api.event;
 
 import kr.toxicity.model.api.bone.RenderedBone;
@@ -13,7 +14,6 @@ import kr.toxicity.model.api.tracker.EntityTracker;
 import lombok.Getter;
 import lombok.Setter;
 import org.jetbrains.annotations.ApiStatus;
-import org.jetbrains.annotations.NotNull;
 
 /**
  * Triggered when an entity dismounts from a model's hitbox.
@@ -43,7 +43,7 @@ public final class DismountModelEvent implements CancellableEvent {
      * @since 2.0.0
      */
     @ApiStatus.Internal
-    public DismountModelEvent(@NotNull EntityTracker tracker, @NotNull RenderedBone bone, @NotNull HitBox hitbox, @NotNull PlatformEntity entity) {
+    public DismountModelEvent(EntityTracker tracker, RenderedBone bone, HitBox hitbox, PlatformEntity entity) {
         this.tracker = tracker;
         this.bone = bone;
         this.hitbox = hitbox;
@@ -56,7 +56,7 @@ public final class DismountModelEvent implements CancellableEvent {
      * @return the entity tracker
      * @since 2.0.0
      */
-    public @NotNull EntityTracker tracker() {
+    public EntityTracker tracker() {
         return tracker;
     }
 
@@ -66,7 +66,7 @@ public final class DismountModelEvent implements CancellableEvent {
      * @return the rendered bone
      * @since 2.0.0
      */
-    public @NotNull RenderedBone bone() {
+    public RenderedBone bone() {
         return bone;
     }
 
@@ -76,7 +76,7 @@ public final class DismountModelEvent implements CancellableEvent {
      * @return the hitbox
      * @since 2.0.0
      */
-    public @NotNull HitBox hitbox() {
+    public HitBox hitbox() {
         return hitbox;
     }
 

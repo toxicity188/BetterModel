@@ -1,9 +1,10 @@
-/**
+/*
  * This source file is part of BetterModel.
- * Copyright (c) 2024–2026 toxicity188
+ * Copyright (c) 2026 toxicity188
  * Licensed under the MIT License.
  * See LICENSE.md file for full license text.
  */
+
 package kr.toxicity.model.impl.fabric.armor
 
 import kr.toxicity.model.api.armor.ArmorItem
@@ -12,8 +13,6 @@ import net.minecraft.core.component.DataComponents
 import net.minecraft.server.network.ServerPlayerConnection
 import net.minecraft.world.entity.EquipmentSlot
 import net.minecraft.world.item.ItemStack
-import net.minecraft.world.item.component.DyedItemColor
-import net.minecraft.world.item.equipment.EquipmentAssets
 import net.minecraft.world.item.equipment.trim.ArmorTrim
 import kotlin.jvm.optionals.getOrNull
 
@@ -33,18 +32,15 @@ class PlayerArmorImpl(private val connection: ServerPlayerConnection) : PlayerAr
 
     private fun ItemStack.toArmorItem() = assetIdOrNull()?.let { asset ->
         val trim = get(DataComponents.TRIM)
-        val tint = get(DataComponents.DYED_COLOR)?.rgb
-            ?: if (asset === EquipmentAssets.LEATHER) DyedItemColor.LEATHER_COLOR else 0xFFFFFF
-
         ArmorItem(
-            tint,
-            asset.identifier().path,
+            get(DataComponents.DYED_COLOR)?.rgb,
+            asset.identifier().toString(),
             trim?.getPath(),
             trim?.getPalette()
         )
     }
 
-    private fun ArmorTrim.getPath() = pattern.value().assetId.path
+    private fun ArmorTrim.getPath() = pattern.value().assetId.toString()
 
-    private fun ArmorTrim.getPalette() = material.value().assets.base.suffix
+    private fun ArmorTrim.getPalette() = material.value().paletteId.let { "${it.namespace}:${it.path.substringAfterLast('/')}" }
 }

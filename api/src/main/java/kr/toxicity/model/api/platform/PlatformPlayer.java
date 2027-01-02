@@ -1,12 +1,11 @@
-/**
+/*
  * This source file is part of BetterModel.
- * Copyright (c) 2024–2026 toxicity188
+ * Copyright (c) 2026 toxicity188
  * Licensed under the MIT License.
  * See LICENSE.md file for full license text.
  */
-package kr.toxicity.model.api.platform;
 
-import org.jetbrains.annotations.NotNull;
+package kr.toxicity.model.api.platform;
 
 /**
  * Represents a player in the underlying platform.
@@ -26,5 +25,5 @@ public interface PlatformPlayer extends PlatformLivingEntity, PlatformOfflinePla
      * @since 2.0.0
      */
     @Override
-    @NotNull String name();
+    String name();
 }

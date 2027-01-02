@@ -1,39 +1,42 @@
-/**
+/*
  * This source file is part of BetterModel.
- * Copyright (c) 2024–2026 toxicity188
+ * Copyright (c) 2025 toxicity188
  * Licensed under the MIT License.
  * See LICENSE.md file for full license text.
  */
+
 package kr.toxicity.model.api.scheduler;
 
-import org.jetbrains.annotations.NotNull;
-
 /**
- * A scheduler of BetterModel
+ * Schedules work outside the server tick thread.
  */
 public interface ModelScheduler {
 
     /**
-     * Runs async task
-     * @param runnable task
-     * @return scheduled task
+     * Schedules one asynchronous execution without an initial delay.
+     * @param runnable work that can run asynchronously
+     * @return a handle for cancellation
      */
-    @NotNull ModelTask asyncTask(@NotNull Runnable runnable);
+    ModelTask asyncTask(Runnable runnable);
 
     /**
-     * Runs async task
-     * @param delay delay
-     * @param runnable task
-     * @return scheduled task
+     * Schedules one asynchronous execution after the given delay.
+     * @param delay the initial delay in Minecraft ticks
+     * @param runnable work that can run asynchronously
+     * @return a handle for cancellation
      */
-    @NotNull ModelTask asyncTaskLater(long delay, @NotNull Runnable runnable);
+    ModelTask asyncTaskLater(long delay, Runnable runnable);
 
     /**
-     * Runs async task
-     * @param delay delay
-     * @param period period
-     * @param runnable task
-     * @return scheduled task
+     * Schedules repeated asynchronous execution after an initial delay.
+     * <pre>{@code
+     * ModelTask task = scheduler.asyncTaskTimer(0, 20, action);
+     * task.cancel();
+     * }</pre>
+     * @param delay the initial delay in Minecraft ticks
+     * @param period the interval between executions in Minecraft ticks
+     * @param runnable work that can run asynchronously
+     * @return a handle for cancellation
      */
-    @NotNull ModelTask asyncTaskTimer(long delay, long period, @NotNull Runnable runnable);
+    ModelTask asyncTaskTimer(long delay, long period, Runnable runnable);
 }

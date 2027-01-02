@@ -1,24 +1,25 @@
-/**
+/*
  * This source file is part of BetterModel.
- * Copyright (c) 2024–2026 toxicity188
+ * Copyright (c) 2026 toxicity188
  * Licensed under the MIT License.
  * See LICENSE.md file for full license text.
  */
+
 package kr.toxicity.model.api;
 
-import com.vdurmont.semver4j.Semver;
+import com.google.gson.annotations.SerializedName;
 import kr.toxicity.model.api.event.ModelEventApplication;
 import kr.toxicity.model.api.manager.*;
 import kr.toxicity.model.api.nms.NMS;
+import kr.toxicity.model.api.pack.PackByte;
 import kr.toxicity.model.api.pack.PackResult;
 import kr.toxicity.model.api.pack.PackZipper;
 import kr.toxicity.model.api.platform.PlatformAdapter;
 import kr.toxicity.model.api.scheduler.ModelScheduler;
 import kr.toxicity.model.api.version.MinecraftVersion;
-import lombok.RequiredArgsConstructor;
 import net.kyori.adventure.audience.Audience;
-import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
+import org.semver4j.Semver;
 
 import java.io.File;
 import java.io.InputStream;
@@ -26,6 +27,17 @@ import java.util.function.Consumer;
 
 /**
  * Represents the main platform interface for BetterModel.
+ * <p>
+ * This interface provides access to core engine managers, schedulers, adapters, configuration,
+ * NMS interfaces, and event bus systems across supported server platforms.
+ * </p>
+ *
+ * <p>Example usage:</p>
+ * <pre>{@code
+ * BetterModelPlatform platform = BetterModel.platform();
+ * ModelScheduler scheduler = platform.scheduler();
+ * BetterModelConfig config = platform.config();
+ * }</pre>
  *
  * @see BetterModel
  * @since 1.15.2
@@ -39,7 +51,7 @@ public interface BetterModelPlatform extends ModelEventApplication {
      * @return the data folder as a {@link File} object.
      * @since 2.0.0
      */
-    @NotNull File dataFolder();
+    File dataFolder();
 
     /**
      * Returns the type of JAR file this platform is running on (e.g., SPIGOT, PAPER, FABRIC).
@@ -47,7 +59,7 @@ public interface BetterModelPlatform extends ModelEventApplication {
      * @return the {@link JarType} enum representing the platform's JAR type.
      * @since 2.0.0
      */
-    @NotNull JarType jarType();
+    JarType jarType();
 
     /**
      * Reloads the platform with default settings (console sender).
@@ -55,7 +67,7 @@ public interface BetterModelPlatform extends ModelEventApplication {
      * @return the result of the reload operation
      * @since 2.0.0
      */
-    default @NotNull ReloadResult reload() {
+    default ReloadResult reload() {
         return reload(ReloadInfo.DEFAULT);
     }
 
@@ -66,7 +78,7 @@ public interface BetterModelPlatform extends ModelEventApplication {
      * @return the result of the reload operation
      * @since 1.15.2
      */
-    default @NotNull ReloadResult reload(@NotNull Audience sender) {
+    default ReloadResult reload(Audience sender) {
         return reload(ReloadInfo.builder().sender(sender).build());
     }
 
@@ -77,7 +89,7 @@ public interface BetterModelPlatform extends ModelEventApplication {
      * @return the result of the reload operation
      * @since 1.15.2
      */
-    @NotNull ReloadResult reload(@NotNull ReloadInfo info);
+    ReloadResult reload(ReloadInfo info);
 
 
     /**
@@ -94,7 +106,7 @@ public interface BetterModelPlatform extends ModelEventApplication {
      * @return the configuration
      * @since 1.15.2
      */
-    @NotNull BetterModelConfig config();
+    BetterModelConfig config();
 
     /**
      * Returns the Minecraft version of the running server.
@@ -102,7 +114,7 @@ public interface BetterModelPlatform extends ModelEventApplication {
      * @return the Minecraft version
      * @since 1.15.2
      */
-    @NotNull MinecraftVersion version();
+    MinecraftVersion version();
 
     /**
      * Returns the semantic version of the platform.
@@ -110,7 +122,7 @@ public interface BetterModelPlatform extends ModelEventApplication {
      * @return the semantic version
      * @since 1.15.2
      */
-    @NotNull Semver semver();
+    Semver semver();
 
     /**
      * Returns the NMS (Net.Minecraft.Server) handler for version-specific operations.
@@ -118,46 +130,84 @@ public interface BetterModelPlatform extends ModelEventApplication {
      * @return the NMS handler
      * @since 1.15.2
      */
-    @NotNull NMS nms();
+    NMS nms();
+
+    /**
+     * Gets the specified manager instance.
+     * All separately existing manager getters have been refactored into this single method.
+     * Use this method to access any manager.
+     *
+     * <p>Example:
+     * <pre>{@code
+     * ModelManager modelManager = platform.manager(ModelManager.class);
+     * }</pre>
+     *
+     * @param managerClass the class of the manager to retrieve
+     * @param <T> the type of the manager
+     * @return the manager instance
+     * @since 3.3.0
+     */
+    <T extends Manager> T manager(Class<T> managerClass);
 
     /**
      * Returns the model manager.
      *
+     * @deprecated use BetterModelPlatform#manager instead.
      * @return the model manager
      * @since 1.15.2
      */
-    @NotNull ModelManager modelManager();
+    @Deprecated
+    default ModelManager modelManager() {
+        return manager(ModelManager.class);
+    }
 
     /**
      * Returns the player manager.
      *
+     * @deprecated use BetterModelPlatform#manager instead.
      * @return the player manager
      * @since 1.15.2
      */
-    @NotNull PlayerManager playerManager();
+    @Deprecated
+    default PlayerManager playerManager() {
+        return manager(PlayerManager.class);
+    }
 
     /**
      * Returns the script manager.
      *
+     * @deprecated use BetterModelPlatform#manager instead.
      * @return the script manager
      * @since 1.15.2
      */
-    @NotNull ScriptManager scriptManager();
+    @Deprecated
+    default ScriptManager scriptManager() {
+        return manager(ScriptManager.class);
+    }
 
     /**
      * Returns the skin manager.
      *
+     * @deprecated use BetterModelPlatform#manager instead.
      * @return the skin manager
      * @since 1.15.2
      */
-    @NotNull SkinManager skinManager();
+    @Deprecated
+    default SkinManager skinManager() {
+        return manager(SkinManager.class);
+    }
+
     /**
      * Returns the profile manager.
      *
+     * @deprecated use BetterModelPlatform#manager instead.
      * @return the profile manager
      * @since 1.15.2
      */
-    @NotNull ProfileManager profileManager();
+    @Deprecated
+    default ProfileManager profileManager() {
+        return manager(ProfileManager.class);
+    }
 
     /**
      * Returns the platform's scheduler.
@@ -165,13 +215,14 @@ public interface BetterModelPlatform extends ModelEventApplication {
      * @return the scheduler
      * @since 1.15.2
      */
-    @NotNull ModelScheduler scheduler();
+    ModelScheduler scheduler();
 
     /**
-     * Return the platform's adapter
-     * @return the adapter
+     * Returns the platform-specific entity and component adapter.
+     *
+     * @return the platform adapter
      */
-    @NotNull PlatformAdapter adapter();
+    PlatformAdapter adapter();
 
     /**
      * Registers a handler to be executed when a reload starts.
@@ -179,7 +230,7 @@ public interface BetterModelPlatform extends ModelEventApplication {
      * @param consumer the handler, receiving the {@link PackZipper}
      * @since 1.15.2
      */
-    void addReloadStartHandler(@NotNull Consumer<PackZipper> consumer);
+    void addReloadStartHandler(Consumer<PackZipper> consumer);
 
     /**
      * Registers a handler to be executed when a reload ends.
@@ -187,7 +238,7 @@ public interface BetterModelPlatform extends ModelEventApplication {
      * @param consumer the handler, receiving the {@link ReloadResult}
      * @since 1.15.2
      */
-    void addReloadEndHandler(@NotNull Consumer<ReloadResult> consumer);
+    void addReloadEndHandler(Consumer<ReloadResult> consumer);
 
     /**
      * Returns the platform's logger.
@@ -195,7 +246,7 @@ public interface BetterModelPlatform extends ModelEventApplication {
      * @return the logger
      * @since 1.15.2
      */
-    @NotNull BetterModelLogger logger();
+    BetterModelLogger logger();
 
     /**
      * Returns the expression evaluator.
@@ -203,7 +254,7 @@ public interface BetterModelPlatform extends ModelEventApplication {
      * @return the evaluator
      * @since 1.15.2
      */
-    @NotNull BetterModelEvaluator evaluator();
+    BetterModelEvaluator evaluator();
 
     /**
      * Returns the event bus.
@@ -211,7 +262,7 @@ public interface BetterModelPlatform extends ModelEventApplication {
      * @return the event bus
      * @since 2.0.0
      */
-    @NotNull BetterModelEventBus eventBus();
+    BetterModelEventBus eventBus();
 
     /**
      * Retrieves a resource from the platform's JAR file.
@@ -220,7 +271,7 @@ public interface BetterModelPlatform extends ModelEventApplication {
      * @return an input stream for the resource, or null if not found
      * @since 1.15.2
      */
-    @Nullable InputStream getResource(@NotNull String path);
+    @Nullable InputStream getResource(String path);
 
     /**
      * Represents the outcome of a platform reload operation.
@@ -237,7 +288,7 @@ public interface BetterModelPlatform extends ModelEventApplication {
          * @param packResult the result of the resource pack generation
          * @since 1.15.2
          */
-        record Success(boolean firstLoad, long assetsTime, @NotNull PackResult packResult) implements ReloadResult {
+        record Success(boolean firstLoad, long assetsTime, PackResult packResult) implements ReloadResult {
 
             /**
              * Returns the time taken to generate the resource pack.
@@ -267,7 +318,7 @@ public interface BetterModelPlatform extends ModelEventApplication {
              */
             public long length() {
                 var dir = packResult.directory();
-                return dir != null && dir.isFile() ? dir.length() : packResult.stream().mapToLong(b -> b.bytes().length).sum();
+                return dir != null && dir.isFile() ? dir.length() : packResult.stream().mapToLong(PackByte::length).sum();
             }
         }
 
@@ -289,7 +340,7 @@ public interface BetterModelPlatform extends ModelEventApplication {
          * @param throwable the exception that caused the failure
          * @since 1.15.2
          */
-        record Failure(@NotNull Throwable throwable) implements ReloadResult {
+        record Failure(Throwable throwable) implements ReloadResult {
         }
     }
 
@@ -299,34 +350,24 @@ public interface BetterModelPlatform extends ModelEventApplication {
      *
      * @since 2.0.0
      */
-    @RequiredArgsConstructor
     enum JarType {
         /**
          * Indicates a Spigot-based server.
          * @since 2.0.0
          */
-        SPIGOT("spigot"),
+        @SerializedName("spigot")
+        SPIGOT,
         /**
          * Indicates a Paper-based server.
          * @since 2.0.0
          */
-        PAPER("paper"),
+        @SerializedName("paper")
+        PAPER,
         /**
          * Indicates a Fabric-based server.
          * @since 2.0.0
          */
-        FABRIC("fabric");
-
-        private final String raw;
-
-        /**
-         * Returns the raw string representation of the JAR type.
-         *
-         * @return the raw string (e.g., "spigot", "paper", "fabric")
-         * @since 2.0.0
-         */
-        public String raw() {
-            return raw;
-        }
+        @SerializedName("fabric")
+        FABRIC
     }
 }

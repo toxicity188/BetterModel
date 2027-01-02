@@ -1,14 +1,15 @@
-/**
+/*
  * This source file is part of BetterModel.
- * Copyright (c) 2024–2026 toxicity188
+ * Copyright (c) 2025 toxicity188
  * Licensed under the MIT License.
  * See LICENSE.md file for full license text.
  */
+
 package kr.toxicity.model.api.bone;
 
 import com.google.gson.JsonDeserializer;
 import org.jetbrains.annotations.ApiStatus;
-import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 import org.jetbrains.annotations.Unmodifiable;
 
 import java.util.Objects;
@@ -20,13 +21,17 @@ import java.util.Set;
  * @param name name
  * @param rawName original name
  */
-public record BoneName(@NotNull @Unmodifiable Set<BoneTag> tags, @NotNull String name, @NotNull String rawName) {
+public record BoneName(
+    @Unmodifiable Set<BoneTag> tags,
+    String name,
+    String rawName
+) implements Comparable<BoneName> {
 
     /**
      * A JSON deserializer for parsing BoneName from a string.
      * @since 2.0.1
      */
-    public static final JsonDeserializer<BoneName> PARSER = (json, typeOfT, context) -> BoneName.of(json.getAsString());
+    public static final JsonDeserializer<BoneName> PARSER = (json, _, _) -> BoneName.of(json.getAsString());
 
     /**
      * Internal constructor for BoneName.
@@ -41,7 +46,7 @@ public record BoneName(@NotNull @Unmodifiable Set<BoneTag> tags, @NotNull String
      * @since 2.0.1
      * @return a parsed BoneName instance
      */
-    public static @NotNull BoneName of(@NotNull String rawName) {
+    public static BoneName of(String rawName) {
         return BoneTag.REGISTRY.parse(rawName);
     }
 
@@ -50,7 +55,7 @@ public record BoneName(@NotNull @Unmodifiable Set<BoneTag> tags, @NotNull String
      * @param tags tags
      * @return any match
      */
-    public boolean tagged(@NotNull BoneTag... tags) {
+    public boolean tagged(BoneTag... tags) {
         for (BoneTag boneTag : tags) {
             if (this.tags.contains(boneTag)) return true;
         }
@@ -61,15 +66,20 @@ public record BoneName(@NotNull @Unmodifiable Set<BoneTag> tags, @NotNull String
      * Gets an item mapper of this bone name.
      * @return item mapper
      */
-    public @NotNull BoneItemMapper toItemMapper() {
+    public BoneItemMapper toItemMapper() {
         return tags.isEmpty() ? BoneItemMapper.EMPTY : tags.stream().map(BoneTag::itemMapper).filter(Objects::nonNull).findFirst().orElse(BoneItemMapper.EMPTY);
     }
 
     @Override
-    public boolean equals(Object o) {
+    public boolean equals(@Nullable Object o) {
         if (this == o) return true;
         if (!(o instanceof BoneName boneName)) return false;
         return rawName.equals(boneName.rawName);
+    }
+
+    @Override
+    public int compareTo(BoneName o) {
+        return rawName.compareTo(o.rawName);
     }
 
     @Override
@@ -78,7 +88,7 @@ public record BoneName(@NotNull @Unmodifiable Set<BoneTag> tags, @NotNull String
     }
 
     @Override
-    public @NotNull String toString() {
+    public String toString() {
         return rawName;
     }
 }

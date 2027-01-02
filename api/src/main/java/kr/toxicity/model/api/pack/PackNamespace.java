@@ -1,12 +1,11 @@
-/**
+/*
  * This source file is part of BetterModel.
- * Copyright (c) 2024–2026 toxicity188
+ * Copyright (c) 2025 toxicity188
  * Licensed under the MIT License.
  * See LICENSE.md file for full license text.
  */
-package kr.toxicity.model.api.pack;
 
-import org.jetbrains.annotations.NotNull;
+package kr.toxicity.model.api.pack;
 
 /**
  * Represents a namespace within a resource pack, providing access to standard subdirectories.
@@ -20,7 +19,7 @@ public final class PackNamespace {
 
     private final PackBuilder items, models, textures;
 
-    PackNamespace(@NotNull PackAssets assets, @NotNull String namespace) {
+    PackNamespace(PackAssets assets, String namespace) {
         var subPath = assets.path.resolve("assets", namespace);
         items = new PackBuilder(assets, subPath.resolve("items"));
         models = new PackBuilder(assets, subPath.resolve("models"));
@@ -33,7 +32,7 @@ public final class PackNamespace {
      * @return the items builder
      * @since 1.15.2
      */
-    public @NotNull PackBuilder items() {
+    public PackBuilder items() {
         return items;
     }
 
@@ -43,7 +42,7 @@ public final class PackNamespace {
      * @return the models builder
      * @since 1.15.2
      */
-    public @NotNull PackBuilder models() {
+    public PackBuilder models() {
         return models;
     }
 
@@ -53,7 +52,7 @@ public final class PackNamespace {
      * @return the textures builder
      * @since 1.15.2
      */
-    public @NotNull PackBuilder textures() {
+    public PackBuilder textures() {
         return textures;
     }
 }

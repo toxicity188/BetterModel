@@ -1,41 +1,47 @@
-/**
+/*
  * This source file is part of BetterModel.
- * Copyright (c) 2024–2026 toxicity188
+ * Copyright (c) 2026 toxicity188
  * Licensed under the MIT License.
  * See LICENSE.md file for full license text.
  */
+
 package kr.toxicity.model.command
 
+import com.mojang.brigadier.arguments.StringArgumentType.string
+import com.mojang.brigadier.context.CommandContext
+import io.github.toxicity188.ordel.engine.OrdelArgument
+import io.github.toxicity188.ordel.engine.OrdelArgument.strings
+import io.github.toxicity188.ordel.engine.OrdelCommand
 import kr.toxicity.model.api.BetterModel
 import kr.toxicity.model.api.data.renderer.ModelRenderer
-import net.kyori.adventure.audience.Audience
-import org.incendo.cloud.Command
-import org.incendo.cloud.CommandManager
-import org.incendo.cloud.context.CommandContext
 
-fun CommandManager<Audience>.register(
-    name: String,
-    description: String,
-    commandMapper: CommandBuilder.(Command.Builder<Audience>) -> Command.Builder<Audience>,
-    vararg aliases: String,
-    block: CommandBuilder.() -> Unit
-) = CommandBuildContext(this, commandMapper, name, description, *aliases).run {
-    root.block()
-    build()
-}
+fun <S : Any> OrdelCommand<S>.optional(argument: OrdelArgument<*>): OrdelCommand<S> =
+    optional(argument.name(), argument.type())
 
-inline fun CommandContext<*>.limb(key: String, notFound: (String) -> ModelRenderer) = optional<String>(key).flatMap {
-    BetterModel.limb(it)
-}.orElse(null) ?: notFound(key)
+fun <T : Any> OrdelArgument<T>.getOrNull(context: CommandContext<*>): T? =
+    if (OrdelArgument.present(context, name())) get(context) else null
 
-inline fun CommandContext<*>.model(key: String, notFound: (String) -> ModelRenderer) = optional<String>(key).flatMap {
-    BetterModel.model(it)
-}.orElse(null) ?: notFound(key)
+fun <S : Any> OrdelCommand<S>.modelArgument(): OrdelCommand<S> = required("model", string())
+    .suggests(strings { BetterModel.modelKeys() })
 
-inline fun <T> CommandContext<*>.string(key: String, mapper: (String) -> T) = mapper(get(key))
+fun <S : Any> OrdelCommand<S>.animationArgument(key: String, lookup: (String) -> ModelRenderer?): OrdelCommand<S> =
+    required("animation", string()).suggests(strings { context ->
+        lookup(context.getArgument(key, String::class.java))?.animations()?.keys ?: emptySet()
+    })
 
-fun <T> CommandContext<*>.nullableString(key: String, mapper: (String) -> T): T? = optional<String>(key).map { mapper(it) }.orElse(null)
+fun <S : Any, E : Enum<E>> OrdelCommand<S>.optionalEnum(name: String, type: Class<E>): OrdelCommand<S> =
+    optional(name, string()).suggests(strings { type.enumConstants.map { it.name.lowercase() } })
 
-inline fun <reified T : Any> CommandContext<*>.nullable(key: String): T? = optional<T>(key).orElse(null)
-inline fun <reified T : Any> CommandContext<*>.nullable(key: String, ifNotFound: T): T = optional<T>(key).orElse(null) ?: ifNotFound
-inline fun <reified T : Any> CommandContext<*>.nullable(key: String, ifNotFound: () -> T): T = optional<T>(key).orElse(null) ?: ifNotFound()
+inline fun CommandContext<*>.limb(key: String, notFound: (String) -> ModelRenderer) =
+    string(key) { BetterModel.limbOrNull(it) ?: notFound(it) }
+
+inline fun CommandContext<*>.model(key: String, notFound: (String) -> ModelRenderer) =
+    string(key) { BetterModel.modelOrNull(it) ?: notFound(it) }
+
+inline fun <T> CommandContext<*>.string(key: String, mapper: (String) -> T) = mapper(getArgument(key, String::class.java))
+
+inline fun <reified T : Any> CommandContext<*>.nullable(key: String): T? =
+    OrdelArgument.getOrNull(this, key, T::class.javaObjectType)
+
+inline fun <reified T : Enum<T>> CommandContext<*>.enumOrDefault(key: String, default: T): T =
+    if (OrdelArgument.present(this, key)) OrdelArgument.enumValue(this, key, T::class.java) else default

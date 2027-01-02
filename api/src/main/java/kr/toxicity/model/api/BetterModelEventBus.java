@@ -1,16 +1,16 @@
-/**
+/*
  * This source file is part of BetterModel.
- * Copyright (c) 2024–2026 toxicity188
+ * Copyright (c) 2026 toxicity188
  * Licensed under the MIT License.
  * See LICENSE.md file for full license text.
  */
+
 package kr.toxicity.model.api;
 
 import kr.toxicity.model.api.event.ModelEvent;
 import kr.toxicity.model.api.event.ModelEventApplication;
 import kr.toxicity.model.api.event.ModelEventListener;
 import lombok.RequiredArgsConstructor;
-import org.jetbrains.annotations.NotNull;
 
 import java.util.function.Consumer;
 import java.util.function.Supplier;
@@ -22,6 +22,14 @@ import java.util.function.Supplier;
  * It serves as a decoupling mechanism between different parts of the engine.
  * </p>
  *
+ * <p>Example usage:</p>
+ * <pre>{@code
+ * BetterModelEventBus eventBus = BetterModel.eventBus();
+ * ModelEventListener listener = eventBus.subscribe(application, ModelEvent.class, event -> {
+ *     // Handle event
+ * });
+ * }</pre>
+ *
  * @since 2.0.0
  */
 public interface BetterModelEventBus {
@@ -30,19 +38,20 @@ public interface BetterModelEventBus {
      * Subscribes a consumer to a specific event type.
      *
      * @param application the application that subscribes to the event
-     * @param eventClass the class of the event to subscribe to
+     * @param eventClass the exact class to subscribe to. Register each event class separately.
      * @param consumer the consumer to handle the event
      * @param <T> the type of the event
-     * @return a listener handle that can be used to unregister the subscription
+     * @return a handle for unregistering the subscription, or {@link ModelEventListener#NONE}
+     * if the application is disabled
      * @since 2.0.0
      */
-    @NotNull
-    <T extends ModelEvent> ModelEventListener subscribe(@NotNull ModelEventApplication application, @NotNull Class<T> eventClass, @NotNull Consumer<T> consumer);
+    <T extends ModelEvent> ModelEventListener subscribe(ModelEventApplication application, Class<T> eventClass, Consumer<T> consumer);
 
     /**
      * Publishes an event to all registered subscribers.
      * <p>
-     * The event is created lazily using the provided supplier if there are subscribers.
+     * The supplier is evaluated when the dispatch path needs the event. A native platform
+     * bridge may also request the event.
      * </p>
      *
      * @param eventClass the class of the event
@@ -51,7 +60,7 @@ public interface BetterModelEventBus {
      * @return the result of the event call
      * @since 2.0.0
      */
-    <T extends ModelEvent> @NotNull Result call(@NotNull Class<? extends T> eventClass, @NotNull Supplier<T> eventSupplier);
+    <T extends ModelEvent> Result call(Class<? extends T> eventClass, Supplier<T> eventSupplier);
 
     /**
      * Publishes an event to all registered subscribers.
@@ -60,7 +69,7 @@ public interface BetterModelEventBus {
      * @return the result of the event call
      * @since 2.0.0
      */
-    default @NotNull Result call(@NotNull ModelEvent event) {
+    default Result call(ModelEvent event) {
         return call(event.getClass(), () -> event);
     }
 
@@ -72,7 +81,7 @@ public interface BetterModelEventBus {
     @RequiredArgsConstructor
     enum Result {
         /**
-         * The event was successfully processed by at least one subscriber.
+         * Dispatch completed and the event was not cancelled.
          * @since 2.0.0
          */
         SUCCESS(true),

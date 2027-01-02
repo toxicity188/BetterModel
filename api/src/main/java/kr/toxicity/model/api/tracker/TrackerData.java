@@ -1,14 +1,14 @@
-/**
+/*
  * This source file is part of BetterModel.
- * Copyright (c) 2024–2026 toxicity188
+ * Copyright (c) 2025 toxicity188
  * Licensed under the MIT License.
  * See LICENSE.md file for full license text.
  */
+
 package kr.toxicity.model.api.tracker;
 
 import com.google.gson.*;
 import com.google.gson.annotations.SerializedName;
-import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.Collections;
@@ -32,10 +32,10 @@ import java.util.UUID;
  * @since 1.15.2
  */
 public record TrackerData(
-    @NotNull String id,
+    String id,
     @Nullable ModelScaler scaler,
     @Nullable ModelRotator rotator,
-    @NotNull TrackerModifier modifier,
+    TrackerModifier modifier,
     @Nullable @SerializedName("body-rotator") EntityBodyRotator.RotatorData bodyRotator,
     @Nullable @SerializedName("hide-option") EntityHideOption hideOption,
     @Nullable @SerializedName("mark-for-spawn") Set<UUID> markForSpawn
@@ -45,14 +45,14 @@ public record TrackerData(
      * @since 1.15.2
      */
     public static final Gson PARSER = new GsonBuilder()
-        .registerTypeAdapter(ModelScaler.class, (JsonDeserializer<ModelScaler>) (json, typeOfT, context) -> json.isJsonObject() ? ModelScaler.deserialize(json.getAsJsonObject()) : ModelScaler.defaultScaler())
-        .registerTypeAdapter(ModelScaler.class, (JsonSerializer<ModelScaler>) (src, typeOfSrc, context) -> src.serialize())
-        .registerTypeAdapter(ModelRotator.class, (JsonDeserializer<ModelRotator>) (json, typeOfT, context) -> json.isJsonObject() ? ModelRotator.deserialize(json.getAsJsonObject()) : ModelRotator.YAW)
-        .registerTypeAdapter(ModelRotator.class, (JsonSerializer<ModelRotator>) (src, typeOfSrc, context) -> src.serialize())
-        .registerTypeAdapter(EntityHideOption.class, (JsonDeserializer<EntityHideOption>) (json, typeOfT, context) -> json.isJsonArray() ? EntityHideOption.deserialize(json.getAsJsonArray()) : EntityHideOption.DEFAULT)
-        .registerTypeAdapter(EntityHideOption.class, (JsonSerializer<EntityHideOption>) (src, typeOfSrc, context) -> src.serialize())
-        .registerTypeAdapter(UUID.class, (JsonDeserializer<UUID>) (json, typeOfT, context) -> UUID.fromString(json.getAsString()))
-        .registerTypeAdapter(UUID.class, (JsonSerializer<UUID>) (src, typeOfSrc, context) -> new JsonPrimitive(src.toString()))
+        .registerTypeAdapter(ModelScaler.class, (JsonDeserializer<ModelScaler>) (json, _, _) -> json.isJsonObject() ? ModelScaler.deserialize(json.getAsJsonObject()) : ModelScaler.defaultScaler())
+        .registerTypeAdapter(ModelScaler.class, (JsonSerializer<ModelScaler>) (src, _, _) -> src.serialize())
+        .registerTypeAdapter(ModelRotator.class, (JsonDeserializer<ModelRotator>) (json, _, _) -> json.isJsonObject() ? ModelRotator.deserialize(json.getAsJsonObject()) : ModelRotator.YAW)
+        .registerTypeAdapter(ModelRotator.class, (JsonSerializer<ModelRotator>) (src, _, _) -> src.serialize())
+        .registerTypeAdapter(EntityHideOption.class, (JsonDeserializer<EntityHideOption>) (json, _, _) -> json.isJsonArray() ? EntityHideOption.deserialize(json.getAsJsonArray()) : EntityHideOption.DEFAULT)
+        .registerTypeAdapter(EntityHideOption.class, (JsonSerializer<EntityHideOption>) (src, _, _) -> src.serialize())
+        .registerTypeAdapter(UUID.class, (JsonDeserializer<UUID>) (json, _, _) -> UUID.fromString(json.getAsString()))
+        .registerTypeAdapter(UUID.class, (JsonSerializer<UUID>) (src, _, _) -> new JsonPrimitive(src.toString()))
         .create();
 
     /**
@@ -61,7 +61,7 @@ public record TrackerData(
      * @param tracker the target tracker
      * @since 1.15.2
      */
-    public void applyAs(@NotNull EntityTracker tracker) {
+    public void applyAs(EntityTracker tracker) {
         tracker.markPlayerForSpawn(markForSpawn());
         tracker.hideOption(hideOption());
         tracker.scaler(scaler());
@@ -75,7 +75,7 @@ public record TrackerData(
      * @return the JSON element
      * @since 1.15.2
      */
-    public @NotNull JsonElement serialize() {
+    public JsonElement serialize() {
         return PARSER.toJsonTree(this);
     }
 
@@ -86,7 +86,7 @@ public record TrackerData(
      * @return the tracker data
      * @since 1.15.2
      */
-    public static @NotNull TrackerData deserialize(@NotNull JsonElement element) {
+    public static TrackerData deserialize(JsonElement element) {
         return element.isJsonPrimitive() ? new TrackerData(
             element.getAsString(),
             ModelScaler.entity(),
@@ -105,7 +105,7 @@ public record TrackerData(
      * @since 1.15.2
      */
     @Override
-    public @NotNull ModelScaler scaler() {
+    public ModelScaler scaler() {
         return scaler != null ? scaler : ModelScaler.entity();
     }
 
@@ -116,7 +116,7 @@ public record TrackerData(
      * @since 1.15.2
      */
     @Override
-    public @NotNull ModelRotator rotator() {
+    public ModelRotator rotator() {
         return rotator != null ? rotator : ModelRotator.YAW;
     }
 
@@ -127,7 +127,7 @@ public record TrackerData(
      * @since 1.15.2
      */
     @Override
-    public @NotNull EntityHideOption hideOption() {
+    public EntityHideOption hideOption() {
         return hideOption != null ? hideOption : EntityHideOption.DEFAULT;
     }
 
@@ -138,7 +138,7 @@ public record TrackerData(
      * @since 1.15.2
      */
     @Override
-    public @NotNull Set<UUID> markForSpawn() {
+    public Set<UUID> markForSpawn() {
         return markForSpawn != null ? markForSpawn : Collections.emptySet();
     }
 
@@ -149,7 +149,7 @@ public record TrackerData(
      * @since 1.15.2
      */
     @Override
-    public @NotNull EntityBodyRotator.RotatorData bodyRotator() {
+    public EntityBodyRotator.RotatorData bodyRotator() {
         return bodyRotator != null ? bodyRotator : EntityBodyRotator.defaultData();
     }
 
@@ -159,7 +159,6 @@ public record TrackerData(
      * @return a JSON string representation of this object
      * @since 1.15.2
      */
-    @NotNull
     @Override
     public String toString() {
         return serialize().toString();

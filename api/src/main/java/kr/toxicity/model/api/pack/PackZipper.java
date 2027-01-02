@@ -1,17 +1,15 @@
-/**
+/*
  * This source file is part of BetterModel.
- * Copyright (c) 2024–2026 toxicity188
+ * Copyright (c) 2025 toxicity188
  * Licensed under the MIT License.
  * See LICENSE.md file for full license text.
  */
+
 package kr.toxicity.model.api.pack;
 
 import kr.toxicity.model.api.BetterModel;
 import kr.toxicity.model.api.util.LogUtil;
-import lombok.AccessLevel;
-import lombok.NoArgsConstructor;
 import org.jetbrains.annotations.ApiStatus;
-import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import java.io.IOException;
@@ -29,8 +27,11 @@ import java.util.concurrent.ConcurrentHashMap;
  *
  * @since 1.15.2
  */
-@NoArgsConstructor(access = AccessLevel.PRIVATE)
 public final class PackZipper {
+
+    private PackZipper() {
+        PackBuiltInAssets.applyAs(this);
+    }
 
     private static final PackPath PACK_ICON = new PackPath("pack.png");
 
@@ -40,10 +41,11 @@ public final class PackZipper {
      * @return a new PackZipper
      * @since 1.15.2
      */
-    public static @NotNull PackZipper zipper() {
+    public static PackZipper zipper() {
         return new PackZipper();
     }
 
+    private final PackObfuscator obfuscator = PackObfuscator.order();
     private final PackMeta.Builder metaBuilder = PackMeta.builder();
     private final Map<PackOverlay, PackAssets> overlayMap = new ConcurrentHashMap<>();
 
@@ -53,28 +55,8 @@ public final class PackZipper {
      * @return the default assets
      * @since 1.15.2
      */
-    public @NotNull PackAssets assets() {
+    public PackAssets assets() {
         return overlay(PackOverlay.DEFAULT);
-    }
-
-    /**
-     * Retrieves the legacy assets collection.
-     *
-     * @return the legacy assets
-     * @since 1.15.2
-     */
-    public @NotNull PackAssets legacy() {
-        return overlay(PackOverlay.LEGACY);
-    }
-
-    /**
-     * Retrieves the modern assets' collection.
-     *
-     * @return the modern assets
-     * @since 1.15.2
-     */
-    public @NotNull PackAssets modern() {
-        return overlay(PackOverlay.MODERN);
     }
 
     /**
@@ -84,8 +66,8 @@ public final class PackZipper {
      * @return the assets collection
      * @since 1.15.2
      */
-    public @NotNull PackAssets overlay(@NotNull PackOverlay overlay) {
-        return overlayMap.computeIfAbsent(overlay, PackAssets::new);
+    public PackAssets overlay(PackOverlay overlay) {
+        return overlayMap.computeIfAbsent(overlay, o -> new PackAssets(o, obfuscator));
     }
 
     /**
@@ -94,7 +76,7 @@ public final class PackZipper {
      * @return the metadata builder
      * @since 1.15.2
      */
-    public @NotNull PackMeta.Builder metaBuilder() {
+    public PackMeta.Builder metaBuilder() {
         return metaBuilder;
     }
 
@@ -105,7 +87,7 @@ public final class PackZipper {
      * @since 1.15.2
      */
     @ApiStatus.Internal
-    public @NotNull BuildData build() {
+    public BuildData build() {
         var resources = new ArrayList<PackResource>(size());
         for (Map.Entry<PackOverlay, PackAssets> entry : overlayMap.entrySet()) {
             var overlay = entry.getKey();
@@ -153,7 +135,7 @@ public final class PackZipper {
      * @param resources the list of generated resources
      * @since 1.15.2
      */
-    public record BuildData(@NotNull PackMeta meta, @NotNull List<PackResource> resources) {
+    public record BuildData(PackMeta meta, List<PackResource> resources) {
 
     }
 }

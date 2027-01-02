@@ -1,12 +1,16 @@
-/**
+/*
  * This source file is part of BetterModel.
- * Copyright (c) 2024–2026 toxicity188
+ * Copyright (c) 2024 toxicity188
  * Licensed under the MIT License.
  * See LICENSE.md file for full license text.
  */
+
 package kr.toxicity.model.api.tracker;
 
-import kr.toxicity.model.api.animation.*;
+import it.unimi.dsi.fastutil.objects.ObjectArrayList;
+import kr.toxicity.model.api.animation.AnimationModifier;
+import kr.toxicity.model.api.animation.AnimationStateHandler;
+import kr.toxicity.model.api.animation.keyframe.KeyframeRuntimeContext;
 import kr.toxicity.model.api.bone.BoneMovement;
 import kr.toxicity.model.api.bone.BoneName;
 import kr.toxicity.model.api.bone.BoneTags;
@@ -27,9 +31,7 @@ import kr.toxicity.model.api.util.*;
 import kr.toxicity.model.api.util.function.BonePredicate;
 import kr.toxicity.model.api.util.function.FloatSupplier;
 import lombok.Getter;
-import lombok.RequiredArgsConstructor;
 import org.jetbrains.annotations.ApiStatus;
-import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import org.jetbrains.annotations.Unmodifiable;
 
@@ -49,14 +51,14 @@ import java.util.stream.Stream;
  *
  * @since 1.15.2
  */
-public abstract class Tracker implements AutoCloseable {
+public sealed abstract class Tracker implements AutoCloseable permits EntityTracker, DummyTracker {
 
     private static final ScheduledExecutorService EXECUTOR = Executors.newScheduledThreadPool(Runtime.getRuntime().availableProcessors() * 2, new ThreadFactory() {
 
         private final AtomicInteger integer = new AtomicInteger();
 
         @Override
-        public Thread newThread(@NotNull Runnable r) {
+        public Thread newThread(Runnable r) {
             var thread = new Thread(r);
             thread.setDaemon(true);
             thread.setName("BetterModel-Worker-" + integer.getAndIncrement());
@@ -65,16 +67,14 @@ public abstract class Tracker implements AutoCloseable {
         }
     });
     /**
-     * The interval in milliseconds between tracker ticks.
+     * The interval in milliseconds between tracker ticks, matching one Minecraft tick.
      * @since 1.15.2
      */
-    public static final int TRACKER_TICK_INTERVAL = 25;
-    /**
-     * The multiplier to convert tracker ticks to Minecraft ticks (50ms).
-     * @since 1.15.2
-     */
-    public static final int MINECRAFT_TICK_MULTIPLIER = MathUtil.MINECRAFT_TICK_MILLS / TRACKER_TICK_INTERVAL;
+    public static final int TRACKER_TICK_INTERVAL = 50;
 
+    /**
+     * The render pipeline that owns this tracker’s bones and viewers.
+     */
     @Getter
     protected final RenderPipeline pipeline;
     private long frame = 0;
@@ -84,9 +84,12 @@ public abstract class Tracker implements AutoCloseable {
     private final AtomicBoolean readyForForceUpdate = new AtomicBoolean();
     private final AtomicBoolean forRemoval = new AtomicBoolean();
     private final AtomicBoolean firstStart = new AtomicBoolean();
+    /**
+     * The options supplied when constructing this tracker.
+     */
     protected final TrackerModifier modifier;
-    private final Runnable updater;
-    private final BundlerSet bundlerSet;
+    private final TrackerAnimationTicker animationTicker;
+    private final TrackerBundlerSet bundlerSet;
     private final FloatSupplier heightSupplier = FunctionUtil.throttleTickFloat(TRACKER_TICK_INTERVAL, new FloatSupplier() {
 
         private final BoneMovement heightCache = new BoneMovement();
@@ -103,70 +106,70 @@ public abstract class Tracker implements AutoCloseable {
     });
     private final AnimationStateHandler<TimeScript> scriptProcessor = new AnimationStateHandler<>(
         TimeScript.EMPTY,
-        (b, a) -> {
+        (b, _) -> {
             if (b == null) return;
             if (b.isSync()) {
                 location().task(() -> b.accept(this));
             } else b.accept(this);
         }
     );
-    private volatile ScheduledFuture<?> task;
+    private volatile @Nullable ScheduledFuture<?> task;
+    /**
+     * The strategy used to derive model rotation.
+     */
     protected ModelRotator rotator = ModelRotator.YAW;
+    /**
+     * The strategy used to derive model scale.
+     */
     protected ModelScaler scaler = ModelScaler.entity();
     private Supplier<ModelRotation> rotationSupplier = () -> ModelRotation.EMPTY;
-    private BiConsumer<Tracker, CloseReason> closeEventHandler = (t, r) -> EventUtil.call(CloseTrackerEvent.class, () -> new CloseTrackerEvent(t, r));
+    private BiConsumer<Tracker, TrackerCloseReason> closeEventHandler = (t, r) -> EventUtil.call(CloseTrackerEvent.class, () -> new CloseTrackerEvent(t, r));
 
-    private ScheduledPacketHandler handler = (t, s) -> {
-        if (!tickPause.get()) {
-            scriptProcessor.tick();
-            t.pipeline.tick(s.getViewBundler());
-        }
-    };
-    private BiConsumer<Tracker, PlatformPlayer> perPlayerHandler = null;
+    private final KeyframeRuntimeContext keyframeContext;
+    private volatile List<Consumer<TrackerBundlerSet>> tickHandlers = new ObjectArrayList<>();
+    private @Nullable BiConsumer<Tracker, PlatformPlayer> perPlayerHandler = null;
 
     /**
-     * Creates a new tracker.
+     * Creates a new tracker with the context used for runtime animation evaluation.
+     * The tracker retains the supplied context.
+     *
+     * <pre>{@code
+     * // Inside an entity tracker constructor
+     * super(pipeline, modifier, registry.keyframeContext);
+     * }</pre>
      *
      * @param pipeline the render pipeline
      * @param modifier the tracker modifier
-     * @since 1.15.2
+     * @param keyframeContext the runtime context for this tracker's Molang queries
+     * @since 3.7.0
      */
-    public Tracker(@NotNull RenderPipeline pipeline, @NotNull TrackerModifier modifier) {
+    public Tracker(RenderPipeline pipeline, TrackerModifier modifier, KeyframeRuntimeContext keyframeContext) {
         this.pipeline = pipeline;
         this.modifier = modifier;
-        bundlerSet = new BundlerSet();
-        updater = () -> {
-            try {
-                if (frame % MINECRAFT_TICK_MULTIPLIER == 0) {
-                    Runnable task;
-                    while ((task = queuedTask.poll()) != null) task.run();
-                }
-                handler.handle(this, bundlerSet);
-                bundlerSet.send();
-            } catch (Throwable throwable) {
-                LogUtil.handleException("Ticking this tracker has been failed: " + name(), throwable);
-            }
-        };
-        if (modifier.sightTrace()) pipeline.viewFilter(p -> EntityUtil.canSee(p.eyeLocation(), location()));
-        frame((t, s) -> {
-            if (readyForForceUpdate.compareAndSet(true, false)) t.pipeline.forEach(b -> b.dirtyUpdate(s.dataBundler));
+        this.keyframeContext = keyframeContext;
+        this.animationTicker = new TrackerAnimationTicker(pipeline, this.keyframeContext);
+        this.bundlerSet = new TrackerBundlerSet(pipeline);
+        if (modifier.sightTrace()) pipeline.addViewFilter(p -> EntityProperty.of(p.base()).canSee(location()));
+        frame(set -> {
+            if (readyForForceUpdate.compareAndSet(true, false)) pipeline.forEach(b -> b.dirtyUpdate(set.dataBundler()));
         });
-        tick((t, s) -> pipeline.rotate(
-            t.rotation(),
-            s.tickBundler
+        tick(set -> pipeline.rotate(
+            rotation(),
+            set.tickBundler()
         ));
-        tick((t, s) -> {
+        tick(_ -> {
             var perPlayer = perPlayerHandler;
-            if (perPlayer != null) pipeline.nonHidePlayer().forEach(p -> perPlayer.accept(t, p.player()));
+            if (perPlayer != null) pipeline.forEachNonHidePlayer(p -> perPlayer.accept(this, p.player()));
         });
-        pipeline.spawnPacketHandler(p -> start());
-        pipeline.eventDispatcher().handleStateCreate((bone, uuid) -> bundlerSet.perPlayerViewBundler
-            .computeIfAbsent(uuid, PerPlayerCache::new)
-            .add());
-        pipeline.eventDispatcher().handleStateRemove((bone, uuid) -> {
-            var get = bundlerSet.perPlayerViewBundler.get(uuid);
-            if (get != null) get.remove();
-        });
+        pipeline.spawnPacketHandler(_ -> start());
+        pipeline.eventDispatcher().handleStateCreate((_, uuid) -> animationTicker.countAdd(
+            uuid,
+            channel -> EventUtil.call(PlayerPerAnimationStartEvent.class, () -> new PlayerPerAnimationStartEvent(this, channel.player())))
+        );
+        pipeline.eventDispatcher().handleStateRemove((_, uuid) -> animationTicker.countRemove(
+            uuid,
+            channel -> EventUtil.call(PlayerPerAnimationEndEvent.class, () -> new PlayerPerAnimationEndEvent(this, channel.player()))
+        ));
         LogUtil.debug(DebugConfig.DebugOption.TRACKER, () -> getClass().getSimpleName() + " tracker created: " + name());
         pipeline.getSource().completeContext().thenAccept(context -> {
             if (pipeline.matchTree(bone -> bone.updateItem(context))) forceUpdate(true);
@@ -180,7 +183,10 @@ public abstract class Tracker implements AutoCloseable {
      * @since 1.15.2
      */
     public boolean isScheduled() {
-        var currentTask = task;
+        return isScheduled(task);
+    }
+
+    private static boolean isScheduled(@Nullable ScheduledFuture<?> currentTask) {
         return currentTask != null && !currentTask.isCancelled();
     }
 
@@ -191,14 +197,14 @@ public abstract class Tracker implements AutoCloseable {
             if (firstStart.compareAndSet(false, true)) {
                 TrackerBuiltInAnimation.play(this);
             }
-            updater.run();
+            tick();
             task = EXECUTOR.scheduleAtFixedRate(() -> {
                 if (playerCount() == 0 && !forRemoval.get()) {
                     shutdown();
                     return;
                 }
                 frame++;
-                updater.run();
+                tick();
             }, TRACKER_TICK_INTERVAL, TRACKER_TICK_INTERVAL, TimeUnit.MILLISECONDS);
             LogUtil.debug(DebugConfig.DebugOption.TRACKER, () -> getClass().getSimpleName() + " scheduler started: " + name());
         }
@@ -207,12 +213,36 @@ public abstract class Tracker implements AutoCloseable {
     private void shutdown() {
         if (!isScheduled()) return;
         synchronized (this) {
-            if (!isScheduled()) return;
-            task.cancel(true);
+            var currentTask = task;
+            if (!isScheduled(currentTask)) return;
+            currentTask.cancel(true);
             task = null;
             frame = 0;
             LogUtil.debug(DebugConfig.DebugOption.TRACKER, () -> getClass().getSimpleName() + " scheduler shutdown: " + name());
         }
+    }
+
+    /**
+     * Runs queued work before advancing animations and invoking tick handlers.
+     */
+    private void tick() {
+        Runnable task;
+        while ((task = queuedTask.poll()) != null) task.run();
+        animationTick();
+        tickHandlers.forEach(handler -> {
+            try {
+                handler.accept(bundlerSet);
+            } catch (Throwable throwable) {
+                LogUtil.handleException("Ticking this tracker has been failed: " + name(), throwable);
+            }
+        });
+        bundlerSet.send();
+    }
+
+    private void animationTick() {
+        if (tickPause.get()) return; // Pause
+        scriptProcessor.tick();
+        animationTicker.tick();
     }
 
     /**
@@ -221,7 +251,7 @@ public abstract class Tracker implements AutoCloseable {
      * @return the model rotation
      * @since 1.15.2
      */
-    public @NotNull ModelRotation rotation() {
+    public ModelRotation rotation() {
         return rotator.apply(this, rotationSupplier.get());
     }
 
@@ -231,7 +261,7 @@ public abstract class Tracker implements AutoCloseable {
      * @param supplier the rotation supplier
      * @since 1.15.2
      */
-    public final void rotation(@NotNull Supplier<ModelRotation> supplier) {
+    public final void rotation(Supplier<ModelRotation> supplier) {
         this.rotationSupplier = Objects.requireNonNull(supplier);
     }
 
@@ -241,7 +271,7 @@ public abstract class Tracker implements AutoCloseable {
      * @param rotator the rotator strategy
      * @since 1.15.2
      */
-    public final void rotator(@NotNull ModelRotator rotator) {
+    public final void rotator(ModelRotator rotator) {
         this.rotator = Objects.requireNonNull(rotator);
     }
 
@@ -251,7 +281,7 @@ public abstract class Tracker implements AutoCloseable {
      * @return the scaler
      * @since 1.15.2
      */
-    public @NotNull ModelScaler scaler() {
+    public ModelScaler scaler() {
         return scaler;
     }
 
@@ -261,7 +291,7 @@ public abstract class Tracker implements AutoCloseable {
      * @param scaler the new scaler
      * @since 1.15.2
      */
-    public void scaler(@NotNull ModelScaler scaler) {
+    public void scaler(ModelScaler scaler) {
         this.scaler = Objects.requireNonNull(scaler);
     }
 
@@ -271,37 +301,44 @@ public abstract class Tracker implements AutoCloseable {
      * @param runnable the task to run
      * @since 1.15.2
      */
-    public void task(@NotNull Runnable runnable) {
+    public void task(Runnable runnable) {
         queuedTask.add(Objects.requireNonNull(runnable));
     }
 
     /**
-     * Registers a handler to run every frame (tracker tick).
+     * Registers a handler to run every 50 ms tracker tick.
+     * <pre>{@code
+     * tracker.frame(handler);
+     * }</pre>
      *
      * @param handler the packet handler
+     * @throws NullPointerException if the handler is null
      * @since 1.15.2
      */
-    public synchronized void frame(@NotNull ScheduledPacketHandler handler) {
-        this.handler = this.handler.then(Objects.requireNonNull(handler));
+    public synchronized void frame(Consumer<TrackerBundlerSet> handler) {
+        Objects.requireNonNull(handler);
+        var get = tickHandlers;
+        if (!isScheduled()) {
+            get.add(handler);
+        } else {
+            var newList = new ObjectArrayList<Consumer<TrackerBundlerSet>>(get.size() + 1);
+            newList.addAll(get);
+            newList.add(handler);
+            tickHandlers = newList;
+        }
     }
     /**
-     * Registers a handler to run every Minecraft tick (50ms).
+     * Registers a handler to run every tracker tick (50 ms).
+     * <pre>{@code
+     * tracker.tick(handler);
+     * }</pre>
      *
      * @param handler the packet handler
+     * @throws NullPointerException if the handler is null
      * @since 1.15.2
      */
-    public void tick(@NotNull ScheduledPacketHandler handler) {
-        tick(1, handler);
-    }
-    /**
-     * Registers a handler to run every N Minecraft ticks.
-     *
-     * @param tick the interval in Minecraft ticks
-     * @param handler the packet handler
-     * @since 1.15.2
-     */
-    public void tick(long tick, @NotNull ScheduledPacketHandler handler) {
-        schedule(MINECRAFT_TICK_MULTIPLIER * tick, handler);
+    public void tick(Consumer<TrackerBundlerSet> handler) {
+        schedule(1, handler);
     }
 
     /**
@@ -310,23 +347,42 @@ public abstract class Tracker implements AutoCloseable {
      * @param perPlayerHandler the per-player handler
      * @since 1.15.2
      */
-    public synchronized void perPlayerTick(@NotNull BiConsumer<Tracker, PlatformPlayer> perPlayerHandler) {
+    public synchronized void perPlayerTick(BiConsumer<Tracker, PlatformPlayer> perPlayerHandler) {
         var previous = this.perPlayerHandler;
         this.perPlayerHandler = previous == null ? perPlayerHandler : previous.andThen(perPlayerHandler);
     }
 
     /**
-     * Schedules a handler to run periodically.
+     * Registers a handler to run every N Minecraft ticks.
      *
-     * @param period the period in tracker ticks
+     * @deprecated use Tracker#schedule instead.
+     * @param tick the interval in Minecraft ticks
      * @param handler the packet handler
      * @since 1.15.2
      */
-    public void schedule(long period, @NotNull ScheduledPacketHandler handler) {
+    @Deprecated
+    public void tick(long tick, Consumer<TrackerBundlerSet> handler) {
+        schedule(tick, handler);
+    }
+
+    /**
+     * Registers a periodic handler on the tracker's 50 ms tick schedule.
+     * The handler runs when the tracker tick count is a multiple of the period.
+     * <pre>{@code
+     * tracker.schedule(20, handler); // Every second
+     * }</pre>
+     *
+     * @param period the positive period in Minecraft ticks
+     * @param handler the packet handler
+     * @throws NullPointerException if the handler is null
+     * @throws IllegalArgumentException if the period is zero or negative
+     * @since 1.15.2
+     */
+    public void schedule(long period, Consumer<TrackerBundlerSet> handler) {
         Objects.requireNonNull(handler);
-        if (period <= 0) throw new RuntimeException("period cannot be <= 0");
-        frame(period == 1 ? handler : (t, s) -> {
-            if (frame % period == 0) handler.handle(t, s);
+        if (period <= 0) throw new IllegalArgumentException("period cannot be <= 0");
+        frame(period == 1 ? handler : set -> {
+            if (frame % period == 0) handler.accept(set);
         });
     }
 
@@ -336,7 +392,7 @@ public abstract class Tracker implements AutoCloseable {
      * @return the model name
      * @since 1.15.2
      */
-    public @NotNull String name() {
+    public String name() {
         return pipeline.name();
     }
 
@@ -360,12 +416,24 @@ public abstract class Tracker implements AutoCloseable {
         return isClosed.get();
     }
 
+    /**
+     * Stops updates and removes the model for all viewers. Repeated calls have no effect.
+     * Use {@link #despawn()} to remove the model temporarily.
+     * <pre>{@code
+     * tracker.close();
+     * }</pre>
+     */
     @Override
     public void close() {
-        close(CloseReason.REMOVE);
+        close(TrackerCloseReason.REMOVE);
     }
 
-    protected void close(@NotNull CloseReason reason) {
+    /**
+     * Closes the tracker, stops updates, and despawns its model.
+     *
+     * @param reason the reason passed to the close event
+     */
+    protected void close(TrackerCloseReason reason) {
         if (isClosed.compareAndSet(false, true)) {
             closeEventHandler.accept(this, reason);
             shutdown();
@@ -392,7 +460,7 @@ public abstract class Tracker implements AutoCloseable {
      * @return the modifier
      * @since 1.15.2
      */
-    public @NotNull TrackerModifier modifier() {
+    public TrackerModifier modifier() {
         return modifier;
     }
 
@@ -426,7 +494,7 @@ public abstract class Tracker implements AutoCloseable {
      * @return true if spawned successfully
      * @since 1.15.2
      */
-    protected boolean spawn(@NotNull PlatformPlayer player, @NotNull PacketBundler bundler) {
+    protected boolean spawn(PlatformPlayer player, PacketBundler bundler) {
         if (isClosed()) return false;
         if (!EventUtil.call(ModelSpawnAtPlayerEvent.class, () -> new ModelSpawnAtPlayerEvent(player, this)).triggered()) return false;
         return pipeline.spawn(player, bundler, spawned -> {
@@ -442,7 +510,7 @@ public abstract class Tracker implements AutoCloseable {
      * @return true if removed successfully
      * @since 1.15.2
      */
-    public boolean remove(@NotNull PlatformPlayer player) {
+    public boolean remove(PlatformPlayer player) {
         if (isClosed()) return false;
         EventUtil.call(ModelDespawnAtPlayerEvent.class, () -> new ModelDespawnAtPlayerEvent(player, this));
         var result = pipeline.remove(player);
@@ -466,16 +534,16 @@ public abstract class Tracker implements AutoCloseable {
      * @return the location
      * @since 1.15.2
      */
-    public abstract @NotNull PlatformLocation location();
+    public abstract PlatformLocation location();
 
     /**
      * Plays an animation by name with default settings.
      *
      * @param animation the animation name
-     * @return true if the animation started
+     * @return {@code true} if a bone or script accepted the animation, or {@code false} for an unknown name or no match
      * @since 1.15.2
      */
-    public boolean animate(@NotNull String animation) {
+    public boolean animate(String animation) {
         return animate(animation, AnimationModifier.DEFAULT);
     }
 
@@ -484,23 +552,24 @@ public abstract class Tracker implements AutoCloseable {
      *
      * @param animation the animation name
      * @param modifier the animation modifier
-     * @return true if the animation started
+     * @return {@code true} if a bone or script accepted the animation, or {@code false} for an unknown name or no match
      * @since 1.15.2
      */
-    public boolean animate(@NotNull String animation, @NotNull AnimationModifier modifier) {
+    public boolean animate(String animation, AnimationModifier modifier) {
         return animate(animation, modifier, () -> {});
     }
 
     /**
-     * Plays an animation by name with a modifier and a completion task.
+     * Starts a named animation with a removal callback.
+     * The callback belongs to the bone animation and can run when playback is interrupted.
      *
      * @param animation the animation name
      * @param modifier the animation modifier
      * @param removeTask the task to run when the animation ends
-     * @return true if the animation started
+     * @return {@code true} if a bone or script accepted the animation, or {@code false} for an unknown name or no match
      * @since 1.15.2
      */
-    public boolean animate(@NotNull String animation, @NotNull AnimationModifier modifier, @NotNull Runnable removeTask) {
+    public boolean animate(String animation, AnimationModifier modifier, Runnable removeTask) {
         return renderer().animation(animation)
             .map(get -> animate(get, modifier, removeTask))
             .orElse(false);
@@ -514,15 +583,28 @@ public abstract class Tracker implements AutoCloseable {
      * @return true if the animation started
      * @since 1.15.2
      */
-    public boolean animate(@NotNull BlueprintAnimation animation, @NotNull AnimationModifier modifier) {
+    public boolean animate(BlueprintAnimation animation, AnimationModifier modifier) {
         return animate(animation, modifier, () -> {});
     }
 
-    public boolean animate(@NotNull TrackerAnimation<?> animation) {
+    /**
+     * Attempts to play a registered tracker animation.
+     *
+     * @param animation the animation and its playback rules
+     * @return whether playback started
+     */
+    public boolean animate(TrackerAnimation<?> animation) {
         return animation.play(this);
     }
 
-    public boolean animate(@NotNull TrackerAnimation<?> animation, @NotNull Runnable removeTask) {
+    /**
+     * Attempts to play a tracker animation with a removal callback.
+     *
+     * @param animation the animation and its playback rules
+     * @param removeTask the callback run when the animation is removed
+     * @return whether playback started
+     */
+    public boolean animate(TrackerAnimation<?> animation, Runnable removeTask) {
         return animation.play(this, removeTask);
     }
 
@@ -536,10 +618,15 @@ public abstract class Tracker implements AutoCloseable {
      * @return true if the animation started
      * @since 1.15.2
      */
-    public boolean animate(@NotNull BlueprintAnimation animation, @NotNull AnimationModifier modifier, @NotNull Runnable removeTask) {
+    public boolean animate(BlueprintAnimation animation, AnimationModifier modifier, Runnable removeTask) {
+        var match = false;
         var script = animation.script(modifier);
-        if (script != null) scriptProcessor.addAnimation(animation.name(), script.iterator(modifier), modifier, () -> {});
-        return pipeline.matchAnimation((b, a) -> b.addAnimation(a, animation, modifier, removeTask));
+        if (script != null) {
+            scriptProcessor.addAnimation(animation.name(), script.iterator(modifier), modifier, () -> {});
+            match = true;
+        }
+        match |= pipeline.matchAnimation((b, a) -> b.addAnimation(a, animation, modifier, removeTask));
+        return match;
     }
 
     /**
@@ -549,8 +636,8 @@ public abstract class Tracker implements AutoCloseable {
      * @return true if the animation was stopped
      * @since 1.15.2
      */
-    public boolean stopAnimation(@NotNull String animation) {
-        return stopAnimation(e -> true, animation);
+    public boolean stopAnimation(String animation) {
+        return stopAnimation(_ -> true, animation);
     }
 
     /**
@@ -561,7 +648,7 @@ public abstract class Tracker implements AutoCloseable {
      * @return true if the animation was stopped
      * @since 1.15.2
      */
-    public boolean stopAnimation(@NotNull Predicate<RenderedBone> filter, @NotNull String animation) {
+    public boolean stopAnimation(Predicate<RenderedBone> filter, String animation) {
         return stopAnimation(filter, animation, null);
     }
 
@@ -574,9 +661,11 @@ public abstract class Tracker implements AutoCloseable {
      * @return true if the animation was stopped
      * @since 1.15.2
      */
-    public boolean stopAnimation(@NotNull Predicate<RenderedBone> filter, @NotNull String animation, @Nullable PlatformPlayer player) {
-        var script = scriptProcessor.stopAnimation(animation);
-        return pipeline.matchTree(b -> b.stopAnimation(filter, animation, player)) || script;
+    public boolean stopAnimation(Predicate<RenderedBone> filter, String animation, @Nullable PlatformPlayer player) {
+        var match = false;
+        match |= scriptProcessor.stopAnimation(animation);
+        match |= pipeline.matchTree(b -> b.stopAnimation(filter, animation, player));
+        return match;
     }
 
     /**
@@ -588,7 +677,7 @@ public abstract class Tracker implements AutoCloseable {
      * @return true if the replacement occurred
      * @since 1.15.2
      */
-    public boolean replace(@NotNull String target, @NotNull String animation, @NotNull AnimationModifier modifier) {
+    public boolean replace(String target, String animation, AnimationModifier modifier) {
         return renderer().animation(animation)
             .map(get -> replace(target, get, modifier))
             .orElse(false);
@@ -603,10 +692,15 @@ public abstract class Tracker implements AutoCloseable {
      * @return true if the replacement occurred
      * @since 1.15.2
      */
-    public boolean replace(@NotNull String target, @NotNull BlueprintAnimation animation, @NotNull AnimationModifier modifier) {
+    public boolean replace(String target, BlueprintAnimation animation, AnimationModifier modifier) {
+        var match = false;
         var script = animation.script(modifier);
-        if (script != null) scriptProcessor.replaceAnimation(target, script.iterator(modifier), modifier);
-        return pipeline.matchAnimation((b, a) -> b.replaceAnimation(a, target, animation, modifier));
+        if (script != null) {
+            scriptProcessor.replaceAnimation(target, script.iterator(modifier), modifier);
+            match = true;
+        }
+        match |= pipeline.matchAnimation((b, a) -> b.replaceAnimation(a, target, animation, modifier));
+        return match;
     }
 
     //--- Listener ---
@@ -627,7 +721,11 @@ public abstract class Tracker implements AutoCloseable {
      * @param function the hitbox listener builder transformer
      * @since 2.1.0
      */
-    public void listenHitBox(@NotNull BiFunction<RenderedBone, HitBoxListener.Builder, HitBoxListener.Builder> function) {
+    public void listenHitBox(BiFunction<RenderedBone, HitBoxListener.Builder, HitBoxListener.Builder> function) {
+        pipeline.hitboxes().forEach(hb -> {
+            var bone = hb.positionSource();
+            hb.listener(b -> function.apply(bone, b));
+        });
         pipeline.eventDispatcher().handleCreateHitBox(function);
     }
 
@@ -648,8 +746,8 @@ public abstract class Tracker implements AutoCloseable {
      * @param <T> event type
      * @since 2.1.0
      */
-    public <T extends HitBoxEvent> void listenHitBox(@NotNull Class<T> eventClass, @NotNull Consumer<T> consumer) {
-        listenHitBox((bone, builder) -> builder.listen(eventClass, consumer));
+    public <T extends HitBoxEvent> void listenHitBox(Class<T> eventClass, Consumer<T> consumer) {
+        listenHitBox((_, builder) -> builder.listen(eventClass, consumer));
     }
 
     /**
@@ -661,7 +759,7 @@ public abstract class Tracker implements AutoCloseable {
      * @return true if any hitboxes were created
      * @since 1.15.2
      */
-    public boolean createHitBox(@NotNull BaseEntity entity, @Nullable HitBoxListener listener, @NotNull BonePredicate predicate) {
+    public boolean createHitBox(BaseEntity entity, @Nullable HitBoxListener listener, BonePredicate predicate) {
         return tryUpdate((b, p) -> b.createHitBox(entity, p, listener), predicate);
     }
 
@@ -674,7 +772,7 @@ public abstract class Tracker implements AutoCloseable {
      * @return the hitbox, or null if not found/created
      * @since 1.15.2
      */
-    public @Nullable HitBox hitbox(@NotNull BaseEntity entity, @Nullable HitBoxListener listener, @NotNull Predicate<RenderedBone> predicate) {
+    public @Nullable HitBox hitbox(BaseEntity entity, @Nullable HitBoxListener listener, Predicate<RenderedBone> predicate) {
         return pipeline.firstNotNull(bone -> {
             if (predicate.test(bone)) {
                 if (bone.getHitBox() == null) bone.createHitBox(entity, BonePredicate.TRUE, listener);
@@ -691,7 +789,7 @@ public abstract class Tracker implements AutoCloseable {
      * @return true if any nametags were created
      * @since 1.15.2
      */
-    public boolean createNametag(@NotNull BonePredicate predicate, @NotNull BiConsumer<RenderedBone, ModelNametag> consumer) {
+    public boolean createNametag(BonePredicate predicate, BiConsumer<RenderedBone, ModelNametag> consumer) {
         return tryUpdate((b, p) -> b.createNametag(p, tag -> {
             consumer.accept(b, tag);
             perPlayerTick((tracker, player) -> {
@@ -711,7 +809,7 @@ public abstract class Tracker implements AutoCloseable {
      * @param <T> the action type
      * @since 1.15.2
      */
-    public <T extends TrackerUpdateAction> void update(@NotNull T action) {
+    public <T extends TrackerUpdateAction> void update(T action) {
         update(action, BonePredicate.TRUE);
     }
 
@@ -723,7 +821,7 @@ public abstract class Tracker implements AutoCloseable {
      * @param <T> the action type
      * @since 1.15.2
      */
-    public <T extends TrackerUpdateAction> void update(@NotNull T action, @NotNull Predicate<RenderedBone> predicate) {
+    public <T extends TrackerUpdateAction> void update(T action, Predicate<RenderedBone> predicate) {
         update(action, BonePredicate.from(predicate));
     }
 
@@ -735,7 +833,7 @@ public abstract class Tracker implements AutoCloseable {
      * @param <T> the action type
      * @since 1.15.2
      */
-    public <T extends TrackerUpdateAction> void update(@NotNull T action, @NotNull BonePredicate predicate) {
+    public <T extends TrackerUpdateAction> void update(T action, BonePredicate predicate) {
         if (tryUpdate(action, predicate)) forceUpdate(true);
     }
 
@@ -747,7 +845,7 @@ public abstract class Tracker implements AutoCloseable {
      * @return true if any bones were updated
      * @since 1.15.2
      */
-    public boolean tryUpdate(@NotNull BiPredicate<RenderedBone, BonePredicate> action, @NotNull BonePredicate predicate) {
+    public boolean tryUpdate(BiPredicate<RenderedBone, BonePredicate> action, BonePredicate predicate) {
         return pipeline.matchTree(predicate, action);
     }
 
@@ -758,7 +856,7 @@ public abstract class Tracker implements AutoCloseable {
      * @return the bone, or null if not found
      * @since 1.15.2
      */
-    public @Nullable RenderedBone bone(@NotNull BoneName name) {
+    public @Nullable RenderedBone bone(BoneName name) {
         return pipeline.boneOf(name);
     }
 
@@ -769,7 +867,7 @@ public abstract class Tracker implements AutoCloseable {
      * @return the bone, or null if not found
      * @since 1.15.2
      */
-    public @Nullable RenderedBone bone(@NotNull String name) {
+    public @Nullable RenderedBone bone(String name) {
         return bone(BonePredicate.name(name));
     }
 
@@ -780,7 +878,7 @@ public abstract class Tracker implements AutoCloseable {
      * @return the bone, or null if not found
      * @since 1.15.2
      */
-    public @Nullable RenderedBone bone(@NotNull Predicate<RenderedBone> predicate) {
+    public @Nullable RenderedBone bone(Predicate<RenderedBone> predicate) {
         return pipeline.stream()
             .filter(predicate)
             .findFirst()
@@ -793,7 +891,7 @@ public abstract class Tracker implements AutoCloseable {
      * @return the bones
      * @since 1.15.2
      */
-    public @NotNull @Unmodifiable Collection<RenderedBone> bones() {
+    public @Unmodifiable Collection<RenderedBone> bones() {
         return pipeline.bones();
     }
 
@@ -803,7 +901,7 @@ public abstract class Tracker implements AutoCloseable {
      * @return the displays
      * @since 1.15.2
      */
-    public @NotNull Stream<ModelDisplay> displays() {
+    public Stream<ModelDisplay> displays() {
         return pipeline.stream()
             .map(RenderedBone::getDisplay)
             .filter(Objects::nonNull);
@@ -816,7 +914,7 @@ public abstract class Tracker implements AutoCloseable {
      * @return true if hidden successfully
      * @since 1.15.2
      */
-    public boolean hide(@NotNull PlatformPlayer player) {
+    public boolean hide(PlatformPlayer player) {
         return EventUtil.call(PlayerHideTrackerEvent.class, () -> new PlayerHideTrackerEvent(this, player)).triggered() && pipeline.hide(player);
     }
 
@@ -827,7 +925,7 @@ public abstract class Tracker implements AutoCloseable {
      * @return true if hidden
      * @since 1.15.2
      */
-    public boolean isHide(@NotNull PlatformPlayer player) {
+    public boolean isHide(PlatformPlayer player) {
         return pipeline.isHide(player);
     }
 
@@ -838,7 +936,7 @@ public abstract class Tracker implements AutoCloseable {
      * @return true if shown successfully
      * @since 1.15.2
      */
-    public boolean show(@NotNull PlatformPlayer player) {
+    public boolean show(PlatformPlayer player) {
         return EventUtil.call(PlayerShowTrackerEvent.class, () -> new PlayerShowTrackerEvent(this, player)).triggered() && pipeline.show(player);
     }
 
@@ -848,7 +946,7 @@ public abstract class Tracker implements AutoCloseable {
      * @param consumer the handler
      * @since 1.15.2
      */
-    public void handleCloseEvent(@NotNull BiConsumer<Tracker, CloseReason> consumer) {
+    public void handleCloseEvent(BiConsumer<Tracker, TrackerCloseReason> consumer) {
         closeEventHandler = closeEventHandler.andThen(Objects.requireNonNull(consumer));
     }
 
@@ -859,7 +957,7 @@ public abstract class Tracker implements AutoCloseable {
      * @return true if spawned
      * @since 1.15.2
      */
-    public boolean isSpawned(@NotNull UUID uuid) {
+    public boolean isSpawned(UUID uuid) {
         return pipeline.isSpawned(uuid);
     }
 
@@ -870,7 +968,7 @@ public abstract class Tracker implements AutoCloseable {
      * @return true if spawned
      * @since 1.15.2
      */
-    public boolean isSpawned(@NotNull PlatformPlayer player) {
+    public boolean isSpawned(PlatformPlayer player) {
         return isSpawned(player.uuid());
     }
 
@@ -880,7 +978,7 @@ public abstract class Tracker implements AutoCloseable {
      * @return the renderer
      * @since 1.15.2
      */
-    public @NotNull ModelRenderer renderer() {
+    public ModelRenderer renderer() {
         return pipeline.getParent();
     }
 
@@ -906,8 +1004,24 @@ public abstract class Tracker implements AutoCloseable {
         return forRemoval.get();
     }
 
+    /**
+     * Returns the runtime context used by this tracker's animations.
+     * Entity trackers in the same registry share a context. Each dummy tracker has its own context.
+     *
+     * <pre>{@code
+     * var context = tracker.keyframeContext();
+     * context.set("custom_weight", 0.5F);
+     * }</pre>
+     *
+     * @return the live context used to evaluate runtime keyframes
+     * @since 3.7.0
+     */
+    public final KeyframeRuntimeContext keyframeContext() {
+        return keyframeContext;
+    }
+
     @Override
-    public boolean equals(Object o) {
+    public boolean equals(@Nullable Object o) {
         if (o == this) return true;
         if (!(o instanceof Tracker tracker)) return false;
         return name().equals(tracker.name());
@@ -918,158 +1032,8 @@ public abstract class Tracker implements AutoCloseable {
         return name().hashCode();
     }
 
-    /**
-     * Functional interface for handling scheduled packets.
-     *
-     * @since 1.15.2
-     */
-    @FunctionalInterface
-    public interface ScheduledPacketHandler {
-        /**
-         * Handles packets for a tracker.
-         *
-         * @param tracker the tracker
-         * @param bundlerSet the set of packet bundlers
-         * @since 1.15.2
-         */
-        void handle(@NotNull Tracker tracker, @NotNull BundlerSet bundlerSet);
-
-        /**
-         * Chains this handler with another.
-         *
-         * @param other the other handler
-         * @return the combined handler
-         * @since 1.15.2
-         */
-        default @NotNull ScheduledPacketHandler then(@NotNull ScheduledPacketHandler other) {
-            return (t, s) -> {
-                handle(t, s);
-                other.handle(t, s);
-            };
-        }
-    }
-
-    /**
-     * Holds different types of packet bundlers for a tracker tick.
-     *
-     * @since 1.15.2
-     */
-    public final class BundlerSet {
-        @Getter
-        private PacketBundler tickBundler = pipeline.createBundler();
-        @Getter
-        private PacketBundler dataBundler = pipeline.createBundler();
-        @Getter
-        private AnimationBundler viewBundler = pipeline.createAnimationBundler();
-
-        private final Map<UUID, PerPlayerCache> perPlayerViewBundler = new ConcurrentHashMap<>();
-
-        /**
-         * Private initializer
-         */
-        private BundlerSet() {
-        }
-
-        private void send() {
-            globalSend();
-            perPlayerSend();
-        }
-
-        private void perPlayerSend() {
-            if (perPlayerViewBundler.isEmpty()) return;
-            perPlayerViewBundler.values().forEach(PerPlayerCache::send);
-        }
-
-        private void globalSend() {
-            if (tickBundler.isNotEmpty()) {
-                pipeline.allPlayer().map(PlayerChannelHandler::player).forEach(tickBundler::send);
-                tickBundler = pipeline.createBundler();
-            }
-            if (dataBundler.isNotEmpty()) {
-                pipeline.nonHidePlayer().map(PlayerChannelHandler::player).forEach(dataBundler::send);
-                dataBundler = pipeline.createBundler();
-            }
-            if (viewBundler.isNotEmpty()) {
-                pipeline.viewedPlayer().filter(p -> !perPlayerViewBundler.containsKey(p.uuid())).forEach(viewBundler::send);
-                viewBundler = pipeline.createAnimationBundler();
-            }
-        }
-    }
-
-    @RequiredArgsConstructor
-    private final class PerPlayerCache {
-        private final UUID uuid;
-        private final AtomicInteger counter = new AtomicInteger();
-        private AnimationBundler bundler = pipeline.createAnimationBundler();
-
-        private @NotNull Optional<PlayerChannelHandler> channel() {
-            return Optional.ofNullable(pipeline.channel(uuid));
-        }
-
-        public void add() {
-            if (counter.getAndIncrement() == 0) {
-                channel().ifPresent(handler -> EventUtil.call(PlayerPerAnimationStartEvent.class, () -> new PlayerPerAnimationStartEvent(Tracker.this, handler.player())));
-            }
-        }
-
-        public void remove() {
-            if (counter.decrementAndGet() == 0) {
-                bundlerSet.perPlayerViewBundler.remove(uuid);
-                channel().ifPresent(handler -> {
-                    var bundler = pipeline.createBundler();
-                    pipeline.forEach(bone -> bone.forceTransformation(bundler));
-                    bundler.send(handler.player());
-                    EventUtil.call(PlayerPerAnimationEndEvent.class, () -> new PlayerPerAnimationEndEvent(Tracker.this, handler.player()));
-                });
-            }
-        }
-
-        private void send() {
-            if (pipeline.tick(uuid, bundler) && bundler.isNotEmpty()) {
-                channel().ifPresent(handler -> bundler.send(handler));
-                bundler = pipeline.createAnimationBundler();
-            }
-        }
-    }
-
     @Override
     public String toString() {
         return name();
-    }
-
-    /**
-     * Reason for closing a tracker.
-     *
-     * @since 1.15.2
-     */
-    @RequiredArgsConstructor
-    public enum CloseReason {
-        /**
-         * The tracker was manually removed.
-         * @since 1.15.2
-         */
-        REMOVE(false),
-        /**
-         * The plugin is being disabled.
-         * @since 1.15.2
-         */
-        PLUGIN_DISABLE(true),
-        /**
-         * The entity or tracker was despawned.
-         * @since 1.15.2
-         */
-        DESPAWN(true)
-        ;
-        private final boolean save;
-
-        /**
-         * Checks if the tracker state should be saved.
-         *
-         * @return true if it should be saved
-         * @since 1.15.2
-         */
-        public boolean shouldBeSave() {
-            return save;
-        }
     }
 }

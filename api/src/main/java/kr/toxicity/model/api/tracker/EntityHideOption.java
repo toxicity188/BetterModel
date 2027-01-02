@@ -1,13 +1,14 @@
-/**
+/*
  * This source file is part of BetterModel.
- * Copyright (c) 2024–2026 toxicity188
+ * Copyright (c) 2025 toxicity188
  * Licensed under the MIT License.
  * See LICENSE.md file for full license text.
  */
+
 package kr.toxicity.model.api.tracker;
 
 import com.google.gson.JsonArray;
-import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Contract;
 
 import java.util.stream.Stream;
 
@@ -52,7 +53,7 @@ public record EntityHideOption(
      * @return the composited option
      * @since 1.15.2
      */
-    public static @NotNull EntityHideOption composite(@NotNull Stream<EntityHideOption> options) {
+    public static EntityHideOption composite(Stream<EntityHideOption> options) {
         return builder()
             .composite(options)
             .build();
@@ -65,7 +66,7 @@ public record EntityHideOption(
      * @return the option
      * @since 1.15.2
      */
-    public static @NotNull EntityHideOption deserialize(@NotNull JsonArray array) {
+    public static EntityHideOption deserialize(JsonArray array) {
         return new EntityHideOption(
             array.get(0).getAsBoolean(),
             array.get(1).getAsBoolean(),
@@ -80,7 +81,7 @@ public record EntityHideOption(
      * @return the JSON array
      * @since 1.15.2
      */
-    public @NotNull JsonArray serialize() {
+    public JsonArray serialize() {
         var array = new JsonArray(4);
         array.add(equipment);
         array.add(fire);
@@ -95,7 +96,8 @@ public record EntityHideOption(
      * @return the builder
      * @since 1.15.2
      */
-    public static @NotNull Builder builder() {
+    @Contract(value = "-> new", pure = true)
+    public static Builder builder() {
         return new Builder();
     }
 
@@ -124,7 +126,8 @@ public record EntityHideOption(
          * @return this builder
          * @since 1.15.2
          */
-        public @NotNull Builder composite(@NotNull Stream<EntityHideOption> options) {
+        @Contract("_ -> this")
+        public Builder composite(Stream<EntityHideOption> options) {
             options.forEach(this::or);
             return this;
         }
@@ -136,11 +139,12 @@ public record EntityHideOption(
          * @return this builder
          * @since 1.15.2
          */
-        public @NotNull Builder or(@NotNull EntityHideOption option) {
-            equipment = equipment || option.equipment;
-            fire = fire || option.fire;
-            visibility = visibility || option.visibility;
-            glowing = glowing || option.glowing;
+        @Contract(value = "_ -> this", mutates = "this")
+        public Builder or(EntityHideOption option) {
+            equipment |= option.equipment;
+            fire |= option.fire;
+            visibility |= option.visibility;
+            glowing |= option.glowing;
             return this;
         }
 
@@ -150,7 +154,8 @@ public record EntityHideOption(
          * @return the created option
          * @since 1.15.2
          */
-        public @NotNull EntityHideOption build() {
+        @Contract(value = "-> new", pure = true)
+        public EntityHideOption build() {
             return new EntityHideOption(
                 equipment,
                 fire,

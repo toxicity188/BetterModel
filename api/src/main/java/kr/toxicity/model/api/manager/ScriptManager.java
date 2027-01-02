@@ -1,14 +1,14 @@
-/**
+/*
  * This source file is part of BetterModel.
- * Copyright (c) 2024–2026 toxicity188
+ * Copyright (c) 2025 toxicity188
  * Licensed under the MIT License.
  * See LICENSE.md file for full license text.
  */
+
 package kr.toxicity.model.api.manager;
 
 import kr.toxicity.model.api.script.AnimationScript;
 import kr.toxicity.model.api.script.ScriptBuilder;
-import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -19,7 +19,7 @@ import org.jetbrains.annotations.Nullable;
  *
  * @since 1.15.2
  */
-public interface ScriptManager {
+public interface ScriptManager extends Manager {
     /**
      * Parses a raw script string into an {@link AnimationScript}.
      *
@@ -27,14 +27,15 @@ public interface ScriptManager {
      * @return the parsed script, or null if parsing failed
      * @since 1.15.2
      */
-    @Nullable AnimationScript build(@NotNull String script);
+    @Nullable AnimationScript build(String script);
 
     /**
      * Registers a new script builder.
      *
      * @param name the name of the parser/builder
      * @param script the script builder instance
+     * @throws IllegalArgumentException if the name does not match {@code [a-z]+}
      * @since 1.15.2
      */
-    void addBuilder(@NotNull String name, @NotNull ScriptBuilder script);
+    void addBuilder(String name, ScriptBuilder script);
 }

@@ -1,15 +1,16 @@
-/**
+/*
  * This source file is part of BetterModel.
- * Copyright (c) 2024–2026 toxicity188
+ * Copyright (c) 2026 toxicity188
  * Licensed under the MIT License.
  * See LICENSE.md file for full license text.
  */
+
 package kr.toxicity.model.test
 
 import com.mojang.brigadier.builder.LiteralArgumentBuilder
 import kr.toxicity.model.api.BetterModel
 import kr.toxicity.model.api.animation.AnimationModifier
-import kr.toxicity.model.api.fabric.platform.FabricPlayer
+import kr.toxicity.model.api.mod.platform.ModPlayer
 import kr.toxicity.model.api.tracker.ModelRotation
 import kr.toxicity.model.api.tracker.TrackerModifier
 import net.fabricmc.api.ModInitializer
@@ -18,6 +19,8 @@ import net.minecraft.commands.CommandSourceStack
 import net.minecraft.commands.Commands
 import net.minecraft.network.chat.Component
 import net.minecraft.server.level.ServerPlayer
+import net.minecraft.server.permissions.PermissionCheck
+import net.minecraft.server.permissions.Permissions
 import net.minecraft.world.entity.player.Input
 import kotlin.jvm.optionals.getOrNull
 import kotlin.math.atan2
@@ -31,7 +34,7 @@ class RollTest : ModInitializer {
 
     private fun argumentRoll(): LiteralArgumentBuilder<CommandSourceStack?>? {
         return Commands.literal("roll")
-            .requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
+            .requires(Commands.hasPermission(PermissionCheck.Require(Permissions.COMMANDS_GAMEMASTER)))
             .then(argumentInfo())
             .then(argumentPlay())
     }
@@ -68,7 +71,7 @@ class RollTest : ModInitializer {
                 Component.empty()
                     .append("Loop mode: " + animation.loop)
                     .append("\n")
-                    .append("Length: " + animation.length + " second")
+                    .append("Length: " + animation.second + " second")
             },
             true
         )
@@ -84,7 +87,7 @@ class RollTest : ModInitializer {
 
         val yaw = player.lastClientInput.toYaw()
         val tracker = renderer.getOrCreate(
-            FabricPlayer.of(player.connection),
+            ModPlayer.of(player.connection),
             TrackerModifier.DEFAULT
         ) { tracker ->
             tracker.rotation {
@@ -96,7 +99,6 @@ class RollTest : ModInitializer {
         }
 
         val isAnimated = tracker.animate(
-            { true },
             "roll",
             AnimationModifier.DEFAULT_WITH_PLAY_ONCE
         ) {
@@ -111,8 +113,8 @@ class RollTest : ModInitializer {
     }
 
     private fun Input.toYaw(): Float {
-        val forward = (if (forward) 1 else 0) - (if (backward) 1 else 0)
-        val right = (if (right) 1 else 0) - (if (left) 1 else 0)
+        val forward = (if (forward) 1 else 0) - if (backward) 1 else 0
+        val right = (if (right) 1 else 0) - if (left) 1 else 0
 
         return if (forward == 0 && right == 0) {
             0f

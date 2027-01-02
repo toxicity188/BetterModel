@@ -1,14 +1,14 @@
-/**
+/*
  * This source file is part of BetterModel.
- * Copyright (c) 2024–2026 toxicity188
+ * Copyright (c) 2025 toxicity188
  * Licensed under the MIT License.
  * See LICENSE.md file for full license text.
  */
+
 package kr.toxicity.model.api.pack;
 
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
-import org.jetbrains.annotations.NotNull;
 
 import java.util.function.Supplier;
 
@@ -34,7 +34,7 @@ public final class PackBuilder {
      * @return a new PackBuilder for the resolved path
      * @since 1.15.2
      */
-    public @NotNull PackBuilder resolve(@NotNull String... paths) {
+    public PackBuilder resolve(String... paths) {
         return new PackBuilder(assets, path.resolve(paths));
     }
 
@@ -46,7 +46,7 @@ public final class PackBuilder {
      * @param supplier the supplier for the resource content
      * @since 1.15.2
      */
-    public void add(@NotNull String path, long estimatedSize, @NotNull Supplier<byte[]> supplier) {
+    public void add(String path, long estimatedSize, Supplier<byte[]> supplier) {
         add(new String[] { path }, estimatedSize, supplier);
     }
 
@@ -58,7 +58,7 @@ public final class PackBuilder {
      * @param supplier the supplier for the resource content
      * @since 1.15.2
      */
-    public void add(@NotNull String[] paths, long size, @NotNull Supplier<byte[]> supplier) {
+    public void add(String[] paths, long size, Supplier<byte[]> supplier) {
         var resolve = path.resolve(paths);
         assets.resourceMap.putIfAbsent(resolve, PackResource.of(assets.overlay, resolve, size, supplier));
     }
@@ -69,7 +69,7 @@ public final class PackBuilder {
      * @return the obfuscator
      * @since 1.15.2
      */
-    public @NotNull PackObfuscator obfuscator() {
+    public PackObfuscator obfuscator() {
         return obfuscator;
     }
 
@@ -80,7 +80,7 @@ public final class PackBuilder {
      * @param supplier the supplier for the resource content
      * @since 1.15.2
      */
-    public void add(@NotNull String path, @NotNull Supplier<byte[]> supplier) {
+    public void add(String path, Supplier<byte[]> supplier) {
         add(path, -1, supplier);
     }
 
@@ -91,7 +91,7 @@ public final class PackBuilder {
      * @param supplier the supplier for the resource content
      * @since 1.15.2
      */
-    public void add(@NotNull String[] paths, @NotNull Supplier<byte[]> supplier) {
+    public void add(String[] paths, Supplier<byte[]> supplier) {
         add(paths, -1, supplier);
     }
 }

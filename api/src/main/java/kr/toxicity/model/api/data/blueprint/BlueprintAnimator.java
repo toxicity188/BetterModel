@@ -1,14 +1,17 @@
-/**
+/*
  * This source file is part of BetterModel.
- * Copyright (c) 2024–2026 toxicity188
+ * Copyright (c) 2024 toxicity188
  * Licensed under the MIT License.
  * See LICENSE.md file for full license text.
  */
+
 package kr.toxicity.model.api.data.blueprint;
 
-import kr.toxicity.model.api.animation.*;
+import kr.toxicity.model.api.animation.AnimationIterator;
+import kr.toxicity.model.api.animation.AnimationKeyframe;
+import kr.toxicity.model.api.animation.AnimationProgress;
+import kr.toxicity.model.api.animation.keyframe.KeyframePoint;
 import kr.toxicity.model.api.bone.BoneName;
-import org.jetbrains.annotations.NotNull;
 
 import java.util.List;
 import java.util.stream.Stream;
@@ -24,8 +27,8 @@ import java.util.stream.Stream;
  * @since 1.15.2
  */
 public record BlueprintAnimator(
-    @NotNull BoneName name,
-    @NotNull AnimationKeyframe keyframe
+    BoneName name,
+    AnimationKeyframe keyframe
 ) {
 
     /**
@@ -39,10 +42,10 @@ public record BlueprintAnimator(
      * @since 1.15.2
      */
     public record AnimatorData(
-        @NotNull BoneName name,
-        @NotNull List<VectorPoint> position,
-        @NotNull List<VectorPoint> scale,
-        @NotNull List<VectorPoint> rotation,
+        BoneName name,
+        List<KeyframePoint> position,
+        List<KeyframePoint> scale,
+        List<KeyframePoint> rotation,
         boolean rotationGlobal
     ) {
         /**
@@ -51,7 +54,7 @@ public record BlueprintAnimator(
          * @return a stream of all vector points
          * @since 1.15.2
          */
-        public @NotNull Stream<VectorPoint> allPoints() {
+        public Stream<KeyframePoint> allPoints() {
             return Stream.concat(
                 Stream.concat(
                     position.stream(),
@@ -69,7 +72,7 @@ public record BlueprintAnimator(
      * @return an animation iterator
      * @since 1.15.2
      */
-    public @NotNull AnimationIterator<AnimationProgress> iterator(@NotNull AnimationIterator.Type type) {
+    public AnimationIterator<AnimationProgress> iterator(AnimationIterator.Type type) {
         return type.create(keyframe);
     }
 }

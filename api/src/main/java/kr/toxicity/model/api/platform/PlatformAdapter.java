@@ -1,12 +1,12 @@
-/**
+/*
  * This source file is part of BetterModel.
- * Copyright (c) 2024–2026 toxicity188
+ * Copyright (c) 2026 toxicity188
  * Licensed under the MIT License.
  * See LICENSE.md file for full license text.
  */
+
 package kr.toxicity.model.api.platform;
 
-import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.UUID;
@@ -53,7 +53,7 @@ public interface PlatformAdapter {
      * @return the player, or null if not found/offline
      * @since 2.0.0
      */
-    @Nullable PlatformPlayer player(@NotNull UUID uuid);
+    @Nullable PlatformPlayer player(UUID uuid);
 
     /**
      * Retrieves an offline player by their UUID.
@@ -62,7 +62,7 @@ public interface PlatformAdapter {
      * @return the offline player
      * @since 2.0.0
      */
-    @NotNull PlatformOfflinePlayer offlinePlayer(@NotNull UUID uuid);
+    PlatformOfflinePlayer offlinePlayer(UUID uuid);
 
     /**
      * Returns a platform-specific representation of an empty item stack (air).
@@ -70,7 +70,7 @@ public interface PlatformAdapter {
      * @return the air item stack
      * @since 2.0.0
      */
-    @NotNull PlatformItemStack air();
+    PlatformItemStack air();
 
     /**
      * Returns a location at coordinates (0, 0, 0) in a default or null world.
@@ -78,5 +78,5 @@ public interface PlatformAdapter {
      * @return the zero location
      * @since 2.0.0
      */
-    @NotNull PlatformLocation zero();
+    PlatformLocation zero();
 }

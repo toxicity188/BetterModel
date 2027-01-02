@@ -1,19 +1,20 @@
-/**
+/*
  * This source file is part of BetterModel.
- * Copyright (c) 2024–2026 toxicity188
+ * Copyright (c) 2026 toxicity188
  * Licensed under the MIT License.
  * See LICENSE.md file for full license text.
  */
+
 package kr.toxicity.model.api.tracker;
 
 import kr.toxicity.model.api.animation.AnimationModifier;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import org.jetbrains.annotations.ApiStatus;
-import org.jetbrains.annotations.NotNull;
-import org.jspecify.annotations.NonNull;
+import org.jetbrains.annotations.Contract;
 
-import java.util.*;
+import java.util.Comparator;
+import java.util.Objects;
 import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.Predicate;
@@ -36,14 +37,14 @@ import java.util.function.Predicate;
  * @since 2.2.0
  */
 public record TrackerAnimation<T extends Tracker>(
-    @NotNull String name,
+    String name,
     int priority,
-    @NotNull Class<T> targetClass,
-    @NotNull Predicate<? super T> applyCondition,
-    @NotNull Function<? super T, AnimationModifier> modifierBuilder,
-    @NotNull Consumer<? super T> removeTask,
-    @NotNull Consumer<? super T> successTask,
-    @NotNull Consumer<? super T> fallbackTask
+    Class<T> targetClass,
+    Predicate<? super T> applyCondition,
+    Function<? super T, AnimationModifier> modifierBuilder,
+    Consumer<? super T> removeTask,
+    Consumer<? super T> successTask,
+    Consumer<? super T> fallbackTask
 ) implements Comparable<TrackerAnimation<T>> {
 
     private static final Comparator<TrackerAnimation<?>> COMPARATOR = Comparator.comparing((TrackerAnimation<?> animation) -> animation.priority)
@@ -56,24 +57,28 @@ public record TrackerAnimation<T extends Tracker>(
      * @return a new builder instance
      * @since 2.2.0
      */
-    public static @NotNull Builder<Tracker> builder(@NotNull String name) {
+    @Contract(value = "_ -> new", pure = true)
+    public static Builder<Tracker> builder(String name) {
         return new Builder<>(name, Tracker.class);
     }
 
+    /**
+     * Creates an internal animation definition. Use the builder to configure playback.
+     */
     @ApiStatus.Internal
     public TrackerAnimation {
     }
 
     @Override
-    public int compareTo(@NonNull TrackerAnimation<T> o) {
+    public int compareTo(TrackerAnimation<T> o) {
         return COMPARATOR.compare(this, o);
     }
 
-    boolean play(@NotNull Tracker tracker) {
+    boolean play(Tracker tracker) {
         return play(tracker, () -> {});
     }
 
-    boolean play(@NotNull Tracker tracker, @NotNull Runnable removeTask) {
+    boolean play(Tracker tracker, Runnable removeTask) {
         if (!targetClass.isInstance(tracker)) return false;
         var cast = targetClass.cast(tracker);
         if (!applyCondition.test(cast)) return false;
@@ -102,11 +107,11 @@ public record TrackerAnimation<T extends Tracker>(
         private final Class<T> targetClass;
 
         private int priority = 0;
-        private @NotNull Predicate<? super T> applyCondition = tracker -> true;
-        private @NotNull Function<? super T, AnimationModifier> modifierBuilder = tracker -> AnimationModifier.DEFAULT;
-        private @NotNull Consumer<? super T> removeTask = tracker -> {};
-        private @NotNull Consumer<? super T> successTask = tracker -> {};
-        private @NotNull Consumer<? super T> fallbackTask = tracker -> {};
+        private Predicate<? super T> applyCondition = _ -> true;
+        private Function<? super T, AnimationModifier> modifierBuilder = _ -> AnimationModifier.DEFAULT;
+        private Consumer<? super T> removeTask = _ -> {};
+        private Consumer<? super T> successTask = _ -> {};
+        private Consumer<? super T> fallbackTask = _ -> {};
 
         /**
          * Changes the target tracker type for this builder.
@@ -116,7 +121,8 @@ public record TrackerAnimation<T extends Tracker>(
          * @return a new builder for the specified type
          * @since 2.2.0
          */
-        public <R extends T> Builder<R> type(@NotNull Class<R> newTargetClass) {
+        @Contract(value = "_ -> new", pure = true)
+        public <R extends T> Builder<R> type(Class<R> newTargetClass) {
             return new Builder<>(name, newTargetClass)
                 .priority(priority)
                 .check(applyCondition)
@@ -133,7 +139,8 @@ public record TrackerAnimation<T extends Tracker>(
          * @return this builder
          * @since 2.2.0
          */
-        public @NotNull Builder<T> priority(int priority) {
+        @Contract(value = "_ -> this", mutates = "this")
+        public Builder<T> priority(int priority) {
             this.priority = priority;
             return this;
         }
@@ -145,7 +152,8 @@ public record TrackerAnimation<T extends Tracker>(
          * @return this builder
          * @since 2.2.0
          */
-        public @NotNull Builder<T> check(@NotNull Predicate<? super T> applyCondition) {
+        @Contract(value = "_ -> this", mutates = "this")
+        public Builder<T> check(Predicate<? super T> applyCondition) {
             this.applyCondition = Objects.requireNonNull(applyCondition, "applyCondition cannot be null");
             return this;
         }
@@ -157,7 +165,8 @@ public record TrackerAnimation<T extends Tracker>(
          * @return this builder
          * @since 2.2.0
          */
-        public @NotNull Builder<T> modifier(@NotNull Function<? super T, AnimationModifier> modifierBuilder) {
+        @Contract(value = "_ -> this", mutates = "this")
+        public Builder<T> modifier(Function<? super T, AnimationModifier> modifierBuilder) {
             this.modifierBuilder = Objects.requireNonNull(modifierBuilder, "modifierBuilder cannot be null");
             return this;
         }
@@ -169,7 +178,8 @@ public record TrackerAnimation<T extends Tracker>(
          * @return this builder
          * @since 2.2.0
          */
-        public @NotNull Builder<T> onRemove(@NotNull Consumer<? super T> removeTask) {
+        @Contract(value = "_ -> this", mutates = "this")
+        public Builder<T> onRemove(Consumer<? super T> removeTask) {
             this.removeTask = Objects.requireNonNull(removeTask, "removeTask cannot be null");
             return this;
         }
@@ -181,7 +191,8 @@ public record TrackerAnimation<T extends Tracker>(
          * @return this builder
          * @since 2.2.0
          */
-        public @NotNull Builder<T> onSuccess(@NotNull Consumer<? super T> successTask) {
+        @Contract(value = "_ -> this", mutates = "this")
+        public Builder<T> onSuccess(Consumer<? super T> successTask) {
             this.successTask = Objects.requireNonNull(successTask, "successTask cannot be null");
             return this;
         }
@@ -193,7 +204,8 @@ public record TrackerAnimation<T extends Tracker>(
          * @return this builder
          * @since 2.2.0
          */
-        public @NotNull Builder<T> onFallback(@NotNull Consumer<? super T> fallbackTask) {
+        @Contract(value = "_ -> this", mutates = "this")
+        public Builder<T> onFallback(Consumer<? super T> fallbackTask) {
             this.fallbackTask = Objects.requireNonNull(fallbackTask, "fallbackTask cannot be null");
             return this;
         }
@@ -204,7 +216,8 @@ public record TrackerAnimation<T extends Tracker>(
          * @return the constructed animation
          * @since 2.2.0
          */
-        public @NotNull TrackerAnimation<T> build() {
+        @Contract(value = "-> new", pure = true)
+        public TrackerAnimation<T> build() {
             return new TrackerAnimation<>(
                 name,
                 priority,

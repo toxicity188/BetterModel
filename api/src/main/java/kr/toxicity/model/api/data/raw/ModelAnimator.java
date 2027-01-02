@@ -1,15 +1,15 @@
-/**
+/*
  * This source file is part of BetterModel.
- * Copyright (c) 2024–2026 toxicity188
+ * Copyright (c) 2024 toxicity188
  * Licensed under the MIT License.
  * See LICENSE.md file for full license text.
  */
+
 package kr.toxicity.model.api.data.raw;
 
 import com.google.gson.annotations.SerializedName;
 import kr.toxicity.model.api.bone.BoneName;
 import org.jetbrains.annotations.ApiStatus;
-import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.Collections;
@@ -68,7 +68,7 @@ public record ModelAnimator(
      * @return the name of the bone group
      */
     @Override
-    public @NotNull BoneName name() {
+    public BoneName name() {
         return Objects.requireNonNull(name);
     }
 
@@ -78,7 +78,7 @@ public record ModelAnimator(
      * @return the list of keyframes
      */
     @Override
-    public @NotNull List<ModelKeyframe> keyframes() {
+    public List<ModelKeyframe> keyframes() {
         return keyframes != null ? keyframes : Collections.emptyList();
     }
 
@@ -88,7 +88,7 @@ public record ModelAnimator(
      * @return the stream of keyframes
      * @since 1.15.2
      */
-    public @NotNull Stream<ModelKeyframe> stream() {
+    public Stream<ModelKeyframe> stream() {
         return keyframes().stream()
             .filter(ModelKeyframe::hasPoint)
             .sorted();

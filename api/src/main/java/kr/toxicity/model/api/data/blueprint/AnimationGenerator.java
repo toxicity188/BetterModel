@@ -1,29 +1,31 @@
-/**
+/*
  * This source file is part of BetterModel.
- * Copyright (c) 2024–2026 toxicity188
+ * Copyright (c) 2025 toxicity188
  * Licensed under the MIT License.
  * See LICENSE.md file for full license text.
  */
+
 package kr.toxicity.model.api.data.blueprint;
 
-import it.unimi.dsi.fastutil.floats.*;
-import kr.toxicity.model.api.animation.VectorPoint;
+import it.unimi.dsi.fastutil.ints.IntAVLTreeSet;
+import it.unimi.dsi.fastutil.ints.IntSortedSet;
+import kr.toxicity.model.api.BetterModel;
+import kr.toxicity.model.api.animation.AnimationKeyframe;
+import kr.toxicity.model.api.animation.keyframe.KeyframeOperator;
+import kr.toxicity.model.api.animation.keyframe.KeyframePoint;
+import kr.toxicity.model.api.animation.keyframe.KeyframeRuntimeContext;
 import kr.toxicity.model.api.bone.BoneName;
-import kr.toxicity.model.api.util.InterpolationUtil;
-import kr.toxicity.model.api.util.MathUtil;
 import org.jetbrains.annotations.ApiStatus;
-import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
+import org.jetbrains.annotations.Unmodifiable;
+import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
-import java.util.Collections;
-import java.util.List;
-import java.util.Map;
-import java.util.Objects;
-import java.util.function.Function;
-import java.util.stream.Stream;
+import java.util.*;
 
-import static kr.toxicity.model.api.util.CollectionUtil.*;
+import static kr.toxicity.model.api.util.CollectionUtil.associate;
+import static kr.toxicity.model.api.util.InterpolationUtil.*;
+import static kr.toxicity.model.api.util.MathUtil.toQuaternion;
 
 /**
  * Generates animation data by interpolating keyframes and calculating bone movements.
@@ -37,186 +39,269 @@ import static kr.toxicity.model.api.util.CollectionUtil.*;
 @ApiStatus.Internal
 public final class AnimationGenerator {
 
-    private static final Vector3f EMPTY = new Vector3f();
-    private final Map<BoneName, BlueprintAnimator.AnimatorData> pointMap;
-    private final List<AnimationTree> trees;
+    private static final float MIN_ROTATION_DOT = (float) Math.cos(Math.toRadians(179.9 / 2));
+    private static final double REVERSAL_TOLERANCE = Math.toRadians(2.0 / 2);
+
+    private final List<Bone> bones = new ArrayList<>();
 
     /**
-     * Creates a map of blueprint animators from the provided animation data.
-     * <p>
-     * This method calculates all necessary interpolation frames and builds the final animation structures for each bone.
-     * </p>
+     * Generates all bone timelines on the same Minecraft ticks.
+     * <pre>{@code
+     * var animators = AnimationGenerator.generateTicks(20, roots, pointsByBone);
+     * }</pre>
      *
-     * @param length the total length of the animation in seconds
-     * @param children the list of root blueprint elements (bones)
-     * @param pointMap a map containing raw animation data for each bone
-     * @return a map of generated blueprint animators keyed by bone name
-     * @since 1.15.2
+     * @param lengthTicks the animation end tick
+     * @param children the root blueprint elements
+     * @param pointMap the source channels for each bone
+     * @return an unmodifiable map of the generated animators keyed by bone name
+     * @since 3.9.0
      */
-    public static @NotNull Map<BoneName, BlueprintAnimator> createMovements(
-        float length,
-        @NotNull List<BlueprintElement> children,
-        @NotNull Map<BoneName, BlueprintAnimator.AnimatorData> pointMap
+    public static @Unmodifiable Map<BoneName, BlueprintAnimator> generateTicks(
+        int lengthTicks,
+        List<BlueprintElement> children,
+        Map<BoneName, BlueprintAnimator.AnimatorData> pointMap
     ) {
-        var floatSet = mapFloat(pointMap.values()
-            .stream()
-            .flatMap(BlueprintAnimator.AnimatorData::allPoints), VectorPoint::time, () -> new FloatAVLTreeSet(MathUtil.FRAME_COMPARATOR));
-        floatSet.add(0F);
-        floatSet.add(length);
-        InterpolationUtil.insertLerpFrame(floatSet);
-        var generator = new AnimationGenerator(pointMap, children);
-        generator.interpolateRotation(floatSet);
-        generator.interpolateStep(floatSet);
-        return mapValue(pointMap, v -> new BlueprintAnimator(
-            v.name(),
-            InterpolationUtil.buildAnimation(
-                v.position(),
-                v.rotation(),
-                v.scale(),
-                v.rotationGlobal(),
-                floatSet
+        var ticks = new IntAVLTreeSet();
+        ticks.add(0);
+        ticks.add(lengthTicks);
+        for (var data : pointMap.values()) {
+            data.allPoints().forEach(point -> ticks.add(point.tick()));
+        }
+        var generator = new AnimationGenerator(children, pointMap);
+        insertLerpFrame(ticks, BetterModel.config().lerpFrameTime());
+        generator.interpolateRotation(ticks);
+        generator.interpolateStep(ticks);
+        var sampleTicks = ticks.toIntArray();
+        return associate(
+            pointMap.values(),
+            BlueprintAnimator.AnimatorData::name,
+            data -> new BlueprintAnimator(
+                data.name(),
+                AnimationKeyframe.buildTicks(data.position(), data.rotation(), data.scale(), data.rotationGlobal(), sampleTicks)
             )
-        ));
+        );
     }
 
-    private AnimationGenerator(
-        @NotNull Map<BoneName, BlueprintAnimator.AnimatorData> pointMap,
-        @NotNull List<BlueprintElement> children
+    AnimationGenerator(
+        List<BlueprintElement> children,
+        Map<BoneName, BlueprintAnimator.AnimatorData> pointMap
     ) {
-        this.pointMap = pointMap;
-        trees = filterIsInstance(children, BlueprintElement.Group.class)
-            .map(g -> new AnimationTree(g, pointMap.get(g.name())))
-            .flatMap(AnimationTree::flatten)
-            .toList();
+        addBones(children, -1, pointMap);
     }
 
-    private float firstTime = 0F;
-    private float secondTime = 0F;
-
-    /**
-     * Inserts additional keyframes to smooth out large rotations.
-     * <p>
-     * This ensures that rotations larger than 90 degrees between frames are broken down into smaller steps.
-     * </p>
-     *
-     * @param floats the set of keyframe times to update
-     * @since 1.15.2
-     */
-    public void interpolateRotation(@NotNull FloatSortedSet floats) {
-        var iterator = new FloatArrayList(floats).iterator();
-        var time = 0.05F;
-        while (iterator.hasNext()) {
-            firstTime = secondTime;
-            secondTime = iterator.nextFloat();
-            if (secondTime - firstTime <= 0) continue;
-            var minus = trees.stream()
-                .mapToDouble(t -> t.tree(firstTime, secondTime, BlueprintAnimator.AnimatorData::rotation))
-                .max()
-                .orElse(0);
-            var length = (float) Math.ceil(minus / 90);
-            if (length < 2) continue;
-            var addTime = Math.max(
-                InterpolationUtil.lerp(0, secondTime - firstTime, 1F / length),
-                time
-            );
-            for (float f = 1; f < length; f++) {
-                if (secondTime - addTime < time + MathUtil.FRAME_EPSILON) continue;
-                floats.add(firstTime + f * addTime);
-            }
+    private void addBones(
+        List<BlueprintElement> children,
+        int parent,
+        Map<BoneName, BlueprintAnimator.AnimatorData> pointMap
+    ) {
+        for (var element : children) {
+            if (!(element instanceof BlueprintElement.Group group)) continue;
+            var data = pointMap.get(group.name());
+            var rotation = data == null || data.rotation().isEmpty()
+                ? null
+                : interpolatorFor(data.rotation());
+            var bind = group.rotation().toVector();
+            var inherited = data != null && data.rotationGlobal() ? -1 : parent;
+            var index = bones.size();
+            bones.add(new Bone(inherited, data, bind, toQuaternion(bind), rotation));
+            addBones(group.children(), index, pointMap);
         }
     }
 
+    private record Bone(
+        int parent,
+        @Nullable BlueprintAnimator.AnimatorData data,
+        Vector3f bind,
+        Quaternionf bindRotation,
+        @Nullable VectorPointBuilder rotation
+    ) {}
+
     /**
-     * Inserts keyframes for step interpolation (non-continuous transitions).
-     *
-     * @param floats the set of keyframe times to update
-     * @since 1.15.2
+     * Inserts shared keyframes where display interpolation would lose the sampled rotation path.
+     * Samples intervening Minecraft ticks only for unsafe endpoint rotations or complete local Euler turns.
+     * Prefers splits that preserve the path and uses fewer frames when split costs are equal.
      */
-    public void interpolateStep(@NotNull FloatSortedSet floats) {
-        trees.stream()
-            .map(tree -> tree.data)
-            .filter(Objects::nonNull)
-            .forEach(data -> {
-                interpolateStep(floats, data.position());
-                interpolateStep(floats, data.rotation());
-                interpolateStep(floats, data.scale());
-            });
+    void interpolateRotation(IntSortedSet ticks) {
+        if (ticks.size() < 2 || bones.stream().noneMatch(bone -> bone.rotation != null)) return;
+        var sampleTicks = ticks.toIntArray();
+        var start = new RotationFrame();
+        var end = new RotationFrame();
+        for (int i = 1; i < sampleTicks.length; i++) {
+            var startTick = sampleTicks[i - 1];
+            var endTick = sampleTicks[i];
+            if (endTick - startTick < 2) continue;
+            // Only adjacent intervals can share a sample. Finish each split before reusing its buffers.
+            if (start.tick != startTick) start.sample(startTick);
+            end.sample(endTick);
+            splitRotation(ticks, start, end);
+            var previous = start;
+            start = end;
+            end = previous;
+        }
     }
 
-    private void interpolateStep(@NotNull FloatSortedSet floats, @NotNull List<VectorPoint> points) {
-        if (points.size() < 2) return;
+    private void splitRotation(
+        IntSortedSet ticks,
+        RotationFrame start,
+        RotationFrame end
+    ) {
+        var safeEndpoints = canInterpolateRotation(List.of(start, end), 0, 1);
+        if (safeEndpoints && !start.hasFullTurnTo(end)) return;
+        var samples = new ArrayList<RotationFrame>();
+        samples.add(start);
+        for (int tick = start.tick + 1; tick < end.tick; tick++) {
+            var frame = new RotationFrame();
+            frame.sample(tick);
+            samples.add(frame);
+        }
+        samples.add(end);
+        // A rejected endpoint pair also fails the full path check, regardless of the interior samples.
+        if (safeEndpoints && canInterpolateRotation(samples, 0, samples.size() - 1)) return;
+        rotationSplits(ticks, samples);
+    }
+
+    private final class RotationFrame {
+        private int tick = Integer.MIN_VALUE;
+        private final Vector3f[] localEuler = new Vector3f[bones.size()];
+        private final Quaternionf[] world = new Quaternionf[bones.size()];
+
+        RotationFrame() {
+            for (int i = 0; i < bones.size(); i++) {
+                var bone = bones.get(i);
+                localEuler[i] = bone.rotation == null ? bone.bind : new Vector3f();
+                world[i] = new Quaternionf(bone.bindRotation);
+            }
+        }
+
+        void sample(int tick) {
+            this.tick = tick;
+            var second = ticksToSeconds(tick);
+            for (int i = 0; i < bones.size(); i++) {
+                var bone = bones.get(i);
+                var value = world[i];
+                if (bone.rotation != null) {
+                    var local = bone.rotation.build(second).vector()
+                        .eval(KeyframeRuntimeContext.empty(), localEuler[i], KeyframeOperator.SET)
+                        .add(bone.bind);
+                    toQuaternion(local, value);
+                    if (bone.parent >= 0) world[bone.parent].mul(value, value);
+                } else if (bone.parent >= 0) {
+                    world[bone.parent].mul(bone.bindRotation, value);
+                }
+            }
+        }
+
+        boolean hasFullTurnTo(RotationFrame end) {
+            for (int i = 0; i < localEuler.length; i++) {
+                var a = localEuler[i];
+                var b = end.localEuler[i];
+                if (a == b) continue;
+                if (Math.abs(b.x - a.x) >= 360F || Math.abs(b.y - a.y) >= 360F || Math.abs(b.z - a.z) >= 360F) return true;
+            }
+            return false;
+        }
+    }
+
+    private static boolean canInterpolateRotation(List<RotationFrame> samples, int from, int to) {
+        var start = samples.get(from);
+        var end = samples.get(to);
+        for (int i = 0; i < start.world.length; i++) {
+            var a = start.world[i];
+            var b = end.world[i];
+            var dot = quaternionDot(a, b);
+            // Keep the sign of the continuous lift. Minecraft SLERP flips a negative endpoint dot.
+            if (!(dot > MIN_ROTATION_DOT)) return false;
+            var minFromStart = 1F;
+            var maxToEnd = Math.min(1F, dot);
+            for (int j = from + 1; j <= to; j++) {
+                var q = samples.get(j).world[i];
+                var fromStart = Math.min(1F, j == to ? dot : quaternionDot(a, q));
+                var toEnd = Math.min(1F, quaternionDot(b, q));
+                if (!(fromStart > MIN_ROTATION_DOT && toEnd > MIN_ROTATION_DOT)) return false;
+                // A single SLERP can only move away from its start and toward its end.
+                // acos is decreasing. Only a reversal needs the angular tolerance check.
+                if (fromStart > minFromStart && Math.acos(fromStart) + REVERSAL_TOLERANCE < Math.acos(minFromStart)) return false;
+                if (toEnd < maxToEnd && Math.acos(toEnd) > Math.acos(maxToEnd) + REVERSAL_TOLERANCE) return false;
+                minFromStart = Math.min(minFromStart, fromStart);
+                maxToEnd = Math.max(maxToEnd, toEnd);
+            }
+        }
+        return true;
+    }
+
+    private static float quaternionDot(Quaternionf a, Quaternionf b) {
+        return a.x * b.x + a.y * b.y + a.z * b.z + a.w * b.w;
+    }
+
+    private static void rotationSplits(IntSortedSet ticks, List<RotationFrame> samples) {
+        var size = samples.size();
+        var next = new int[size];
+        var segments = new int[size];
+        var unsafeTicks = new int[size];
+
+        for (int i = size - 2; i >= 0; i--) {
+            unsafeTicks[i] = Integer.MAX_VALUE;
+
+            for (int j = size - 1; j > i; j--) {
+                var count = segments[j] + 1;
+                if (!isBetterSplit(unsafeTicks[j], count, unsafeTicks[i], segments[i])) continue;
+
+                // The caller already rejected the full interval.
+                var safe = (i != 0 || j != size - 1) && canInterpolateRotation(samples, i, j);
+                var cost = unsafeTicks[j] + (safe ? 0 : j - i);
+
+                if (!isBetterSplit(cost, count, unsafeTicks[i], segments[i])) continue;
+
+                unsafeTicks[i] = cost;
+                segments[i] = count;
+                next[i] = j;
+
+                // The direct edge was tried first. No remaining split can beat two safe segments.
+                if (cost == 0 && count <= 2) break;
+            }
+        }
+
+        for (int i = next[0]; i > 0 && i < size - 1; i = next[i]) {
+            ticks.add(samples.get(i).tick);
+        }
+    }
+
+    private static boolean isBetterSplit(int cost, int count, int currentCost, int currentCount) {
+        return cost < currentCost || cost == currentCost && count < currentCount;
+    }
+
+    /**
+     * Inserts a frame one Minecraft tick before the next tick-rounded keyframe on discontinuous channels.
+     * The frame must be at or after both zero and the preceding tick-rounded keyframe.
+     */
+    void interpolateStep(IntSortedSet ticks) {
+        for (var bone : bones) {
+            if (bone.data == null) continue;
+            interpolateStep(ticks, bone.data.position());
+            interpolateStep(ticks, bone.data.rotation());
+            interpolateStep(ticks, bone.data.scale());
+        }
+    }
+
+    private static void interpolateStep(IntSortedSet ticks, List<KeyframePoint> points) {
         for (int i = 1; i < points.size(); i++) {
             var before = points.get(i - 1);
             if (before.isContinuous()) continue;
-            var time = points.get(i).time() - 0.05F;
-            if (time < 0 || time - before.time() < 0) continue;
-            floats.add(time);
+            var tick = points.get(i).tick() - 1;
+            if (tick >= 0 && tick >= before.tick()) ticks.add(tick);
         }
     }
 
-    private class AnimationTree {
-        private final AnimationTree parent;
-        private final List<AnimationTree> children;
-        private final BlueprintAnimator.AnimatorData data;
-        private int searchCache = 0;
-        private final Float2ObjectMap<Vector3f> valueCache = new Float2ObjectOpenHashMap<>();
-
-        AnimationTree(@NotNull BlueprintElement.Group group, @Nullable BlueprintAnimator.AnimatorData data) {
-            this(null, group, data);
-        }
-        AnimationTree(
-            @Nullable AnimationTree parent,
-            @NotNull BlueprintElement.Group group,
-            @Nullable BlueprintAnimator.AnimatorData data
-        ) {
-            this.parent = parent;
-            this.data = data;
-            children = filterIsInstance(group.children(), BlueprintElement.Group.class)
-                .map(g -> new AnimationTree(this, g, pointMap.get(g.name())))
-                .toList();
-        }
-
-        @NotNull
-        Stream<AnimationTree> flatten() {
-            return children.isEmpty() ? Stream.of(this) : Stream.concat(
-                Stream.of(this),
-                children.stream().flatMap(AnimationTree::flatten)
-            );
-        }
-
-        private float tree(float first, float second, @NotNull Function<BlueprintAnimator.AnimatorData, List<VectorPoint>> mapper) {
-            var value = data != null ? mapper.apply(data) : Collections.<VectorPoint>emptyList();
-            return findTree(first, second, value).length();
-        }
-
-        private @NotNull Vector3f findTree(float first, float second, @NotNull List<VectorPoint> target) {
-            var get = find(first, second, target);
-            return parent != null ? parent.findTree(first, second, target).add(get) : get;
-        }
-        private @NotNull Vector3f find(float first, float second, @NotNull List<VectorPoint> target) {
-            return find(second, target).sub(find(first, target), new Vector3f());
-        }
-        private @NotNull Vector3f find(float time, @NotNull List<VectorPoint> target) {
-            return valueCache.computeIfAbsent(time, f -> {
-                if (target.size() <= 1) return EMPTY;
-                var i = searchCache;
-                for (; i < target.size(); i++) {
-                    if (target.get(i).time() >= time) break;
-                }
-                searchCache = i;
-                if (i == 0) return EMPTY;
-                if (i == target.size()) return EMPTY;
-                var first = target.get(i - 1);
-                var second = target.get(i);
-                var t1 = first.time();
-                var t2 = second.time();
-                var a = InterpolationUtil.alpha(t1, t2, time);
-                return second.time() == time ? second.vector() : InterpolationUtil.lerp(
-                    first.vector(InterpolationUtil.lerp(t1, t2, a)),
-                    second.vector(),
-                    a
-                );
-            });
+    static void insertLerpFrame(IntSortedSet ticks, int intervalTicks) {
+        if (intervalTicks <= 0) return;
+        var previousTick = 0;
+        for (int endTick : ticks.toIntArray()) {
+            // Check the remaining gap before advancing so the next tick cannot overflow.
+            while (previousTick < endTick && endTick - previousTick - intervalTicks > intervalTicks) {
+                previousTick += intervalTicks;
+                ticks.add(previousTick);
+            }
+            previousTick = endTick;
         }
     }
 }

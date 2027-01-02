@@ -1,9 +1,10 @@
-/**
+/*
  * This source file is part of BetterModel.
- * Copyright (c) 2024–2026 toxicity188
+ * Copyright (c) 2024 toxicity188
  * Licensed under the MIT License.
  * See LICENSE.md file for full license text.
  */
+
 package kr.toxicity.model.util
 
 import com.google.gson.JsonArray
@@ -67,5 +68,5 @@ fun Any.toJsonElement(): JsonElement = when (this) {
             add(it.key?.toString() ?: return@forEach, it.value?.toJsonElement() ?: return@forEach)
         }
     }
-    else -> throw RuntimeException("Unsupported type: ${javaClass.name}")
+    else -> throw IllegalArgumentException("Unsupported type: ${javaClass.name}")
 }

@@ -1,9 +1,10 @@
-/**
+/*
  * This source file is part of BetterModel.
- * Copyright (c) 2024–2026 toxicity188
+ * Copyright (c) 2026 toxicity188
  * Licensed under the MIT License.
  * See LICENSE.md file for full license text.
  */
+
 package kr.toxicity.model.bukkit;
 
 import kr.toxicity.model.api.bukkit.BetterModelBukkit;
@@ -11,7 +12,6 @@ import kr.toxicity.model.api.util.function.BooleanConstantSupplier;
 import net.byteflux.libby.Library;
 import net.byteflux.libby.relocation.Relocation;
 import org.jetbrains.annotations.NotNull;
-import org.jetbrains.annotations.Nullable;
 import org.jetbrains.annotations.Unmodifiable;
 
 import java.util.*;
@@ -23,6 +23,8 @@ import java.util.stream.Stream;
 public final class BetterModelLibrary {
 
     private static final String KOTLIN_RELOCATED = "_kotlin".substring(1);
+    private static final String LEXEL_GROUP = "io{}github{}toxicity188{}lexel";
+    private static final String ORDEL_GROUP = "io{}github{}toxicity188{}ordel";
     private static final List<LibraryData> LIBRARY_DATA = new ArrayList<>();
 
     public static final LibraryData KOTLIN = register(
@@ -38,34 +40,26 @@ public final class BetterModelLibrary {
                 "bstats-base"
             )
     );
-    public static final LibraryData CLOUD = register(
-        "org{}incendo",
-        "cloud-paper",
+    public static final LibraryData LEXEL = register(
+        LEXEL_GROUP,
+        "lexel-core",
+        builder -> builder.relocation(LEXEL_GROUP)
+            .subModules("lexel-gaml")
+    );
+    public static final LibraryData ORDEL = register(
+        ORDEL_GROUP,
+        "ordel-core",
+        builder -> builder.relocation(ORDEL_GROUP, LEXEL_GROUP)
+            .subModules("ordel-engine", BetterModelBukkit.IS_PAPER ? "ordel-paper" : "ordel-bukkit")
+    );
+    public static final LibraryData MOCHAFLOATS = register(
+        "org{}redlance{}mochafloats",
+        "runtime",
         builder -> builder
             .subModules(
-                "cloud-brigadier",
-                "cloud-bukkit"
+                "lexer",
+                "parser"
             )
-            .relocation("org{}incendo{}cloud")
-    );
-    public static final LibraryData CLOUD_CORE = register(
-        "org{}incendo",
-        "cloud-core",
-        builder -> builder
-            .subModules(
-                "cloud-services"
-            )
-            .relocation("org{}incendo{}cloud")
-    );
-    public static final LibraryData GEANTYREF = register(
-        "io{}leangen{}geantyref",
-        "geantyref",
-        builder -> builder.predicate(BooleanConstantSupplier.of(!BetterModelBukkit.IS_PAPER))
-    );
-    public static final LibraryData MOLANG_COMPILER = register(
-        "gg{}moonflower",
-        "molang-compiler",
-        builder -> builder
     );
     public static final LibraryData ADVENTURE_API = register(
         "net{}kyori",
@@ -73,11 +67,11 @@ public final class BetterModelLibrary {
         builder -> builder
             .subModules(
                 "adventure-key",
+                "adventure-text-minimessage",
                 "adventure-text-logger-slf4j",
                 "adventure-text-serializer-legacy",
                 "adventure-nbt",
                 "adventure-text-serializer-gson",
-                "adventure-text-serializer-gson-legacy-impl",
                 "adventure-text-serializer-json",
                 "adventure-text-serializer-json-legacy-impl"
             )
@@ -98,7 +92,7 @@ public final class BetterModelLibrary {
         builder -> builder.predicate(BooleanConstantSupplier.of(!BetterModelBukkit.IS_PAPER))
     );
     public static final LibraryData ADVENTURE_PLATFORM = register(
-        "net{}kyori",
+        "io{}github{}toxicity188",
         "adventure-platform-bukkit",
         builder -> builder
             .subModules(
@@ -118,7 +112,7 @@ public final class BetterModelLibrary {
     public void load(@NotNull AbstractBetterModelPlugin plugin) {
         var manager = new BetterModelLibraryManager(plugin);
         manager.addRepository("https://maven-central.storage-download.googleapis.com/maven2/");
-        manager.addRepository("https://maven.blamejared.com/");
+        manager.addRepository("https://repo.redlance.org/public");
         manager.addMavenCentral();
         LIBRARY_DATA.stream()
             .filter(LibraryData::isLoaded)
@@ -135,7 +129,7 @@ public final class BetterModelLibrary {
     public record LibraryData(
         @NotNull String group,
         @NotNull String artifact,
-        @Nullable String relocation,
+        @NotNull @Unmodifiable List<String> relocations,
         @NotNull String versionRef,
         @NotNull @Unmodifiable Set<String> subModules,
         @NotNull BooleanSupplier predicate
@@ -144,7 +138,7 @@ public final class BetterModelLibrary {
         private static class Builder {
             final String group;
             final String artifact;
-            @Nullable String relocation;
+            @NotNull @Unmodifiable List<String> relocations = List.of();
             @NotNull String versionRef;
             @NotNull @Unmodifiable Set<String> subModules = Collections.emptySet();
             @NotNull BooleanSupplier predicate = BooleanConstantSupplier.TRUE;
@@ -164,8 +158,8 @@ public final class BetterModelLibrary {
                 return this;
             }
 
-            @NotNull Builder relocation(@Nullable String relocation) {
-                this.relocation = Objects.requireNonNull(relocation);
+            @NotNull Builder relocation(@NotNull String... relocations) {
+                this.relocations = List.of(relocations);
                 return this;
             }
 
@@ -178,7 +172,7 @@ public final class BetterModelLibrary {
                 return new LibraryData(
                     group,
                     artifact,
-                    relocation,
+                    relocations,
                     versionRef,
                     subModules,
                     predicate
@@ -200,7 +194,9 @@ public final class BetterModelLibrary {
                     .groupId(group)
                     .artifactId(name)
                     .version(version);
-                if (relocation != null) libs.relocate(new Relocation(relocation, "kr{}toxicity{}model{}shaded{}" + relocation));
+                for (var relocation : relocations) {
+                    libs.relocate(new Relocation(relocation, "kr{}toxicity{}model{}shaded{}" + relocation));
+                }
                 return libs.build();
             });
         }

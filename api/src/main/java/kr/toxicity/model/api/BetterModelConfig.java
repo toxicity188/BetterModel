@@ -1,9 +1,10 @@
-/**
+/*
  * This source file is part of BetterModel.
- * Copyright (c) 2024–2026 toxicity188
+ * Copyright (c) 2024 toxicity188
  * Licensed under the MIT License.
  * See LICENSE.md file for full license text.
  */
+
 package kr.toxicity.model.api;
 
 import kr.toxicity.model.api.config.DebugConfig;
@@ -12,7 +13,6 @@ import kr.toxicity.model.api.config.ModuleConfig;
 import kr.toxicity.model.api.config.PackConfig;
 import kr.toxicity.model.api.mount.MountController;
 import kr.toxicity.model.api.platform.PlatformItemStack;
-import org.jetbrains.annotations.NotNull;
 
 import java.util.function.Supplier;
 
@@ -22,6 +22,14 @@ import java.util.function.Supplier;
  * This interface provides access to various configuration settings, including debug options,
  * pack generation settings, module toggles, and runtime behaviors.
  * </p>
+ *
+ * <p>Example usage:</p>
+ * <pre>{@code
+ * BetterModelConfig config = BetterModel.config();
+ * String namespace = config.namespace();
+ * boolean strict = config.enableStrictLoading();
+ * double maxSight = config.maxSight();
+ * }</pre>
  *
  * @since 1.15.2
  */
@@ -33,7 +41,7 @@ public interface BetterModelConfig {
      * @return the debug config
      * @since 1.15.2
      */
-    @NotNull DebugConfig debug();
+    DebugConfig debug();
 
     /**
      * Returns the indicator configuration.
@@ -41,7 +49,7 @@ public interface BetterModelConfig {
      * @return the indicator config
      * @since 1.15.2
      */
-    @NotNull IndicatorConfig indicator();
+    IndicatorConfig indicator();
 
     /**
      * Returns the module configuration.
@@ -49,7 +57,7 @@ public interface BetterModelConfig {
      * @return the module config
      * @since 1.15.2
      */
-    @NotNull ModuleConfig module();
+    ModuleConfig module();
 
     /**
      * Returns the resource pack configuration.
@@ -57,7 +65,7 @@ public interface BetterModelConfig {
      * @return the pack config
      * @since 1.15.2
      */
-    @NotNull PackConfig pack();
+    PackConfig pack();
 
     /**
      * Checks if metrics collection is enabled.
@@ -89,23 +97,7 @@ public interface BetterModelConfig {
      * @return a supplier providing the target item stack
      * @since 2.0.0
      */
-    @NotNull Supplier<PlatformItemStack> item();
-
-    /**
-     * Returns the item model string identifier used for the resource pack target item.
-     *
-     * @return the item model string
-     * @since 2.0.0
-     */
-    @NotNull String itemModel();
-
-    /**
-     * Returns the namespace used for the target item.
-     *
-     * @return the item namespace
-     * @since 1.15.2
-     */
-    @NotNull String itemNamespace();
+    Supplier<PlatformItemStack> item();
 
     /**
      * Returns the maximum range for sight tracing.
@@ -129,7 +121,7 @@ public interface BetterModelConfig {
      * @return the namespace
      * @since 1.15.2
      */
-    @NotNull String namespace();
+    String namespace();
 
     /**
      * Returns the type of resource pack generation (Folder, Zip, or None).
@@ -137,7 +129,7 @@ public interface BetterModelConfig {
      * @return the pack type
      * @since 1.15.2
      */
-    @NotNull PackType packType();
+    PackType packType();
 
     /**
      * Returns the location of the build folder for resource packs.
@@ -145,7 +137,7 @@ public interface BetterModelConfig {
      * @return the build folder path
      * @since 1.15.2
      */
-    @NotNull String buildFolderLocation();
+    String buildFolderLocation();
 
     /**
      * Checks if model trackers should follow the source entity's invisibility status.
@@ -178,7 +170,7 @@ public interface BetterModelConfig {
      * @see kr.toxicity.model.api.mount.MountControllers
      * @since 1.15.2
      */
-    @NotNull MountController defaultMountController();
+    MountController defaultMountController();
 
     /**
      * Returns the interpolation frame time (lerp) in milliseconds.
@@ -203,14 +195,6 @@ public interface BetterModelConfig {
      * @since 1.15.2
      */
     long playerHideDelay();
-
-    /**
-     * Returns the threshold size for packet bundling.
-     *
-     * @return the packet bundling size
-     * @since 1.15.2
-     */
-    int packetBundlingSize();
 
     /**
      * Checks if strict loading mode is enabled.
